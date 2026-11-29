@@ -702,13 +702,14 @@ exports.beforeQuit = function (from) {
 /* ---------------------------------------------------------------- start */
 exports.start = function (x) {
   X = x; load(); loadPrev();
+  if (!S().on) { PREV = null; try { fs.unlinkSync(LASTF()); } catch {} }          // the last readings are kept only while "Watch my PC" is on
   try { fs.unlinkSync(flagFile()); } catch {}
   const revived = (process.argv.find((a) => a.startsWith("--revived=")) || "").slice(10);
   if (revived) setTimeout(() => incident("revived", "info", "aGoldenDiagnose was closed and started itself again", revived === "task" ? "It wasn't running, so the keep-alive check opened it." : "It was ended from outside (Task Manager, or it crashed), and keep alive brought it back."), 3000);
   setInterval(() => pcTick().catch(() => {}), 5000);
   setInterval(() => netTick().catch(() => {}), 10000);
   setTimeout(() => eventsTick().catch(() => {}), 15000); setInterval(() => eventsTick().catch(() => {}), 60000);
-  app.on("before-quit", () => { keepLast(true); });
+  app.on("before-quit", () => { if (S().on) keepLast(true); });          // only while "Watch my PC" is on
   app.on("before-quit", () => { if (!onPurpose) return; try { fs.writeFileSync(flagFile(), String(Date.now())); } catch {} });
   ipcMain.handle("pc-state", () => ({ live: live(), incidents: DB.incidents.slice(0, 200), settings: S(), health: DB.health, ignore: DB.ignore, logDir: LOGDIR() }));
   ipcMain.handle("pc-settings", (_e, v) => {
@@ -717,6 +718,7 @@ exports.start = function (x) {
     if (v.ramPct) s.ramPct = Math.max(70, Math.min(99, v.ramPct | 0)); if (v.gpuTemp) s.gpuTemp = Math.max(60, Math.min(100, v.gpuTemp | 0));
     X.save(); if (typeof v.keepAlive === "boolean") applyKeepAlive(x.helperPath());
     if (v.net === false || v.on === false) { const o = openOf("net"); if (o) closeIncident(o, "Watching was turned off."); netState = "ok"; }
+    if (v.on === false) { try { fs.unlinkSync(LASTF()); } catch {} }          // "Watch my PC" off: its last readings are deleted
     return s;
   });
   ipcMain.handle("pc-check", (_e, a) => check(a));

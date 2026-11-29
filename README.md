@@ -39,12 +39,14 @@ The games and the PCs in these pictures are made up for the example.
 
 ## Download and run
 
-Everything starts **switched off** on both systems. Open **Settings** and turn on what you want.
+Everything starts **switched off** on both systems: every switch in **Settings** is off the first time you open it, including watching your PC, your internet and your games, notifications, start with Windows, keep alive, the tray options, the AI options and **Check for updates when the app opens**. (The few settings that are values, like when memory counts as almost full, start at a sensible value but do nothing until you turn watching on.) Open **Settings** and turn on what you want.
 
 **Windows 10 and 11 (64-bit)**
 
 1. Get **aGoldenDiagnose.exe** from the [latest release](../../releases/latest).
 2. Run it. There is nothing to install: it is a single file.
+
+Or install it from [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public), which installs and updates the aGolden apps on Windows. It only shows what it found when you press **Check for updates**, and installs nothing until you press **Update**.
 
 Windows may show "Windows protected your PC" the first time, because the file has no paid signature. Choose **More info → Run anyway**.
 
@@ -62,7 +64,7 @@ If it doesn't start, your system may be missing FUSE 2, which AppImages use (on 
 | | |
 |---|---|
 | **Reads** | The list of running programs (to notice a watched game starting and closing), the log and crash-dump files in the folders of the games you watch, the Windows event log, and hardware readings (processor, memory, graphics card, drives and their temperature sensors, network adapters, and the network adapter's driver and power-saving settings after an internet drop, all read-only). |
-| **Writes** | Its reports and logs in `Documents\aGoldenDiagnose`, its settings in `%APPDATA%\aGoldenDiagnose`, and a report you export as a .zip, or an outage report you save as a .txt, in `Downloads\aGoldenDiagnose`. When you press **Update** or **Force update**, it downloads the new version and replaces its own .exe with it. Nothing else. |
+| **Writes** | Its reports and logs in `Documents\aGoldenDiagnose`, its settings in `%APPDATA%\aGoldenDiagnose`, and a report you export as a .zip, or an outage report you save as a .txt, in `Downloads\aGoldenDiagnose`. When you press **Update** or **Force update**, it downloads the new version and replaces its own .exe with it. While **Watch my PC** is on, it also keeps its last two minutes of readings (processor, graphics card and memory use and temperatures, and up to 5 busiest program names) in `last-readings.json` in its settings folder, so a sudden shutdown can be explained after the restart; turning **Watch my PC** off deletes that file. Nothing else. |
 | **Changes to Windows** | None, unless you turn on **Start with Windows** or **Keep alive**, which add the app to the programs that start when you sign in (the normal Windows way, no scheduled task or service). Turning them off removes it again. With **Keep alive** on, the app and its small helper also start each other again if one of them is ended. The **Crash dumps…** button on a game, if you use it, asks Windows (once, with an administrator prompt) to keep a small crash dump for that one game; pressing it again turns that off. The **… for me** buttons under an internet drop, if you press one (twice) and agree to Windows' administrator prompt, change that one setting of your network card to one of the choices the card itself lists; **Undo** under **What you changed** puts it back. The **Windows shortcuts** on the PC tab only open Windows' own tools (like Device Manager); they change nothing by themselves. |
 | **Administrator rights** | Not needed. Only the optional **Deep check (as administrator)** and **Crash dumps…** buttons ask for them, once each time, and only when you press them. |
 | **Game files** | Never changed. It only reads logs and crash dumps. It doesn't touch a game's memory or its anti-cheat. **Verify the game's files** only asks Steam to check them (Steam does the checking). |
@@ -73,7 +75,7 @@ If it doesn't start, your system may be missing FUSE 2, which AppImages use (on 
 | | |
 |---|---|
 | **Reads** | What Linux publishes about running programs in `/proc` (the same place `top` reads), the log and crash files of the games you watch (for games run through Proton or Wine, inside that game's own prefix), the system log through `journalctl` (crashes, the graphics driver, out-of-memory, hardware and drive errors), and hardware readings from `/sys`, `df` and, on NVIDIA cards, `nvidia-smi`. |
-| **Writes** | Its reports and logs in `~/Documents/aGoldenDiagnose`, its settings in `~/.config/aGoldenDiagnose`, and a report you export as a .zip, or an outage report you save as a .txt, in `~/Downloads/aGoldenDiagnose`. When you press **Update** or **Force update**, it downloads the new AppImage and puts it in place of the old one. If you use the Steam launch option (below): the script `~/.local/share/aGoldenDiagnose/agd-run.sh`, and a few small files per game run in `~/.local/share/aGoldenDiagnose/runs`, deleted once the report is made (or after 7 days). Nothing else. |
+| **Writes** | Its reports and logs in `~/Documents/aGoldenDiagnose`, its settings in `~/.config/aGoldenDiagnose`, and a report you export as a .zip, or an outage report you save as a .txt, in `~/Downloads/aGoldenDiagnose`. When you press **Update** or **Force update**, it downloads the new AppImage and puts it in place of the old one. If you use the Steam launch option (below): the script `~/.local/share/aGoldenDiagnose/agd-run.sh`, and a few small files per game run in `~/.local/share/aGoldenDiagnose/runs`, deleted once the report is made (or after 7 days). While **Watch my PC** is on, it also keeps its last two minutes of readings (processor, graphics card and memory use and temperatures, and up to 5 busiest program names) in `last-readings.json` in its settings folder; turning **Watch my PC** off deletes that file. Nothing else. |
 | **Changes to the system** | None, unless you turn on **Start when I sign in** or **Keep alive**, which put one small file, `~/.config/autostart/aGoldenDiagnose.desktop`, in your own autostart folder, or **Show in the applications menu**, which puts one in `~/.local/share/applications`. Turning them off deletes them. With **Keep alive** on, its helper starts the app again if the app is ended. |
 | **Administrator rights** | Never needed. Only the optional **Deep check (asks for your password)** button, when you press it, runs `smartctl` through your system's password prompt (`pkexec`) to read each drive's own health. It only reads. |
 | **Game files** | Never changed. It doesn't attach to games (no ptrace), doesn't read their memory and doesn't touch their anti-cheat. **Verify the game's files** only asks Steam to check them. |
@@ -93,7 +95,7 @@ For the full picture, start a game through a small script: **Settings → Linux 
 
 ## What it sends over the internet
 
-By itself: nothing. There is no account, no tracking and no "phone home".
+By itself: nothing. There is no account, no tracking and no "phone home". Nothing is loaded from the internet when it opens: Windows' spell checker is off, so no spelling dictionary is downloaded.
 
 **Earlier versions did go online by themselves.** Versions 1.73 and older checked this page for a new version by themselves, about a second after opening (and again after you came back to the app after 30 minutes), and on Windows they downloaded a spelling dictionary from Google when they opened. Nothing was installed, and nothing about you or your PC was sent beyond what any web request shows (your IP address, and to GitHub the app's name), but it happened without you asking. Version 1.75 fixes both, and those older downloads were removed from the Releases page (their code stays in this repository's history).
 

@@ -4,6 +4,11 @@ Every version of aGoldenDiagnose, and everything that changed in it. Nothing is 
 lists the files that changed and links to the exact line-by-line differences, which GitHub produces from the code itself,
 so this list can always be checked against what really changed.
 
+## 1.77 - 2026-11-29
+
+- **The last-readings file is kept only while Watch my PC is on.** In 1.76 the app also wrote an empty `last-readings.json` (no readings, only the time it closed) when it was closed with **Watch my PC** off. Now nothing is written unless **Watch my PC** is on, and turning it off, or opening the app with it off, deletes the file. `desktop/pc.js`.
+- **This page:** it now lists every switch that starts off, says that Windows' spell checker is off so nothing is downloaded when the app opens, explains the last-readings file, and links [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public), which can install and update aGoldenDiagnose on Windows. The pictures were taken again from this version, with made-up games and a made-up PC (Settings shows every switch off). `README.md`, `screenshots/`.
+
 ## 1.75–1.76 - 2026-11-29
 
 **Earlier versions went online by themselves.** Versions 1.73 and older checked this page for a new version by themselves about a second after opening (and again when you came back after 30 minutes), and on Windows they downloaded a spelling dictionary from Google when they opened. Nothing was installed, and nothing about you or your PC was sent beyond what any web request shows (your IP address, and to GitHub the app's name), but it happened without you asking. This version fixes both (the first two points below), and the older downloads that did this were removed from the Releases page; their code stays in this repository's history.
