@@ -5,6 +5,13 @@
 // is its window answering, what exit code it ended with). That is the same kind of access Task Manager uses, so
 // anti-cheat systems have nothing to object to.
 //
+// What can start it and what it listens to (nothing else):
+//   - the app starts it once and talks to it over its own stdin / stdout, one JSON object per line. That pipe belongs to
+//     the app: no other program can write to it. It opens no network port, no named pipe and no file to take orders from.
+//   - "--localdumps <game.exe> on|off <folder>": the one thing it does with administrator rights (Windows asks first):
+//     turns Windows' own crash dumps on or off for one game. Every part is checked before use.
+// It starts no PowerShell and no cmd. The Windows tools it runs are fixed (nvidia-smi from System32, with fixed
+// arguments); the event log is read through Windows' own event-log functions, not by running a program.
 // The app (Electron) starts this once and talks to it over stdin / stdout, one JSON object per line.
 //   -> {"id":1,"cmd":"procs"}                      <- {"re":1,"ok":true,"list":[...]}
 //   <- {"ev":"found",...}  {"ev":"s",...}  {"ev":"exit",...}      (things it reports by itself)
@@ -27,6 +34,18 @@ using System.Threading;
 using System.Web.Script.Serialization;
 using System.Xml;
 using Microsoft.Win32;
+using System.Reflection;
+using System.Diagnostics.Eventing.Reader;
+
+// What Windows shows in the file's Properties → Details (and what antivirus programs read about it)
+[assembly: AssemblyTitle("aGoldenDiagnose helper")]
+[assembly: AssemblyDescription("aGoldenDiagnose helper: watches games from the outside and reads Windows' event log for crash reports")]
+[assembly: AssemblyCompany("SirGoldenTaco")]
+[assembly: AssemblyProduct("aGoldenDiagnose")]
+[assembly: AssemblyCopyright("SirGoldenTaco")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyFileVersion("2.0.0.0")]
+[assembly: AssemblyInformationalVersion("2.0")]
 
 static class W {
   public const uint QUERY_LIMITED = 0x1000, SYNCHRONIZE = 0x00100000, VM_READ = 0x0010, QUERY_INFO = 0x0400;
@@ -269,16 +288,6 @@ static class Program {
   }
 
   // ------------------------------------------------------------------ Windows event log (what Windows wrote down about the crash)
-  static string Run(string exe, string args, int timeoutMs) {
-    try {
-      var psi = new ProcessStartInfo(exe, args) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, StandardOutputEncoding = Encoding.UTF8 };
-      using (var p = Process.Start(psi)) {
-        var sb = new StringBuilder(); p.OutputDataReceived += (s, e) => { if (e.Data != null) lock (sb) sb.AppendLine(e.Data); }; p.BeginOutputReadLine(); p.BeginErrorReadLine();
-        if (!p.WaitForExit(timeoutMs)) { try { p.Kill(); } catch { } }
-        p.WaitForExit(500); lock (sb) return sb.ToString();
-      }
-    } catch { return ""; }
-  }
   static readonly string[] APP_PROVIDERS = { "Application Error", "Application Hang", "Windows Error Reporting", ".NET Runtime", "SideBySide", "Application Popup", "ESENT" };
   static readonly string[] SYS_PROVIDERS = { "Display", "nvlddmkm", "amdkmdag", "amdwddmg", "igfx", "Microsoft-Windows-WHEA-Logger", "Microsoft-Windows-Kernel-Power", "Microsoft-Windows-Resource-Exhaustion-Detector", "BugCheck", "Microsoft-Windows-WER-SystemErrorReporting", "volmgr", "disk", "Ntfs", "Microsoft-Windows-Kernel-Processor-Power", "Application Popup", "Microsoft-Windows-DxgKrnl", "EventLog", "Microsoft-Windows-Kernel-Boot", "nvme", "stornvme", "Microsoft-Windows-Kernel-PnP" };
   static List<object> Events(long fromMs, long toMs) {
@@ -286,21 +295,25 @@ static class Program {
     foreach (string log in new[] { "Application", "System" }) {
       string f = Epoch.AddMilliseconds(fromMs).ToString("yyyy-MM-ddTHH:mm:ss.000Z"), t = Epoch.AddMilliseconds(toMs).ToString("yyyy-MM-ddTHH:mm:ss.999Z");
       string[] provs = log == "Application" ? APP_PROVIDERS : SYS_PROVIDERS;
+      // the query is made only from the fixed names above and two dates: no text from anywhere else
       string q = "*[System[(" + string.Join(" or ", provs.Select(p => "Provider[@Name='" + p + "']")) + ") and TimeCreated[@SystemTime>='" + f + "' and @SystemTime<='" + t + "']]]";
-      string xml = Run(Path.Combine(Environment.SystemDirectory, "wevtutil.exe"), "qe " + log + " /q:\"" + q + "\" /f:RenderedXml /c:120 /rd:true /e:Events", 12000);
-      if (xml.IndexOf("<Event", StringComparison.Ordinal) < 0) continue;
       try {
-        var doc = new XmlDocument(); doc.LoadXml(xml);
-        foreach (XmlNode ev in doc.DocumentElement.ChildNodes) {
-          if (ev.LocalName != "Event") continue;
-          XmlNode sys = Child(ev, "System"); if (sys == null) continue;
-          XmlNode prov = Child(sys, "Provider"), tc = Child(sys, "TimeCreated"), idn = Child(sys, "EventID"), lvl = Child(sys, "Level");
-          var data = new List<string>(); XmlNode ed = Child(ev, "EventData") ?? Child(ev, "UserData");
-          if (ed != null) foreach (XmlNode dn in ed.ChildNodes) { if (dn.ChildNodes.Count > 1 || (dn.FirstChild != null && dn.FirstChild.NodeType == XmlNodeType.Element)) foreach (XmlNode dd in dn.ChildNodes) data.Add(Clip(dd.InnerText, 600)); else data.Add(Clip(dn.InnerText, 600)); }
-          string msg = ""; XmlNode ri = Child(ev, "RenderingInfo"); if (ri != null) { XmlNode m = Child(ri, "Message"); if (m != null) msg = Clip(m.InnerText, 2500); }
-          long when = 0; DateTime dt; if (tc != null && tc.Attributes["SystemTime"] != null && DateTime.TryParse(tc.Attributes["SystemTime"].Value, null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out dt)) when = ToMs(dt);
-          int id = 0; if (idn != null) int.TryParse(idn.InnerText, out id); int level = 4; if (lvl != null) int.TryParse(lvl.InnerText, out level);
-          outp.Add(D("log", log, "provider", prov != null && prov.Attributes["Name"] != null ? prov.Attributes["Name"].Value : "", "id", id, "level", level, "t", when, "message", msg, "data", data));
+        using (var rd = new EventLogReader(new EventLogQuery(log, PathType.LogName, q) { ReverseDirection = true })) {
+          for (int count = 0; count < 120; count++) {
+            EventRecord ev; try { ev = rd.ReadEvent(); } catch { break; }
+            if (ev == null) break;
+            using (ev) {
+              var data = new List<string>();
+              try {
+                var doc = new XmlDocument(); doc.LoadXml(ev.ToXml());
+                XmlNode ed = Child(doc.DocumentElement, "EventData") ?? Child(doc.DocumentElement, "UserData");
+                if (ed != null) foreach (XmlNode dn in ed.ChildNodes) { if (dn.ChildNodes.Count > 1 || (dn.FirstChild != null && dn.FirstChild.NodeType == XmlNodeType.Element)) foreach (XmlNode dd in dn.ChildNodes) data.Add(Clip(dd.InnerText, 600)); else data.Add(Clip(dn.InnerText, 600)); }
+              } catch { }
+              string msg = ""; try { msg = Clip(ev.FormatDescription() ?? "", 2500); } catch { }
+              long when = ev.TimeCreated.HasValue ? ToMs(ev.TimeCreated.Value.ToUniversalTime()) : 0;
+              outp.Add(D("log", log, "provider", ev.ProviderName ?? "", "id", ev.Id, "level", (int)(ev.Level ?? 4), "t", when, "message", msg, "data", data));
+            }
+          }
         }
       } catch { }
     }
@@ -451,8 +464,17 @@ static class Program {
   }
   // Windows can save a small crash dump whenever a given program crashes (Windows Error Reporting "LocalDumps").
   const string LD = @"SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps";
+  // Only a plain program name ("Game.exe"), only "get" / "on" / "off", and for "on" a full folder path without quotes
+  // or wildcards: anything else is refused before Windows is asked for anything.
+  static readonly System.Text.RegularExpressions.Regex EXE_NAME = new System.Text.RegularExpressions.Regex(@"^[\w][\w .()+\[\]-]{0,120}\.exe$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+  static bool GoodDir(string dir) {
+    if (dir.Length < 4 || dir.Length > 400 || dir.IndexOfAny(new[] { '"', '*', '?', '<', '>', '|', '%', '\n', '\r' }) >= 0 || !Path.IsPathRooted(dir) || dir.Contains("..")) return false;
+    try { return Path.GetFullPath(dir).Equals(dir.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) || Path.GetFullPath(dir).Equals(dir, StringComparison.OrdinalIgnoreCase); } catch { return false; }
+  }
   static object LocalDumps(string exe, string mode, string dir) {
-    if (exe.Length == 0 || exe.IndexOfAny(new[] { '\\', '/', '"' }) >= 0) return D("ok", false, "error", "bad name");
+    if (!EXE_NAME.IsMatch(exe)) return D("ok", false, "error", "bad name");
+    if (mode != "get" && mode != "on" && mode != "off") return D("ok", false, "error", "bad mode");
+    if (mode == "on" && !GoodDir(dir)) return D("ok", false, "error", "bad folder");
     try {
       if (mode == "get") { using (var k = Registry.LocalMachine.OpenSubKey(LD + "\\" + exe)) return D("ok", true, "on", k != null, "dir", k == null ? "" : Convert.ToString(k.GetValue("DumpFolder") ?? "")); }
       if (mode == "on") { Directory.CreateDirectory(dir); using (var k = Registry.LocalMachine.CreateSubKey(LD + "\\" + exe)) { k.SetValue("DumpFolder", dir, RegistryValueKind.ExpandString); k.SetValue("DumpType", 1, RegistryValueKind.DWord); k.SetValue("DumpCount", 5, RegistryValueKind.DWord); } return D("ok", true, "on", true, "dir", dir); }
@@ -464,7 +486,9 @@ static class Program {
   }
   static object Elevated(string exe, string mode, string dir) {       // the same, after asking Windows for administrator rights
     try {
-      var psi = new ProcessStartInfo(Process.GetCurrentProcess().MainModule.FileName, "--localdumps \"" + exe + "\" " + mode + " \"" + dir + "\"") { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
+      if (!EXE_NAME.IsMatch(exe) || (mode != "on" && mode != "off") || (mode == "on" && !GoodDir(dir))) return D("ok", false, "error", "bad request");
+      // the three parts were checked above (no quotes can be in them), so each is one argument, exactly as given
+      var psi = new ProcessStartInfo(Process.GetCurrentProcess().MainModule.FileName, "--localdumps \"" + exe + "\" " + mode + " \"" + (mode == "on" ? dir.TrimEnd('\\') : "-") + "\"") { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
       using (var p = Process.Start(psi)) { p.WaitForExit(20000); return D("ok", p.ExitCode == 0, "on", mode == "on", "dir", dir); }
     } catch (Exception e) { return D("ok", false, "error", "Administrator rights were not given (" + e.Message + ")."); }
   }
@@ -496,7 +520,8 @@ static class Program {
       case "pc": return D("ok", true, "pc", Pc(L(c, "top", 0) != 0));
       case "temps": return (Dictionary<string, object>)Temps();
       case "net": return D("ok", true, "net", NetCheck(A(c, "hosts").Select(x => Convert.ToString(x)).ToList(), S(c, "name")));
-      case "keepalive": kaExe = S(c, "exe"); kaOn = L(c, "on", 0) != 0; return D("ok", true);
+      case "keepalive": { string ke = S(c, "exe"); bool on = L(c, "on", 0) != 0; if (on && !IsTheApp(ke)) return D("ok", false, "error", "keep alive only starts aGoldenDiagnose itself"); kaExe = ke; kaOn = on; return D("ok", true); }
+      case "open": return OpenTool(S(c, "tool"));
       case "modules": return (Dictionary<string, object>)Modules((int)L(c, "pid", 0));
       case "verinfo": return (Dictionary<string, object>)VerInfo(S(c, "path"));
       case "localdumps": { var r = (Dictionary<string, object>)LocalDumps(S(c, "exe"), S(c, "mode"), S(c, "dir")); if (r.ContainsKey("needAdmin") && L(c, "elevate", 0) != 0) r = (Dictionary<string, object>)Elevated(S(c, "exe"), S(c, "mode"), S(c, "dir")); return r; }
@@ -643,22 +668,41 @@ static class Program {
     var pings = new List<object>(); for (int i = 0; i < hosts.Count; i++) pings.Add(D("host", hosts[i], "ms", res[i]));
     return D("t", Now(), "link", anyUp, "adapter", adapter, "wifi", wifi, "mbps", mbps, "gateway", gw, "gatewayMs", res[hosts.Count], "dns", dns, "dnsMs", res[hosts.Count + 1], "pings", pings);
   }
+  // The PC tab's "Open ..." buttons: Windows' own tools, by a fixed name (nothing else can be opened through this), started
+  // the way Win+R does (so the ones that need administrator rights can ask for them).
+  static readonly Dictionary<string, string[]> TOOLS = new Dictionary<string, string[]> {
+    { "devmgmt", new[] { "devmgmt.msc", "" } }, { "taskmgr", new[] { "taskmgr.exe", "/0 /startup" } }, { "taskmgrnow", new[] { "taskmgr.exe", "" } },
+    { "sysadv", new[] { "SystemPropertiesAdvanced.exe", "" } }, { "diskclean", new[] { "cleanmgr.exe", "" } }, { "netconn", new[] { "ncpa.cpl", "" } },
+    { "eventvwr", new[] { "eventvwr.msc", "" } }, { "reliability", new[] { "perfmon.exe", "/rel" } }, { "resmon", new[] { "resmon.exe", "" } },
+    { "diskmgmt", new[] { "diskmgmt.msc", "" } }, { "mdsched", new[] { "MdSched.exe", "" } } };
+  static Dictionary<string, object> OpenTool(string key) {
+    string[] t; if (!TOOLS.TryGetValue(key ?? "", out t)) return D("ok", false, "error", "unknown tool");
+    try { Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, t[0]), t[1]) { UseShellExecute = true, WorkingDirectory = Environment.SystemDirectory }); return D("ok", true); }
+    catch (Exception e) { return D("ok", false, "error", e.Message); }
+  }
   // Keep alive: if the app is ended any other way than its own Quit (Task Manager, a crash), this helper is still there for
   // a moment, sees its line to the app close, and starts the app again in the tray.
   static string kaExe = ""; static bool kaOn = false;
   static bool AppRunning(string exe) { try { string n = Path.GetFileNameWithoutExtension(exe); int me = Process.GetCurrentProcess().Id; foreach (var p in Process.GetProcessesByName(n)) { try { if (p.Id != me) return true; } finally { p.Dispose(); } } } catch { } return false; }
-  static void StartApp(string exe, string why) { try { Process.Start(new ProcessStartInfo(exe, "--hidden --revived=" + why) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe) }); } catch { } }
+  // Only aGoldenDiagnose itself is ever started again: a full path to an .exe whose own details say it is aGoldenDiagnose,
+  // started directly (not through the shell), with two fixed arguments.
+  static bool IsTheApp(string exe) {
+    try {
+      if (!Path.IsPathRooted(exe) || !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(exe)) return false;
+      string prod = FileVersionInfo.GetVersionInfo(exe).ProductName ?? "";
+      return prod.StartsWith("aGoldenDiagnose", StringComparison.Ordinal);
+    } catch { return false; }
+  }
+  static void StartApp(string exe, string why) { if (!IsTheApp(exe)) return; try { Process.Start(new ProcessStartInfo(exe, "--hidden --revived=" + (why == "task" ? "task" : "ended")) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) }); } catch { } }
 
   static int Main(string[] args) {
     AppDomain.CurrentDomain.UnhandledException += (o, e) => { try { Send(D("ev", "error", "message", "fatal: " + e.ExceptionObject)); } catch { } };
-    // the every-few-minutes check Windows runs (Task Scheduler): start the app again if it isn't running, unless it was quit on purpose
-    // (the argument is a small text file: first line the app's .exe, second line the "quit on purpose" marker file)
-    if (args.Length >= 2 && args[0] == "--keepalive") {
-      try { string[] l = File.ReadAllLines(args[1]); string exe = l.Length > 0 ? l[0].Trim() : "", flag = l.Length > 1 ? l[1].Trim() : ""; if (flag.Length > 0 && File.Exists(flag)) return 0; if (exe.Length == 0 || !File.Exists(exe) || AppRunning(exe)) return 0; StartApp(exe, "task"); } catch { }
-      return 0;
-    }
-    if (args.Length >= 3 && args[0] == "--localdumps") { var r = (Dictionary<string, object>)LocalDumps(args[1], args[2], args.Length > 3 ? args[3] : ""); return Convert.ToBoolean(r["ok"]) ? 0 : 1; }
-    if (args.Length == 2 && args[0] == "--dump") { Console.WriteLine(js.Serialize(Dump(args[1]))); return 0; }
+    // the one thing it does from its command line (started by itself, as administrator, after Windows asked): crash dumps
+    // on or off for one game. Any other command line is refused.
+    if (args.Length == 4 && args[0] == "--localdumps" && (args[2] == "on" || args[2] == "off")) { var r = (Dictionary<string, object>)LocalDumps(args[1], args[2], args[2] == "on" ? args[3] : ""); return Convert.ToBoolean(r["ok"]) ? 0 : 1; }
+    if (args.Length > 0) return 2;
+    // only when the app started it: its stdin must be a pipe (not a console someone types into)
+    if (!Console.IsInputRedirected) return 2;
     try { Console.InputEncoding = Encoding.UTF8; Console.OutputEncoding = new UTF8Encoding(false); } catch { }
     var t = new Thread(() => { for (;;) { try { Tick(); } catch (Exception e) { Send(D("ev", "error", "message", e.Message)); } Thread.Sleep(interval); } }) { IsBackground = true };
     t.Start();

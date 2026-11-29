@@ -43,12 +43,42 @@ Everything starts **switched off** on both systems: every switch in **Settings**
 
 **Windows 10 and 11 (64-bit)**
 
-1. Get **aGoldenDiagnose.exe** from the [latest release](../../releases/latest).
-2. Run it. There is nothing to install: it is a single file.
+1. Get **aGoldenDiagnose-windows.zip** from the [latest release](../../releases/latest).
+2. Unzip it anywhere you like (right-click → **Extract All…**) and run **aGoldenDiagnose.exe** in the `aGoldenDiagnose`
+   folder. There is nothing to install: the app and its helper (`agd-helper.exe`) sit side by side in that folder and
+   run from there; nothing is unpacked anywhere else. To move it, move the whole folder.
 
-Or install it from [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public), which installs and updates the aGolden apps on Windows. It only shows what it found when you press **Check for updates**, and installs nothing until you press **Update**.
+Already using the single `aGoldenDiagnose.exe` (1.77 or older)? **Update** brings it to a last single-file copy, which
+then offers to move itself to the folder for you (**Move it now**), keeping your settings and reports.
+
+Or install it from [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public), which installs and updates the aGolden apps on Windows (aGoldenDiagnose goes into `%LOCALAPPDATA%\Programs\aGoldenDiagnose`, unzipped from the same file; your settings and reports are kept). It only shows what it found when you press **Check for updates**, and installs nothing until you press **Update**.
 
 Windows may show "Windows protected your PC" the first time, because the file has no paid signature. Choose **More info → Run anyway**.
+
+**Microsoft Defender or another antivirus may flag its helper.** The small helper `agd-helper.exe`, next to
+`aGoldenDiagnose.exe`, has been reported as a "Trojan" by Defender on at least one PC (in 1.77 and older, when the app
+still ran from a copy unpacked into `%LOCALAPPDATA%\Temp`), and by a few of the ~70 engines on VirusTotal that judge a
+file by how it looks (machine learning) rather than by known malware. It is a false alarm, and here is exactly what the
+helper is, so you can judge for yourself:
+
+- **What it does:** it watches games from the outside, the way Task Manager does (is it running, how much processor,
+  memory and graphics card it uses, is its window answering, how it ended), reads Windows' event log about a crash,
+  finds and copies the game's log and crash files into the report, reads temperatures and the network card's state for
+  the PC tab, and opens Windows' own tools (Device Manager and the like) when you press their buttons. Its code is
+  [`desktop/helper/AgdHelper.cs`](desktop/helper/AgdHelper.cs), one file you can read.
+- **What can make it do anything:** only aGoldenDiagnose. The app starts it and talks to it through its own private
+  pipe (the helper's standard input); no other program can write to that, and the helper opens no network port, no named
+  pipe and no file to take orders from. Started any other way it does nothing, except one thing: turning Windows' crash
+  dumps on or off for one game, which only works as administrator (Windows asks first), and only with a plain game
+  name, "on" or "off", and a folder.
+- **What it never does:** it doesn't inject anything into games or read their memory, starts no PowerShell and no
+  command prompt, downloads nothing and sends nothing anywhere. The only programs it starts are NVIDIA's own
+  `nvidia-smi` (for the graphics card's temperature, if you have one), Windows' tools when you press their buttons, and
+  aGoldenDiagnose itself again if **Keep alive** is on (and only a file whose own details say it is aGoldenDiagnose).
+- **If Defender quarantined it:** check the download first (below). If it matches, you can restore it in **Windows
+  Security → Virus & threat protection → Protection history**, and report the false alarm to Microsoft at
+  <https://www.microsoft.com/wdsi/filesubmission>. If you'd rather not, don't run the app: without its helper it can't
+  watch games.
 
 **Linux (64-bit)**
 
@@ -116,16 +146,25 @@ It goes online only for these, and only when the matching feature is used:
 
 Nothing here is hidden or scrambled: the files in the downloads are these files, as they are. You can open the .exe with 7-Zip, or run the AppImage with `--appimage-extract`, and compare.
 
-- **The code** is in `desktop/` (the app itself), `web/` (the screens), `desktop/helper/AgdHelper.cs` (the small Windows helper that reads the process list, the event log and the hardware) and `desktop/linux-helper.js` (the same helper for Linux).
+- **The code** is in `desktop/` (the app itself), `web/` (the screens), `desktop/helper/AgdHelper.cs` (the small Windows helper that reads the process list, the event log and the hardware; see "Microsoft Defender or another antivirus may flag its helper" above) and `desktop/linux-helper.js` (the same helper for Linux).
+- **Check a download's SHA-256.** The release notes list the SHA-256 of each file (GitHub shows it too, next to each file on the release page). On Windows, in PowerShell:
+
+  ```
+  Get-FileHash .\aGoldenDiagnose-windows.zip -Algorithm SHA256
+  ```
+
+  On Linux: `sha256sum aGoldenDiagnose.AppImage`. The two must be the same. The helper inside the zip is built in the
+  same run from `desktop/helper/AgdHelper.cs`; its own SHA-256 is in the release notes too, so you can check the one in
+  your folder: `Get-FileHash .\aGoldenDiagnose\agd-helper.exe -Algorithm SHA256`.
 - **The downloads are built here, in the open.** Each release is made by GitHub's own machines from the code in this repository: see the **Actions** tab. The release notes give the SHA-256 of each file and a link to the run that built it.
 - **Each download carries a signed attestation.** GitHub signs a record saying exactly which build run, from which commit of this repository, made each file. With the [GitHub command-line tool](https://cli.github.com) you can check a download yourself:
 
   ```
-  gh attestation verify aGoldenDiagnose.exe -R SirGoldenTaco/agoldendiagnose-app
+  gh attestation verify aGoldenDiagnose-windows.zip -R SirGoldenTaco/agoldendiagnose-app
   ```
 
-  (or `aGoldenDiagnose.AppImage`). If the file was changed in any way after it was built here, the check fails.
-- **Virus scans:** when the release notes list VirusTotal links, both files were sent there right after they were built, and the links show what about 70 antivirus engines think of them.
+  (or `aGoldenDiagnose.AppImage`, or the helper itself: `agd-helper.exe`). If the file was changed in any way after it was built here, the check fails.
+- **Virus scans:** when the release notes list VirusTotal links, the files (the zip, the AppImage and the helper) were sent there right after they were built, and the links show what about 70 antivirus engines think of them.
 - **No log server, no hidden upload.** The app's own log stays on your PC. The only places it connects to are listed above, under "What it sends over the internet".
 - **Build it yourself on Windows,** with Node.js 22 and the .NET Framework compiler:
 
@@ -138,7 +177,7 @@ Nothing here is hidden or scrambled: the files in the downloads are these files,
   npm run dist
   ```
 
-  The result is `desktop\dist\aGoldenDiagnose.exe`.
+  The result is the folder `desktop\dist\win-unpacked` (`aGoldenDiagnose.exe`, with `agd-helper.exe` beside it).
 - **Build it yourself on Linux,** with Node.js 22:
 
   ```
@@ -154,7 +193,7 @@ Nothing here is hidden or scrambled: the files in the downloads are these files,
 
 ## Removing it
 
-**Windows:** close it (right-click its icon next to the clock → Quit), delete `aGoldenDiagnose.exe`, and delete the folders above if you don't want to keep your reports and settings. If you had turned on **Start with Windows** or **Keep alive**, turn them off first.
+**Windows:** close it (right-click its icon next to the clock → Quit), delete the `aGoldenDiagnose` folder you unzipped (or uninstall it from [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public)), and delete the folders above if you don't want to keep your reports and settings. If you had turned on **Start with Windows** or **Keep alive**, turn them off first.
 
 **Linux:** turn off **Start when I sign in**, **Keep alive** and **Show in the applications menu** if you had turned them on, remove the launch option from your games in Steam if you used it, quit it from its tray icon, delete the AppImage, and delete the folders above (including `~/.local/share/aGoldenDiagnose`) if you don't want to keep your reports and settings.
 

@@ -448,12 +448,16 @@ async function detail(which) {
 function powershell(script, timeout) {
   return new Promise((res) => {
     if (process.platform !== "win32") return res({ ok: false, error: "Windows only" });
-    const enc = Buffer.from("$ProgressPreference='SilentlyContinue';$ErrorActionPreference='SilentlyContinue';" + script, "utf16le").toString("base64");
-    execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", enc], { windowsHide: true, timeout: timeout || 45000, maxBuffer: 8 * 1024 * 1024 }, (err, out) => {
+    // The script is handed over on stdin as plain text (it's fixed text from this file, read-only queries), not as a
+    // base64 "encoded command" and without changing PowerShell's script policy: those two are what malware does.
+    const ps = execFile(path.join(process.env.SystemRoot || process.env.WINDIR || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+      ["-NoProfile", "-NonInteractive", "-Command", "$s = [Console]::In.ReadToEnd(); & ([scriptblock]::Create($s))"], { windowsHide: true, timeout: timeout || 45000, maxBuffer: 8 * 1024 * 1024 }, (err, out) => {
       const t = String(out || "").trim(), i = t.indexOf("{");
       if (i < 0) return res({ ok: false, error: err ? err.message.slice(0, 200) : "no answer" });
       try { res({ ok: true, data: JSON.parse(t.slice(i)) }); } catch (e) { res({ ok: false, error: "unreadable answer" }); }
     });
+    ps.on("error", () => {});
+    try { ps.stdin.end("$ProgressPreference='SilentlyContinue';$ErrorActionPreference='SilentlyContinue';" + script, "utf8"); } catch {}
   });
 }
 // The same check, but run with administrator rights (one UAC prompt). It only unlocks a few reads that Windows keeps
@@ -466,13 +470,17 @@ function powershellElevated(script, timeout) {
     const tmp = path.join(app.getPath("userData"), "health-" + Date.now() + ".json");
     const inner = "$ProgressPreference='SilentlyContinue';$ErrorActionPreference='SilentlyContinue';" + script.replace("$o | ConvertTo-Json -Depth 5 -Compress", "($o | ConvertTo-Json -Depth 5 -Compress) | Set-Content -LiteralPath '" + tmp + "' -Encoding UTF8");
     const encInner = Buffer.from(inner, "utf16le").toString("base64");
-    const launcher = "try { $p = Start-Process powershell -Verb RunAs -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand','" + encInner + "'; $p.WaitForExit(" + (timeout || 60000) + ") } catch { 'declined' }";
-    const encL = Buffer.from(launcher, "utf16le").toString("base64");
-    execFile("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encL], { windowsHide: true, timeout: (timeout || 60000) + 15000, maxBuffer: 2 * 1024 * 1024 }, () => {
+    // (only after a click, and Windows asks first: the one place an encoded command is still used, because that's how a
+    // script reaches a PowerShell started as administrator. The script policy is left as it is.)
+    const launcher = "try { $p = Start-Process powershell -Verb RunAs -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile','-NonInteractive','-EncodedCommand','" + encInner + "'; $p.WaitForExit(" + (timeout || 60000) + ") } catch { 'declined' }";
+    const ps = execFile(path.join(process.env.SystemRoot || process.env.WINDIR || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+      ["-NoProfile", "-NonInteractive", "-Command", "$s = [Console]::In.ReadToEnd(); & ([scriptblock]::Create($s))"], { windowsHide: true, timeout: (timeout || 60000) + 15000, maxBuffer: 2 * 1024 * 1024 }, () => {
       let data = null; try { const t = fs.readFileSync(tmp, "utf8"), i = t.indexOf("{"); if (i >= 0) data = JSON.parse(t.slice(i)); } catch (e) {}
       try { fs.unlinkSync(tmp); } catch {}
       res(data ? { ok: true, data, elevated: true } : { ok: false, error: "the administrator step was refused or didn't finish" });
     });
+    ps.on("error", () => {});
+    try { ps.stdin.end(launcher, "utf8"); } catch {}
   });
 }
 // each part answers by itself: one that fails (no rights, older Windows) leaves the others standing
@@ -733,14 +741,11 @@ exports.start = function (x) {
     const t = String((a && a.tool) || ""), sys32 = path.join(process.env.WINDIR || "C:\\Windows", "System32");
     const uri = { update: "ms-settings:windowsupdate", storage: "ms-settings:storagesense", power: "ms-settings:powersleep", backup: "ms-settings:backup", startupset: "ms-settings:startupapps", security: "windowsdefender:", troubleshoot: "ms-settings:troubleshoot", sound: "ms-settings:sound", display: "ms-settings:display", graphics: "ms-settings:display-advancedgraphics", network: "ms-settings:network-status", apps: "ms-settings:appsfeatures", about: "ms-settings:about" }[t];
     if (uri) { shell.openExternal(uri); return true; }
-    const exe = { devmgmt: ["mmc.exe", ["devmgmt.msc"]], taskmgr: ["taskmgr.exe", ["/0", "/startup"]], taskmgrnow: ["taskmgr.exe", []], sysadv: ["SystemPropertiesAdvanced.exe", []], diskclean: ["cleanmgr.exe", []], netconn: ["control.exe", ["ncpa.cpl"]], eventvwr: ["mmc.exe", ["eventvwr.msc"]], reliability: ["perfmon.exe", ["/rel"]], resmon: ["resmon.exe", []], diskmgmt: ["mmc.exe", ["diskmgmt.msc"]] }[t];
-    // Started through "start" (Windows' own ShellExecute, like Win+R), not directly: Device Manager, Task Manager,
-    // Event Viewer and the other admin consoles ask Windows for administrator rights when they open, and a direct
-    // start is refused for them on an administrator account (error 740) without anything showing.
-    const via = (file, args) => new Promise((res) => execFile(path.join(sys32, "cmd.exe"), ["/d /c start \"\" " + [file, ...args].join(" ")], { windowsHide: true, windowsVerbatimArguments: true }, (err) => { if (err) X.alog("pc: couldn't open " + t + ": " + err.message); res(!err); }));
-    if (exe) return via(exe[0], exe[1]);
-    if (t === "mdsched") return via("MdSched.exe", []);
-    return false;
+    // Windows' own tools: the watcher opens them by name from a fixed list (the way Win+R does, so the admin consoles can
+    // ask for administrator rights), with no cmd in between and nothing typed reaching a command line.
+    void sys32;
+    if (!/^(devmgmt|taskmgr|taskmgrnow|sysadv|diskclean|netconn|eventvwr|reliability|resmon|diskmgmt|mdsched)$/.test(t)) return false;
+    return X.ask("open", { tool: t }).then((r) => { if (!r || !r.ok) X.alog("pc: couldn't open " + t + ": " + ((r && r.error) || "no answer")); return !!(r && r.ok); });
   });
   // dismiss: hides an entry from "What went wrong" (and a tile's "Problems seen"); nothing is deleted, it can come back
   ipcMain.handle("pc-dismiss", (_e, a) => { const ids = new Set((a && a.ids) || []), all = a && a.all; for (const i of DB.incidents) if (all || ids.has(i.id)) { if (a.on) i.dismissed = Date.now(); else delete i.dismissed; } save(); return true; });

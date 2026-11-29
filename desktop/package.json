@@ -38,24 +38,21 @@
     "win": {
       "target": [
         {
-          "target": "portable",
+          "target": "dir",
           "arch": [
             "x64"
           ]
         }
       ],
-      "icon": "icon.ico"
+      "icon": "icon.ico",
+      "extraFiles": [
+        {
+          "from": "native/agd-helper.exe",
+          "to": "agd-helper.exe"
+        }
+      ]
     },
-    "portable": {
-      "artifactName": "aGoldenDiagnose.exe",
-      "unpackDirName": "aGoldenDiagnose"
-    },
-    "extraResources": [
-      {
-        "from": "native",
-        "to": "native"
-      }
-    ],
+    "extraResources": [],
     "asarUnpack": [
       "linux-helper.js"
     ],

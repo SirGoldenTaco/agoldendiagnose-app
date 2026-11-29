@@ -97,7 +97,8 @@ let helper = null, helperOk = false, nextId = 1, buf = "";
 const pending = new Map();
 // Linux: the helper is a script (linux-helper.js) run by Electron's own Node, kept outside the packed app so it can be read and started
 const linuxHelper = () => { const un = path.join(process.resourcesPath || "", "app.asar.unpacked", "linux-helper.js"); return fs.existsSync(un) ? un : path.join(__dirname, "linux-helper.js"); };
-const helperPath = () => { if (LINUX) return linuxHelper(); const packed = path.join(process.resourcesPath || "", "native", "agd-helper.exe"); return fs.existsSync(packed) ? packed : path.join(__dirname, "native", "agd-helper.exe"); };
+// Windows: next to the app's own .exe (the folder edition), else inside its resources (the single-file edition), else the source
+const helperPath = () => { if (LINUX) return linuxHelper(); const beside = path.join(path.dirname(process.execPath), "agd-helper.exe"); if (require("electron").app.isPackaged && fs.existsSync(beside)) return beside; const packed = path.join(process.resourcesPath || "", "native", "agd-helper.exe"); return fs.existsSync(packed) ? packed : path.join(__dirname, "native", "agd-helper.exe"); };
 function startHelper() {
   if (process.platform !== "win32" && !LINUX) return;
   try { helper = LINUX ? spawn(process.execPath, [helperPath()], { stdio: ["pipe", "pipe", "ignore"], env: Object.assign({}, process.env, { ELECTRON_RUN_AS_NODE: "1" }) }) : spawn(helperPath(), [], { windowsHide: true, stdio: ["pipe", "pipe", "ignore"] }); } catch (e) { log("helper didn't start: " + e.message); alog("the watcher didn't start: " + e.message); helper = null; return; }
