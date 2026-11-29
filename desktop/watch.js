@@ -23,7 +23,8 @@ const RUN = LINUX ? require("./linux-runs") : null;          // Linux: games sta
 const SHARED = true;
 const PC = require("./pc");          // the PC tab: the PC itself and the internet, incidents, keep alive
 
-const DATA = path.join(app.getPath("documents"), "aGoldenDiagnose");
+const DATA_NAME = "aGoldenDiagnose";          // reports and logs: Documents\<this name>
+const DATA = path.join(app.getPath("documents"), DATA_NAME);
 const CFG_FILE = path.join(app.getPath("userData"), "diagnose.json");
 const DUMP_DIR = path.join(DATA, "_dumps");
 

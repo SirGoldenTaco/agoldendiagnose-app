@@ -45,6 +45,12 @@ const span = (ms) => { const s = Math.round(ms / 1000); return s < 90 ? s + " s"
 let DB = { incidents: [], lastEv: 0, daily: {}, health: null, outages: [], ignore: {}, changes: [] };
 function load() { try { DB = Object.assign(DB, JSON.parse(fs.readFileSync(FILE(), "utf8"))); } catch {} if (!Array.isArray(DB.incidents)) DB.incidents = []; if (!DB.daily) DB.daily = {}; if (!Array.isArray(DB.outages)) DB.outages = []; if (!DB.ignore || typeof DB.ignore !== "object") DB.ignore = {}; if (!Array.isArray(DB.changes)) DB.changes = []; }
 let saveT = 0;
+/* the last two minutes of readings, written every 15 s while the app runs (and marked when it closes normally), so the
+   readings from just before a sudden shutdown are still there after the PC starts again */
+const LASTF = () => path.join(app.getPath("userData"), "last-readings.json");
+let PREV = null;                  // what was written by the app's previous run
+function loadPrev() { try { const j = JSON.parse(fs.readFileSync(LASTF(), "utf8")); if (j && Array.isArray(j.s)) PREV = j; } catch {} }
+function keepLast(closed) { try { fs.writeFileSync(LASTF(), JSON.stringify({ t: Date.now(), closed: !!closed, s: pcS.slice(-24), top: cur.pc ? (cur.pc.topCpu || []).slice(0, 5).map((p) => ({ name: p.name, cpu: p.cpu })) : [] })); } catch {} }
 function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { fs.mkdirSync(path.dirname(FILE()), { recursive: true }); fs.writeFileSync(FILE(), JSON.stringify(DB)); } catch {} }, 400); }
 function logLine(t, text) { try { fs.mkdirSync(LOGDIR(), { recursive: true }); fs.appendFileSync(path.join(LOGDIR(), dayOf(t) + ".log"), timeOf(t) + "  " + String(text).replace(/\s*\n\s*/g, " | ") + "\r\n"); } catch {} }
 
@@ -60,9 +66,15 @@ function incident(kind, sev, title, detail, extra) {
   if (same) { same.count = (same.count || 1) + 1; same.last = now; save(); X.tell("pc-update"); return same; }
   const i = Object.assign({ id: now.toString(36) + Math.random().toString(36).slice(2, 6), t: now, kind, sev, title, detail: detail || "", count: 1 }, extra || {});
   // what the PC looked like: the two minutes before, and who was using the most
-  i.before = pcS.slice(-24).map((s) => [s.t, s.cpu, s.ram, s.gpu, s.gt]);
-  if (cur.pc) { i.top = { cpu: (cur.pc.topCpu || []).slice(0, 5).map((p) => ({ name: p.name, cpu: p.cpu })), mem: (cur.pc.topMem || []).slice(0, 5).map((p) => ({ name: p.name, mem: p.mem })) }; }
-  i.net = cur.net ? { gatewayMs: cur.net.gatewayMs, pings: cur.net.pings, dnsMs: cur.net.dnsMs, adapter: cur.net.adapter, mbps: cur.net.mbps } : null;
+  if (i.at && now - i.at > 90000) {
+    // it happened earlier (found later in Windows' log): only readings from then, if the app was running; never the ones from now
+    const then = pcS.concat(PREV ? PREV.s : []).filter((s) => s.t <= i.at && s.t > i.at - 150000).sort((a, b) => a.t - b.t);
+    i.before = then.map((s) => [s.t, s.cpu, s.ram, s.gpu, s.gt]); i.net = null;
+  } else {
+    i.before = pcS.slice(-24).map((s) => [s.t, s.cpu, s.ram, s.gpu, s.gt]);
+    if (cur.pc) { i.top = { cpu: (cur.pc.topCpu || []).slice(0, 5).map((p) => ({ name: p.name, cpu: p.cpu })), mem: (cur.pc.topMem || []).slice(0, 5).map((p) => ({ name: p.name, mem: p.mem })) }; }
+    i.net = cur.net ? { gatewayMs: cur.net.gatewayMs, pings: cur.net.pings, dnsMs: cur.net.dnsMs, adapter: cur.net.adapter, mbps: cur.net.mbps } : null;
+  }
   DB.incidents.unshift(i); if (DB.incidents.length > 400) DB.incidents.length = 400;
   save(); logLine(now, (sev === "bad" ? "PROBLEM  " : sev === "warn" ? "WARNING  " : "NOTE     ") + title + (detail ? " | " + detail : ""));
   X.alog("pc: " + sev + " · " + title + (detail ? " · " + String(detail).slice(0, 300) : ""));
@@ -272,7 +284,8 @@ async function pcTick() {
   if (prev && p.t > prev.t && p.rx >= prev.rx && p.tx >= prev.tx) { const dt = (p.t - prev.t) / 1000; cur.rate = { rx: (p.rx - prev.rx) / dt, tx: (p.tx - prev.tx) / dt }; }
   cur.pc = p;
   const ram = p.ramTotal ? Math.round((1 - p.ramFree / p.ramTotal) * 1000) / 10 : -1, commit = p.commitTotal ? Math.round((1 - p.commitFree / p.commitTotal) * 1000) / 10 : -1;
-  pcS.push({ t: p.t, cpu: p.cpu, ram, gpu: p.gpu, gt: p.gpuTemp, vram: p.vramMB, rx: cur.rate.rx, tx: cur.rate.tx }); if (pcS.length > 180) pcS.shift();
+  pcS.push({ t: p.t, cpu: p.cpu, ram, gpu: p.gpu, gt: p.gpuTemp, ct: TEMP.cpu, vram: p.vramMB, rx: cur.rate.rx, tx: cur.rate.tx }); if (pcS.length > 180) pcS.shift();
+  if (pcN % 3 === 0) keepLast(false);
   const s = S(), topM = () => (p.topMem || []).slice(0, 4).map((x) => x.name + " " + GB(x.mem)).join(", "), topC = () => (p.topCpu || []).slice(0, 4).map((x) => x.name + " " + x.cpu + "%").join(", ");
 
   if (held("ram", ram >= s.ramPct, 12)) incident("ram", "warn", "Memory is almost full (" + Math.round(ram) + "%)", "For a minute now. Using the most: " + topM() + ". When memory runs out, games stutter and programs close by themselves.", { open: true });
@@ -357,6 +370,26 @@ function classify(e) {
   if (p === "Application Hang" && id === 1002) { const exe = d[0] || "A program"; if (X.games().includes(String(exe).toLowerCase())) return null; return ["apphang", "info", exe + " stopped responding", "Windows closed it after it stopped answering."]; }
   return null;
 }
+/* Windows writes "not shut down properly" when it starts again. What it adds, and the app's own last readings from
+   before the PC went off (kept on disk every 15 s), say which it was: overheating, the power button, a blue screen. */
+function powerFacts(i, e) {
+  const d = e.data || [], code = parseInt(d[0], 10) || 0, button = d[6] && d[6] !== "0";
+  const add = (t) => { i.detail += " " + t; };
+  if (button) add("The power button was held down to turn it off.");
+  if (code) add("Windows stopped with error 0x" + code.toString(16).toUpperCase() + " (a blue screen) just before.");
+  const last = PREV && !PREV.closed && PREV.t < e.t && e.t - PREV.t < 12 * 3600000 && !powerFacts.used && PREV.s.length ? PREV.s[PREV.s.length - 1] : null;
+  if (!last) { add("aGoldenDiagnose wasn't running just before, so it has no readings from then."); return; }
+  powerFacts.used = true;                 // these readings belong to the newest sudden shutdown only
+  const pct = (v) => (v >= 0 ? Math.round(v) + "%" : "?"), deg = (v) => (v > 0 ? " at " + Math.round(v) + " °C" : "");
+  const parts = ["processor " + pct(last.cpu) + deg(last.ct), "graphics card " + pct(last.gpu) + deg(last.gt), "memory " + pct(last.ram)];
+  add("The app's last readings before the PC went off (" + new Date(PREV.t).toLocaleString() + "): " + parts.join(", ") + ".");
+  const hot = last.ct >= 90 || last.gt >= S().gpuTemp, busy = last.cpu >= 85 || last.gpu >= 85;
+  if (hot && !button && !code) { i.title = "The PC shut down suddenly: it was very hot just before"; add("Overheating is the most likely cause: clean the dust out, check that every fan spins, and give it cooler air."); }
+  else if (busy && !button && !code) add("It was working hard just before: overheating or the power supply not keeping up are the most likely causes.");
+  i.lastReadings = { t: PREV.t, cpu: last.cpu, ct: last.ct, gpu: last.gpu, gt: last.gt, ram: last.ram };
+  if (PREV.top && PREV.top.length) i.top = { cpu: PREV.top, mem: [] };
+  save();
+}
 let evBusy = false;
 async function eventsTick() {
   if (!S().on || !X.helperOk() || evBusy) return;
@@ -371,6 +404,7 @@ async function eventsTick() {
       const key = c[0] + c[2]; if (c[0] === "throttle") { if (DB.daily.throttle === dayOf(now)) continue; DB.daily.throttle = dayOf(now); }
       if (once[key]) { once[key].count++; continue; }
       const i = incident(c[0], c[1], c[2], c[3], { at: e.t, source: e.provider + " " + e.id }); once[key] = i;
+      if (c[0] === "power") powerFacts(i, e);
       if (e.t && now - e.t > 180000) i.detail = "Happened at " + new Date(e.t).toLocaleString() + ". " + i.detail;
     }
     DB.lastEv = now; save();
@@ -667,13 +701,14 @@ exports.beforeQuit = function (from) {
 
 /* ---------------------------------------------------------------- start */
 exports.start = function (x) {
-  X = x; load();
+  X = x; load(); loadPrev();
   try { fs.unlinkSync(flagFile()); } catch {}
   const revived = (process.argv.find((a) => a.startsWith("--revived=")) || "").slice(10);
   if (revived) setTimeout(() => incident("revived", "info", "aGoldenDiagnose was closed and started itself again", revived === "task" ? "It wasn't running, so the keep-alive check opened it." : "It was ended from outside (Task Manager, or it crashed), and keep alive brought it back."), 3000);
   setInterval(() => pcTick().catch(() => {}), 5000);
   setInterval(() => netTick().catch(() => {}), 10000);
   setTimeout(() => eventsTick().catch(() => {}), 15000); setInterval(() => eventsTick().catch(() => {}), 60000);
+  app.on("before-quit", () => { keepLast(true); });
   app.on("before-quit", () => { if (!onPurpose) return; try { fs.writeFileSync(flagFile(), String(Date.now())); } catch {} });
   ipcMain.handle("pc-state", () => ({ live: live(), incidents: DB.incidents.slice(0, 200), settings: S(), health: DB.health, ignore: DB.ignore, logDir: LOGDIR() }));
   ipcMain.handle("pc-settings", (_e, v) => {

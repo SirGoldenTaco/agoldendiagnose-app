@@ -306,7 +306,7 @@
       if (i.top && i.top.mem && i.top.mem.length) facts.push("Memory: " + i.top.mem.slice(0, 4).map((x) => x.name + " " + gb(x.mem)).join(", "));
       if (i.net) facts.push("Internet then: " + ((i.net.pings || []).map((x) => x.host + " " + (x.ms > 0 ? x.ms + " ms" : "no answer")).join(", ")) + (i.net.gatewayMs > 0 ? ", router " + i.net.gatewayMs + " ms" : ", router no answer") + (i.net.adapter ? " (" + i.net.adapter + (i.net.mbps ? ", " + i.net.mbps + " Mbps" : "") + ")" : ""));
       if (i.source) facts.push("From Windows' event log: " + i.source);
-      if (facts.length) { const f = el("div", "kv"); f.style.whiteSpace = "pre-wrap"; f.textContent = "At that moment\n" + facts.join("\n"); d.appendChild(f); }
+      if (facts.length) { const f = el("div", "kv"); f.style.whiteSpace = "pre-wrap"; f.textContent = (i.lastReadings ? "Just before it went off" : "At that moment") + "\n" + facts.join("\n"); d.appendChild(f); }
       netFindings(i, d);
       if (i.kind !== "net" || i.open) { d.appendChild(aiBox("inc:" + i.id, i.title, incCtx(i))); if (!i.open) d.appendChild(askBox("inc:" + i.id, i.title, incCtx(i))); }
       into.appendChild(d);

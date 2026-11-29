@@ -34,7 +34,7 @@ The games and the PCs in these pictures are made up for the example.
 - **Explain with AI (optional).** A report or a problem can be explained by Claude with your own API key, by a local AI model on your PC, or through a sync server you run yourself. **Ask about it** takes a question about one problem on the PC tab. **Explain each report by itself** explains a new crash report the first time you open it. All of these are off until you set them up.
 - **Sync (optional).** Signed in to a sync server you run yourself, the games list and the hidden list are the same on every PC. Reports stay on each PC.
 - **Long lists stay tidy.** Every list that can get long has a search box, and anything that piles up can be dismissed, hidden or archived.
-- **Updates you choose.** **Check for updates** sits at the top; when a new version is out, the button turns into **Update to v…**. **Settings → Updates** also has **Force update**, which installs the newest version again even when it's the one you have (handy when an update got stuck).
+- **Updates you choose.** **Check for updates** sits at the top. The app never checks by itself unless you turn on **Settings → Check for updates when the app opens** (off by default). When a new version is out, the button turns into **Update to v…**. **Settings → Updates** also has **Force update**, which installs the newest version again even when it's the one you have (handy when an update got stuck).
 - **Your look.** Dark, Light or AMOLED theme, text size, and minimize or close to the tray.
 
 ## Download and run
@@ -95,9 +95,11 @@ For the full picture, start a game through a small script: **Settings → Linux 
 
 By itself: nothing. There is no account, no tracking and no "phone home".
 
+**Earlier versions did go online by themselves.** Versions 1.73 and older checked this page for a new version by themselves, about a second after opening (and again after you came back to the app after 30 minutes), and on Windows they downloaded a spelling dictionary from Google when they opened. Nothing was installed, and nothing about you or your PC was sent beyond what any web request shows (your IP address, and to GitHub the app's name), but it happened without you asking. Version 1.75 fixes both, and those older downloads were removed from the Releases page (their code stays in this repository's history).
+
 It goes online only for these, and only when the matching feature is used:
 
-- **Check for updates** asks this repository's Releases page for the newest version. **Update** first shows that version's notes, date, size and SHA-256, and downloads it from there only if you press **Agree and update** (GitHub sees your IP address, like for any download). **Force update** (Settings → Updates, after pressing it a second time) does the same with the newest version even when you already have it. It never updates by itself, and **Settings → Tell me when an update is available** turns off the notice when a new version is out.
+- **Check for updates** (only when you press it, or each time the app opens if you turn on **Check for updates when the app opens**, off by default) asks this repository's Releases page for the newest version. **Update** first shows that version's notes, date, size and SHA-256, and downloads it from there only if you press **Agree and update** (GitHub sees your IP address, like for any download). **Force update** (Settings → Updates, after pressing it a second time) does the same with the newest version even when you already have it. It never updates by itself, and **Settings → Tell me when an update is available** turns off the notice when a new version is out.
 - **Watch my internet** (off by default) pings your router, `1.1.1.1` and `8.8.8.8` and looks up `example.com`, to tell whether your connection works.
 - **The search buttons** in a report open a web search in your browser.
 - **Explain with Claude** (optional, only if you enter your own Anthropic API key) sends the text of that one report to `api.anthropic.com`.

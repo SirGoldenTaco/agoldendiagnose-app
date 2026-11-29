@@ -4,6 +4,17 @@ Every version of aGoldenDiagnose, and everything that changed in it. Nothing is 
 lists the files that changed and links to the exact line-by-line differences, which GitHub produces from the code itself,
 so this list can always be checked against what really changed.
 
+## 1.75–1.76 - 2026-11-29
+
+**Earlier versions went online by themselves.** Versions 1.73 and older checked this page for a new version by themselves about a second after opening (and again when you came back after 30 minutes), and on Windows they downloaded a spelling dictionary from Google when they opened. Nothing was installed, and nothing about you or your PC was sent beyond what any web request shows (your IP address, and to GitHub the app's name), but it happened without you asking. This version fixes both (the first two points below), and the older downloads that did this were removed from the Releases page; their code stays in this repository's history.
+
+- **Fixed: the app checked for updates by itself when it opened.** Every copy asked GitHub for the newest version a second after it opened (and again when you came back to it after 30 minutes), even though nothing should go online until you ask. Now it only checks when you press **Check for updates**. The setting "Tell me when an update is available" is now **Check for updates when the app opens**, and it starts off; turn it on if you want the check at start. Nothing ever updates without you pressing Update and then agreeing. `web/common.js`, `web/index.html`.
+- **Fixed: Windows' spell checker downloaded a dictionary from Google when the app opened.** The spell checker is now off, so nothing is downloaded. `desktop/main.js`.
+- **The theme follows your Windows light or dark setting** until you pick one in Settings (it always started dark). `web/index.html`.
+- **Its own Windows app ID** (`app.agolden.diagnose`), which Windows uses for its notifications and for starting it with Windows. `desktop/main.js`.
+- **Sudden shutdowns now say what most likely caused them.** "The PC shut down or restarted without warning" is written when Windows starts again, so until now the card could only list every possible cause. While the app runs, it now keeps its last two minutes of readings on this PC (in its own settings folder, updated every 15 seconds; nothing is sent anywhere), so after a sudden shutdown the card shows the last readings from just before the PC went off: processor and graphics card use and temperature, and memory. When the processor or graphics card was very hot just before, the card says so in its title ("it was very hot just before") and says what to do. It also tells you when the power button was held down, or when Windows stopped with a blue screen just before, and when the app wasn't running then (so it has no readings). `desktop/pc.js`, `web/pc.js`.
+- **Fixed: problems found later in Windows' log showed readings from the wrong time.** A shutdown or a disk error that happened while the app wasn't watching (found in Windows' log afterwards) showed the internet and the busiest programs from the moment the app read the log, under "At that moment". It now shows only readings from when it really happened, or none. `desktop/pc.js`.
+
 ## 1.71–1.73 - 2026-11-27
 
 - **Fixed: Rename on the Games tab did nothing but show "prompt() is not supported".** The name is now edited right in the game's card: type it, then Save (or Enter); Cancel (or Esc) keeps the old one. The list holds still while you type. `web/diagnose.js`, `web/index.html`.

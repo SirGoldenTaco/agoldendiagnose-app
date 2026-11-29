@@ -1,4 +1,6 @@
 const { app, BrowserWindow, ipcMain, net, shell, clipboard } = require("electron");
+app.on("session-created", (s) => { try { s.setSpellCheckerEnabled(false); s.setSpellCheckerLanguages([]); } catch (e) {} });   // no spelling dictionary downloaded from Google
+if (process.platform === "win32") app.setAppUserModelId("app.agolden.diagnose");      // its own Windows app ID (notifications, start with Windows)
 
 // Ctrl + / Ctrl - / Ctrl 0 change the text size (the page handles it), instead of Electron's own zoom
 app.on("web-contents-created", (_e, wc) => {

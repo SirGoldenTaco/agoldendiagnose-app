@@ -121,7 +121,7 @@ function updMd(md) {
   }
   return out + (inList ? "</ul>" : "");
 }
-function updNotify() { try { return localStorage.getItem("updNotify") !== "0"; } catch (e) { return true; } }
+function updNotify() { try { return localStorage.getItem("updNotify") === "1"; } catch (e) { return false; } }
 function setUpdNotify(on) { try { localStorage.setItem("updNotify", on ? "1" : "0"); } catch (e) {} const c = document.getElementById("pUpdNotify"); if (c) c.checked = on; }
 function askUpdate() {
   return new Promise((done) => {
@@ -175,9 +175,9 @@ async function initUpdates() {
   showUpd(CFG.name + " " + appVersion);
   if (CFG.share && !CFG.updates) { updUI.btn.hidden = true; return; }          // a copy given to someone else with no public page to update from
   if (NATIVE.kind === "a") { updUI.btn.hidden = true; showUpd(CFG.name + " " + appVersion + " · pull down to check for updates"); pullToCheck(); }
-  if (NATIVE.kind) setTimeout(() => checkUpdates(false), 1200);
+  if (NATIVE.kind && updNotify()) setTimeout(() => checkUpdates(false), 1200);          // only if "Check for updates when the app opens" is on
   let hiddenAt = 0;
-  document.addEventListener("visibilitychange", () => { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > 30 * 60 * 1000) checkUpdates(false); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && updNotify() && Date.now() - hiddenAt > 30 * 60 * 1000) checkUpdates(false); });
 }
 
 /** Phones: pull down at the top of the page to check for updates (no button). */
