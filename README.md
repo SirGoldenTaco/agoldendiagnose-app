@@ -4,6 +4,12 @@ An app for Windows and Linux that watches your games, your PC and your internet 
 
 It is free and open source: the code in this repository is exactly what the downloads are built from, so anyone can check what it does before running it.
 
+## Thanks to
+
+- **B.K** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y)): testing and ideas.
+- **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto)): testing and ideas.
+- **licorecoil** ([@licorecoil](https://github.com/licorecoil)): testing and ideas.
+
 ## Preview
 
 | Your games | A crash report |
