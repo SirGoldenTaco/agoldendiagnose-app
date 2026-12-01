@@ -4,6 +4,11 @@ An app for Windows and Linux that watches your games, your PC and your internet 
 
 It is free and open source: the code in this repository is exactly what the downloads are built from, so anyone can check what it does before running it.
 
+> [!WARNING]
+> **Used the wrong way, this can change how Windows or your internet connection behaves.** Most of it only reads,
+> but the **⚡ … for me** buttons change Windows settings (the network card's settings), and crash dumps can be turned
+> on for a game. The network fixes each have an **Undo**. Use one fix at a time, and press **Undo** if something gets worse.
+
 ## Special thanks
 
 - **Leyley** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y)): human brain, testing & ideas
