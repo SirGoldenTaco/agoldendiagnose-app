@@ -38,15 +38,31 @@ The games and the PCs in these pictures are made up for the example.
 - **Fixes from the web.** A report has buttons that search the web for that game and that error.
 - **Sharing a report.** Export it as a .zip; you can choose to have your user name and your PC's name replaced with stars in every file of the .zip first (the report kept on your PC isn't changed).
 - **Asking for help on Discord.** **Copy for Discord** puts a short version of the report on the clipboard (with your user and PC names hidden), ready to paste.
-- **Quick fixes on a report.** **Verify the game's files** asks Steam to check a Steam game's files; **Clear shader caches…** clears the graphics drivers' shader caches and the game's Steam one after showing you their sizes (they're rebuilt by themselves).
+- **Crash history.** The Reports tab shows which games had the most problems lately, and for one game: how many, the last 7 and 30 days, how long it usually runs before failing, the kinds of problem, and one bar a week for the last 12 weeks.
+- **Fixes you can undo** (Windows). On a report, three changes you can try one at a time: fullscreen optimizations off for that game, the high-performance graphics card for that game, and Xbox Game Bar's background recording off (for every game, not only that one). Nothing changes until you press **Turn on**; **Undo** puts back exactly what was there before, and Reset and Uninstall in the Danger zone undo them all first.
+- **Quick fixes on a report.** **Verify the game's files** asks the game's launcher to check its files: Steam checks them by itself, the Epic Games Launcher opens its own verify, GOG Galaxy opens the game's page, and for Battle.net, the EA app, Ubisoft Connect and the Xbox app it says where their repair is; **Clear shader caches…** clears the graphics drivers' shader caches and the game's Steam one after showing you their sizes (they're rebuilt by themselves).
 - **Driver changes.** The Reports tab points out when problems started after the graphics driver or the system was updated.
 - **Internet drops looked into.** After a drop, the app reads the network card's name, driver and settings and says what to try. A **… for me** button changes one setting of the card for you (Windows asks first), and **Undo** puts it back. The **outage report** lists every drop with its time and length, ready to send to your provider.
 - **What you changed.** Note what you changed yourself (for example "new Cat 6 cable"), next to the changes the app made for you, with the drops per day before and after each one, so you can see whether it helped.
 - **Explain with AI (optional).** A report or a problem can be explained by Claude with your own API key, by a local AI model on your PC, or through a sync server you run yourself. **Ask about it** takes a question about one problem on the PC tab. **Explain each report by itself** explains a new crash report the first time you open it. All of these are off until you set them up.
 - **Sync (optional).** Signed in to a sync server you run yourself, the games list and the hidden list are the same on every PC. Reports stay on each PC.
 - **Long lists stay tidy.** Every list that can get long has a search box, and anything that piles up can be dismissed, hidden or archived.
-- **Updates you choose.** **Check for updates** sits at the top. The app never checks by itself unless you turn on **Settings → Check for updates when the app opens** (off by default). When a new version is out, the button turns into **Update to v…**. **Settings → Updates** also has **Force update**, which installs the newest version again even when it's the one you have (handy when an update got stuck).
+- **Updates you choose.** **Check for updates** sits at the top. The app never checks by itself unless you turn on **Settings → Check for updates when the app opens** (off by default). When a new version is out, the button turns into **Update to v…**. **Settings → Updates** also has **Force update**, which installs the newest version again even when it's the one you have (handy when an update got stuck). **Settings → Updates → Install right away when I press Check for updates** (off by default): on, a check you start goes straight to the **Agree and update** screen for the version it found; off, it only shows what it found and waits for **Update to v…**.
 - **Your look.** Dark, Light or AMOLED theme, text size, and minimize or close to the tray.
+- **Start setup.** The first time you open it (and once after an update), a short setup goes through every setting, one screen at a time, all off until you turn them on. **Skip the start setup** leaves everything off; **Settings → Start setup → Run the start setup again** runs it again.
+- **Ask before quitting** (off by default): the X and **Quit** ask first.
+- **Settings → Danger zone** (folded until you open it): **Reset the app**, **Uninstall**, and **Uninstall and delete its settings**. Each button has to be pressed 3 times, then the app asks once more and shows exactly what will be deleted. Files you saved with it stay.
+
+## Languages
+
+15 languages: English, Français (translated by hand), Español, Deutsch, Português (Brasil), Italiano, Nederlands,
+Polski, Русский, Українська, Türkçe, 日本語, 한국어, 简体中文 and 繁體中文. The other 13 were translated with a local AI
+model and then checked: a few lines may stay in English or read a little stiffly. Corrections welcome (open an issue).
+
+The Start setup asks first (Same as Windows, or a language). **Settings → Language** changes it any time: a menu you can
+fold, with a search box (by the language's own name, its English name or its code). Every text is in the app itself
+(`web/lang/`): nothing is translated online and nothing is downloaded. Crash reports, copies and AI answers follow the
+language; game logs and Windows' own messages stay as they are.
 
 ## Download and run
 
@@ -75,7 +91,8 @@ helper is, so you can judge for yourself:
 - **What it does:** it watches games from the outside, the way Task Manager does (is it running, how much processor,
   memory and graphics card it uses, is its window answering, how it ended), reads Windows' event log about a crash,
   finds and copies the game's log and crash files into the report, reads temperatures and the network card's state for
-  the PC tab, and opens Windows' own tools (Device Manager and the like) when you press their buttons. Its code is
+  the PC tab, reads what **Check my PC** looks at (drives, memory, Windows Update, Windows Security, the power plan,
+  the network card's settings and its entries in the event log, and for games: whether the Microsoft Visual C++ runtimes and the older DirectX files are installed, the graphics driver's time-out settings, GPU scheduling, Memory integrity, Game Mode and Game Bar's background recording, read from the registry, the stop code at the top of each blue-screen dump in C:\Windows\Minidump when Windows lets it be read, and the install dates of programs, drivers and Windows updates from the last 60 days (Windows' own uninstall list from the registry, and Windows' update list read inside the helper through Windows' management interface: no PowerShell, no wmic, no other program is started for it) to show what changed just before crashes started; Ask about it (Claude) gets only how many, never the names. The report lists programs and updates installed in the last 60 days: check it before you share it.) from Windows' own management data, and opens Windows' own tools (Device Manager and the like) when you press their buttons. Its code is
   [`desktop/helper/AgdHelper.cs`](desktop/helper/AgdHelper.cs), one file you can read.
 - **What can make it do anything:** only aGoldenDiagnose. The app starts it and talks to it through its own private
   pipe (the helper's standard input); no other program can write to that, and the helper opens no network port, no named
@@ -86,6 +103,10 @@ helper is, so you can judge for yourself:
   command prompt, downloads nothing and sends nothing anywhere. The only programs it starts are NVIDIA's own
   `nvidia-smi` (for the graphics card's temperature, if you have one), Windows' tools when you press their buttons, and
   aGoldenDiagnose itself again if **Keep alive** is on (and only a file whose own details say it is aGoldenDiagnose).
+- **Where the app itself still uses PowerShell:** only in the two steps that ask for administrator rights, and only
+  after you press them (Windows asks first every time): **Deep check (as administrator)**, which also reads each drive's
+  own health counters, and the network card's **⚡ … for me** buttons (and their **Undo**), which change one setting.
+  Everything else, including the normal **Check my PC** and the network card pages, is read by the helper.
 - **If Defender quarantined it:** check the download first (below). If it matches, you can restore it in **Windows
   Security → Virus & threat protection → Protection history**, and report the false alarm to Microsoft at
   <https://www.microsoft.com/wdsi/filesubmission>. If you'd rather not, don't run the app: without its helper it can't
@@ -98,6 +119,16 @@ helper is, so you can judge for yourself:
 
 If it doesn't start, your system may be missing FUSE 2, which AppImages use (on Ubuntu 22.04 and newer: `sudo apt install libfuse2`, or `libfuse2t64` on 24.04). It never asks for administrator rights itself.
 
+## What works only as administrator
+
+Everything works without administrator rights. As administrator (right-click → Run as administrator, or aGoldenHub's
+**Run as administrator** switch on its card), aGoldenDiagnose does these without Windows asking each time (without it,
+Windows' own prompt asks first, every time):
+
+- **Crash dumps** on or off for a game.
+- The check's **drive health** (wear, temperature, errors).
+- The network card's **⚡ … for me** fixes (and their **Undo**).
+
 ## What it touches on your PC
 
 **Windows**
@@ -105,10 +136,11 @@ If it doesn't start, your system may be missing FUSE 2, which AppImages use (on 
 | | |
 |---|---|
 | **Reads** | The list of running programs (to notice a watched game starting and closing), the log and crash-dump files in the folders of the games you watch, the Windows event log, and hardware readings (processor, memory, graphics card, drives and their temperature sensors, network adapters, and the network adapter's driver and power-saving settings after an internet drop, all read-only). |
-| **Writes** | Its reports and logs in `Documents\aGoldenDiagnose`, its settings in `%APPDATA%\aGoldenDiagnose`, and a report you export as a .zip, or an outage report you save as a .txt, in `Downloads\aGoldenDiagnose`. When you press **Update** or **Force update**, it downloads the new version and replaces its own .exe with it. While **Watch my PC** is on, it also keeps its last two minutes of readings (processor, graphics card and memory use and temperatures, and up to 5 busiest program names) in `last-readings.json` in its settings folder, so a sudden shutdown can be explained after the restart; turning **Watch my PC** off deletes that file. Nothing else. |
-| **Changes to Windows** | None, unless you turn on **Start with Windows** or **Keep alive**, which add the app to the programs that start when you sign in (the normal Windows way, no scheduled task or service). Turning them off removes it again. With **Keep alive** on, the app and its small helper also start each other again if one of them is ended. The **Crash dumps…** button on a game, if you use it, asks Windows (once, with an administrator prompt) to keep a small crash dump for that one game; pressing it again turns that off. The **… for me** buttons under an internet drop, if you press one (twice) and agree to Windows' administrator prompt, change that one setting of your network card to one of the choices the card itself lists; **Undo** under **What you changed** puts it back. The **Windows shortcuts** on the PC tab only open Windows' own tools (like Device Manager); they change nothing by themselves. |
+| **Writes** | Its reports and logs in `C:\Users\<you>\aGolden\aGoldenDiagnose\Files` (or `Documents\aGolden\aGoldenDiagnose\Files` or `Documents\aGoldenDiagnose`, if an earlier version already kept them there: nothing is moved by itself), its settings in `%APPDATA%\aGoldenDiagnose`, and a report you export as a .zip, or an outage report you save as a .txt, in `Exports` beside the reports (or `Downloads\aGoldenDiagnose` while that one still holds files). When you press **Update** or **Force update**, it downloads the new version and replaces its own .exe with it. While **Watch my PC** is on, it also keeps its last two minutes of readings (processor, graphics card and memory use and temperatures, and up to 5 busiest program names) in `last-readings.json` in its settings folder, so a sudden shutdown can be explained after the restart; turning **Watch my PC** off deletes that file. Nothing else. |
+| **Changes to Windows** | None, unless you press **Turn on** on one of the **Fixes you can undo** (below), or turn on **Start with Windows** or **Keep alive**, which add the app to the programs that start when you sign in (the normal Windows way, no scheduled task or service). Turning them off removes it again. With **Keep alive** on, the app and its small helper also start each other again if one of them is ended. The **Crash dumps…** button on a game, if you use it, asks Windows (once, with an administrator prompt) to keep a small crash dump for that one game; pressing it again turns that off. The **… for me** buttons under an internet drop, if you press one (twice) and agree to Windows' administrator prompt, change that one setting of your network card to one of the choices the card itself lists; **Undo** under **What you changed** puts it back. The **Windows shortcuts** on the PC tab only open Windows' own tools (like Device Manager); they change nothing by themselves. |
 | **Administrator rights** | Not needed. Only the optional **Deep check (as administrator)** and **Crash dumps…** buttons ask for them, once each time, and only when you press them. |
-| **Game files** | Never changed. It only reads logs and crash dumps. It doesn't touch a game's memory or its anti-cheat. **Verify the game's files** only asks Steam to check them (Steam does the checking). |
+| **Game files** | Never changed. It only reads logs and crash dumps. It doesn't touch a game's memory or its anti-cheat. **Verify the game's files** only asks the game's launcher to check them (the launcher does the checking). Which launcher a game is from is read from the files the launchers keep themselves (Epic's install manifests in `C:\ProgramData\Epic`, a GOG game's `goggame-<id>.info`, `.build.info`, `__Installer`, `uplay_install.state`, the XboxGames / WindowsApps folders). |
+| **Fixes you can undo** | Only when you press **Turn on** on a report, and only in your own Windows settings (HKCU, no administrator): `HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers` (fullscreen optimizations off for that game's .exe), `HKCU\Software\Microsoft\DirectX\UserGpuPreferences` (the high-performance graphics card for that game's .exe), `HKCU\System\GameConfigStore` → `GameDVR_Enabled` = 0 (Game Bar's background recording off, for every game). What was there before is kept in `fixes.json` in its settings folder, with the path of each game's .exe it changed (a path can contain your Windows user name); it stays on your PC and is never in a report or an export. **Undo** puts it back exactly. Reset or Uninstall (Danger zone) puts them all back first. |
 | **Shader caches** | Only when you press **Clear shader caches…** on a report and confirm: it empties the graphics drivers' shader caches in `%LOCALAPPDATA%` (NVIDIA, AMD, Intel, DirectX) and `C:\ProgramData\NVIDIA Corporation\NV_Cache`, and the game's Steam shader cache. |
 
 **Linux**
@@ -116,7 +148,7 @@ If it doesn't start, your system may be missing FUSE 2, which AppImages use (on 
 | | |
 |---|---|
 | **Reads** | What Linux publishes about running programs in `/proc` (the same place `top` reads), the log and crash files of the games you watch (for games run through Proton or Wine, inside that game's own prefix), the system log through `journalctl` (crashes, the graphics driver, out-of-memory, hardware and drive errors), and hardware readings from `/sys`, `df` and, on NVIDIA cards, `nvidia-smi`. |
-| **Writes** | Its reports and logs in `~/Documents/aGoldenDiagnose`, its settings in `~/.config/aGoldenDiagnose`, and a report you export as a .zip, or an outage report you save as a .txt, in `~/Downloads/aGoldenDiagnose`. When you press **Update** or **Force update**, it downloads the new AppImage and puts it in place of the old one. If you use the Steam launch option (below): the script `~/.local/share/aGoldenDiagnose/agd-run.sh`, and a few small files per game run in `~/.local/share/aGoldenDiagnose/runs`, deleted once the report is made (or after 7 days). While **Watch my PC** is on, it also keeps its last two minutes of readings (processor, graphics card and memory use and temperatures, and up to 5 busiest program names) in `last-readings.json` in its settings folder; turning **Watch my PC** off deletes that file. Nothing else. |
+| **Writes** | Its reports and logs in `~/aGolden/aGoldenDiagnose/Files` (or `~/Documents/aGoldenDiagnose`, if an earlier version already kept them there), its settings in `~/.config/aGoldenDiagnose`, and a report you export as a .zip, or an outage report you save as a .txt, in `Exports` beside the reports (or `~/Downloads/aGoldenDiagnose` while that one still holds files). When you press **Update** or **Force update**, it downloads the new AppImage and puts it in place of the old one. If you use the Steam launch option (below): the script `~/.local/share/aGoldenDiagnose/agd-run.sh`, and a few small files per game run in `~/.local/share/aGoldenDiagnose/runs`, deleted once the report is made (or after 7 days). While **Watch my PC** is on, it also keeps its last two minutes of readings (processor, graphics card and memory use and temperatures, and up to 5 busiest program names) in `last-readings.json` in its settings folder; turning **Watch my PC** off deletes that file. Nothing else. |
 | **Changes to the system** | None, unless you turn on **Start when I sign in** or **Keep alive**, which put one small file, `~/.config/autostart/aGoldenDiagnose.desktop`, in your own autostart folder, or **Show in the applications menu**, which puts one in `~/.local/share/applications`. Turning them off deletes them. With **Keep alive** on, its helper starts the app again if the app is ended. |
 | **Administrator rights** | Never needed. Only the optional **Deep check (asks for your password)** button, when you press it, runs `smartctl` through your system's password prompt (`pkexec`) to read each drive's own health. It only reads. |
 | **Game files** | Never changed. It doesn't attach to games (no ptrace), doesn't read their memory and doesn't touch their anti-cheat. **Verify the game's files** only asks Steam to check them. |
@@ -181,7 +213,7 @@ Nothing here is hidden or scrambled: the files in the downloads are these files,
 
   ```
   cd desktop
-  csc /optimize /platform:x64 /out:native\agd-helper.exe /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Xml.dll helper\AgdHelper.cs
+  csc /optimize /platform:x64 /out:native\agd-helper.exe /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Xml.dll /r:System.Core.dll /r:System.Management.dll helper\AgdHelper.cs
   xcopy /E /I ..\web web
   echo {"token":""}> update-config.json
   npm install
@@ -204,7 +236,7 @@ Nothing here is hidden or scrambled: the files in the downloads are these files,
 
 ## Removing it
 
-**Windows:** close it (right-click its icon next to the clock → Quit), delete the `aGoldenDiagnose` folder you unzipped (or uninstall it from [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public)), and delete the folders above if you don't want to keep your reports and settings. If you had turned on **Start with Windows** or **Keep alive**, turn them off first.
+**Windows:** the simplest way is **Settings → Danger zone → Uninstall** (it removes the files the app came with, only those still exactly as they were built, named in a list inside the app; the folder goes only if nothing else is left in it; it also removes the Start menu shortcuts and starting with Windows; **Uninstall and delete its settings** also deletes the settings folder). By hand: close it (right-click its icon next to the clock → Quit), delete the `aGoldenDiagnose` folder you unzipped (or uninstall it from [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public)), and delete the folders above if you don't want to keep your reports and settings. If you had turned on **Start with Windows** or **Keep alive**, turn them off first. The **Fixes you can undo** are put back by the Danger zone's Uninstall and Reset; before deleting the app by hand, turn the fixes off (**Undo** on a report), or remove those values yourself (they're listed under **Fixes you can undo** above).
 
 **Linux:** turn off **Start when I sign in**, **Keep alive** and **Show in the applications menu** if you had turned them on, remove the launch option from your games in Steam if you used it, quit it from its tray icon, delete the AppImage, and delete the folders above (including `~/.local/share/aGoldenDiagnose`) if you don't want to keep your reports and settings.
 

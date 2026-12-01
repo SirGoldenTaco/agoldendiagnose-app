@@ -1,7 +1,7 @@
 /* Opening the app when you sign in, the normal way for each system: a login item on Windows, and on Linux a small
  * .desktop file in your own autostart folder (~/.config/autostart), which is what desktops read. Turning it off removes it. */
 const fs = require("fs"), os = require("os"), path = require("path");
-const exe = () => process.env.PORTABLE_EXECUTABLE_FILE || process.env.APPIMAGE || process.execPath;
+const exe = () => require("./self").file() || process.execPath;
 exports.exe = exe;
 exports.set = function (app, on) {
   if (process.platform === "linux") {

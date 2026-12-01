@@ -36,6 +36,7 @@ using System.Xml;
 using Microsoft.Win32;
 using System.Reflection;
 using System.Diagnostics.Eventing.Reader;
+using System.Management;
 
 // What Windows shows in the file's Properties → Details (and what antivirus programs read about it)
 [assembly: AssemblyTitle("aGoldenDiagnose helper")]
@@ -319,6 +320,229 @@ static class Program {
     }
     return outp;
   }
+
+  // ------------------------------------------------------------------ Check my PC and the network card (no PowerShell)
+  // Read from Windows' own management data (WMI), the registry and the event log, the same things the PowerShell
+  // scripts read before. Nothing is changed; the two steps that need administrator rights are elsewhere.
+  static List<ManagementObject> Wmi(string scope, string q) {
+    var outp = new List<ManagementObject>();
+    try { using (var s = new ManagementObjectSearcher(new ManagementScope(scope), new ObjectQuery(q))) foreach (ManagementObject o in s.Get()) outp.Add(o); } catch { }
+    return outp;
+  }
+  static object P(ManagementObject o, string n) { try { return o[n]; } catch { return null; } }
+  static string PS_(ManagementObject o, string n) { object v = P(o, n); return v == null ? "" : Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture); }
+  static string Dmtf(object v, string fmt) { try { if (v == null) return ""; var d = ManagementDateTimeConverter.ToDateTime(Convert.ToString(v)); return fmt == "o" ? d.ToString("o", System.Globalization.CultureInfo.InvariantCulture) : d.ToString(fmt, System.Globalization.CultureInfo.InvariantCulture); } catch { return ""; } }
+  static string Code(object v, Dictionary<int, string> names) { if (v == null) return ""; int i; try { i = Convert.ToInt32(v); } catch { return Convert.ToString(v); } string n; return names.TryGetValue(i, out n) ? n : i.ToString(); }
+  static readonly Dictionary<int, string> MEDIA = new Dictionary<int, string> { { 0, "Unspecified" }, { 3, "HDD" }, { 4, "SSD" }, { 5, "SCM" } };
+  static readonly Dictionary<int, string> BUS = new Dictionary<int, string> { { 0, "Unknown" }, { 1, "SCSI" }, { 2, "ATAPI" }, { 3, "ATA" }, { 4, "1394" }, { 5, "SSA" }, { 6, "Fibre Channel" }, { 7, "USB" }, { 8, "RAID" }, { 9, "iSCSI" }, { 10, "SAS" }, { 11, "SATA" }, { 12, "SD" }, { 13, "MMC" }, { 14, "Virtual" }, { 15, "File Backed Virtual" }, { 16, "Storage Spaces" }, { 17, "NVMe" } };
+  static readonly Dictionary<int, string> HEALTH = new Dictionary<int, string> { { 0, "Healthy" }, { 1, "Warning" }, { 2, "Unhealthy" }, { 5, "Unknown" } };
+  static readonly Dictionary<int, string> OPSTAT = new Dictionary<int, string> { { 0, "Unknown" }, { 1, "Other" }, { 2, "OK" }, { 3, "Degraded" }, { 4, "Stressed" }, { 5, "Predictive Failure" }, { 6, "Error" }, { 7, "Non-Recoverable Error" }, { 8, "Starting" }, { 9, "Stopping" }, { 10, "Stopped" }, { 11, "In Service" }, { 12, "No Contact" }, { 13, "Lost Communication" }, { 14, "Aborted" }, { 15, "Dormant" }, { 16, "Supporting Entity in Error" }, { 17, "Completed" }, { 18, "Power Mode" }, { 0xD010, "Online" }, { 0xD011, "Not Ready" }, { 0xD012, "No Media" }, { 0xD013, "Offline" }, { 0xD014, "Failed" } };
+
+  [DllImport("powrprof.dll")] static extern uint PowerGetActiveScheme(IntPtr root, out IntPtr guid);
+  [DllImport("powrprof.dll", CharSet = CharSet.Unicode)] static extern uint PowerReadFriendlyName(IntPtr root, IntPtr scheme, IntPtr sub, IntPtr setting, StringBuilder buf, ref uint size);
+  [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr h);
+  static void Power(Dictionary<string, object> o) {
+    IntPtr g; if (PowerGetActiveScheme(IntPtr.Zero, out g) != 0) return;
+    try {
+      o["powerGuid"] = ((Guid)Marshal.PtrToStructure(g, typeof(Guid))).ToString();
+      uint size = 1024; var b = new StringBuilder(512);
+      if (PowerReadFriendlyName(IntPtr.Zero, g, IntPtr.Zero, IntPtr.Zero, b, ref size) == 0) o["power"] = b.ToString();
+    } finally { LocalFree(g); }
+  }
+  static Dictionary<string, object> Health() {
+    var o = new Dictionary<string, object>();
+    o["disks"] = Wmi(@"\\.\root\Microsoft\Windows\Storage", "SELECT FriendlyName, MediaType, BusType, HealthStatus, OperationalStatus, Size FROM MSFT_PhysicalDisk").Select(d => (object)D(
+      "name", PS_(d, "FriendlyName"), "media", Code(P(d, "MediaType"), MEDIA), "bus", Code(P(d, "BusType"), BUS), "health", Code(P(d, "HealthStatus"), HEALTH),
+      "status", string.Join(",", ((P(d, "OperationalStatus") as Array) ?? new object[0]).Cast<object>().Select(x => Code(x, OPSTAT)).ToArray()), "size", Convert.ToDouble(P(d, "Size") ?? 0))).ToList();
+    o["ram"] = Wmi(@"\\.\root\cimv2", "SELECT Capacity, Speed, ConfiguredClockSpeed, Manufacturer, PartNumber, DeviceLocator FROM Win32_PhysicalMemory").Select(m => (object)D(
+      "size", Convert.ToDouble(P(m, "Capacity") ?? 0), "speed", P(m, "Speed"), "running", P(m, "ConfiguredClockSpeed"), "maker", PS_(m, "Manufacturer"), "part", PS_(m, "PartNumber").Trim(), "slot", PS_(m, "DeviceLocator"))).ToList();
+    try {
+      bool r1, r2;
+      using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired")) r1 = k != null;
+      using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\Component Based Servicing\RebootPending")) r2 = k != null;
+      o["reboot"] = r1 || r2;
+    } catch { }
+    DateTime last = DateTime.MinValue;
+    foreach (var h in Wmi(@"\\.\root\cimv2", "SELECT InstalledOn FROM Win32_QuickFixEngineering")) {
+      DateTime d; string t = PS_(h, "InstalledOn");
+      if (DateTime.TryParseExact(t, new[] { "M/d/yyyy", "MM/dd/yyyy", "yyyyMMdd", "yyyy-MM-dd" }, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out d) && d > last) last = d;
+    }
+    if (last > DateTime.MinValue) o["lastUpdate"] = last.ToString("yyyy-MM-dd");
+    o["startup"] = Wmi(@"\\.\root\cimv2", "SELECT Name FROM Win32_StartupCommand").Select(x => (object)PS_(x, "Name")).ToList();
+    var mp = Wmi(@"\\.\root\Microsoft\Windows\Defender", "SELECT RealTimeProtectionEnabled, AntivirusEnabled, AntivirusSignatureAge FROM MSFT_MpComputerStatus").FirstOrDefault();
+    if (mp != null) o["defender"] = D("realtime", P(mp, "RealTimeProtectionEnabled"), "enabled", P(mp, "AntivirusEnabled"), "age", P(mp, "AntivirusSignatureAge"));
+    try {
+      var dir = new DirectoryInfo(Path.Combine(Environment.GetEnvironmentVariable("SystemRoot") ?? @"C:\Windows", "Minidump"));
+      if (dir.Exists) o["minidumps"] = dir.GetFiles("*.dmp").OrderByDescending(f => f.LastWriteTime).Take(10).Select(f => (object)f.LastWriteTime.ToString("yyyy-MM-dd HH:mm")).ToList();
+    } catch { }
+    var pf = Wmi(@"\\.\root\cimv2", "SELECT AllocatedBaseSize, PeakUsage FROM Win32_PageFileUsage").FirstOrDefault();
+    if (pf != null) o["pagefile"] = D("size", P(pf, "AllocatedBaseSize"), "peak", P(pf, "PeakUsage"));
+    try { Power(o); } catch { }
+    var cpu = Wmi(@"\\.\root\cimv2", "SELECT Name, NumberOfCores, NumberOfLogicalProcessors FROM Win32_Processor").FirstOrDefault();
+    if (cpu != null) o["cpu"] = D("name", PS_(cpu, "Name").Trim(), "cores", P(cpu, "NumberOfCores"), "threads", P(cpu, "NumberOfLogicalProcessors"));
+    var bb = Wmi(@"\\.\root\cimv2", "SELECT Manufacturer, Product FROM Win32_BaseBoard").FirstOrDefault(); var bi = Wmi(@"\\.\root\cimv2", "SELECT SMBIOSBIOSVersion, ReleaseDate FROM Win32_BIOS").FirstOrDefault();
+    if (bb != null || bi != null) o["board"] = D("maker", bb != null ? PS_(bb, "Manufacturer") : "", "model", bb != null ? PS_(bb, "Product") : "", "bios", bi != null ? PS_(bi, "SMBIOSBIOSVersion") : "", "biosDate", bi != null ? Dmtf(P(bi, "ReleaseDate"), "yyyy-MM-dd") : "");
+    var os = Wmi(@"\\.\root\cimv2", "SELECT Caption, BuildNumber, LastBootUpTime FROM Win32_OperatingSystem").FirstOrDefault();
+    if (os != null) o["os"] = D("name", PS_(os, "Caption"), "build", PS_(os, "BuildNumber"), "boot", Dmtf(P(os, "LastBootUpTime"), "o"));
+    return o;
+  }
+
+  // ------------------------------------------------------------------ what games need, and Windows settings that matter when they crash
+  // Only reads (registry values, whether two runtime files exist, the header of blue-screen dumps when readable).
+  /* Fixes you can undo, for one game (only these three, only in your own part of the registry, HKCU):
+   *   fso  Windows' "fullscreen optimizations" off for the game (AppCompatFlags\Layers: DISABLEDXMAXIMIZEDWINDOWEDMODE)
+   *   gpu  the game always on the high-performance graphics card (DirectX\UserGpuPreferences: GpuPreference=2;)
+   *   dvr  Xbox Game Bar's background recording off (GameConfigStore: GameDVR_Enabled = 0; for every game)
+   * mode get: how it is now; on: change it and answer what was there before; undo: put back what was there before. */
+  static object RegFix(string fix, string exe, string mode, string prevExists, string prevValue) {
+    string key, name;
+    if (fix == "fso") { key = @"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers"; name = exe; }
+    else if (fix == "gpu") { key = @"Software\Microsoft\DirectX\UserGpuPreferences"; name = exe; }
+    else if (fix == "dvr") { key = @"System\GameConfigStore"; name = "GameDVR_Enabled"; }
+    else return D("ok", false, "error", "unknown fix");
+    if (fix != "dvr" && (string.IsNullOrEmpty(exe) || !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || (mode != "undo" && !File.Exists(exe)))) return D("ok", false, "error", "The game's program isn't there any more.");
+    try {
+      using (var k = Registry.CurrentUser.CreateSubKey(key)) {
+        object cur = k.GetValue(name);
+        string curS = cur == null ? "" : Convert.ToString(cur);
+        Func<bool> isOn = () => { object v = k.GetValue(name); string t = v == null ? "" : Convert.ToString(v);
+          return fix == "fso" ? t.ToUpperInvariant().Contains("DISABLEDXMAXIMIZEDWINDOWEDMODE") : fix == "gpu" ? t.Replace(" ", "").Contains("GpuPreference=2;") : (v != null && Convert.ToInt64(v) == 0); };
+        if (mode == "get") return D("ok", true, "on", isOn(), "exists", cur != null, "value", curS);
+        if (mode == "on") {
+          if (isOn()) return D("ok", true, "on", true, "same", true);
+          if (fix == "fso") { string t = curS.Trim(); if (t.Length == 0) t = "~"; else if (!t.StartsWith("~")) t = "~ " + t; k.SetValue(name, t + " DISABLEDXMAXIMIZEDWINDOWEDMODE", RegistryValueKind.String); }
+          else if (fix == "gpu") { string rest = System.Text.RegularExpressions.Regex.Replace(curS, @"GpuPreference=\d+;", ""); k.SetValue(name, "GpuPreference=2;" + rest, RegistryValueKind.String); }
+          else k.SetValue(name, 0, RegistryValueKind.DWord);
+          return D("ok", true, "on", isOn(), "prevExists", cur != null, "prevValue", curS);
+        }
+        if (mode == "undo") {
+          if (prevExists != "1") { if (k.GetValue(name) != null) k.DeleteValue(name, false); }
+          else if (fix == "dvr") k.SetValue(name, Convert.ToInt32(prevValue == "" ? "1" : prevValue), RegistryValueKind.DWord);
+          else k.SetValue(name, prevValue, RegistryValueKind.String);
+          return D("ok", true, "on", isOn());
+        }
+      }
+    } catch (Exception e) { return D("ok", false, "error", e.Message); }
+    return D("ok", false, "error", "unknown mode");
+  }
+  static object RegV(RegistryKey root, string path, string name) { try { using (var k = root.OpenSubKey(path)) return k == null ? null : k.GetValue(name); } catch { return null; } }
+  static Dictionary<string, object> GameCheck() {
+    var o = new Dictionary<string, object>();
+    string sys = Environment.GetEnvironmentVariable("SystemRoot") ?? @"C:\Windows";
+    // Microsoft Visual C++ 2015-2022 runtimes (64-bit and 32-bit): almost every game needs one of them
+    foreach (var a in new[] { new[] { "x64", @"SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" }, new[] { "x86", @"SOFTWARE\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x86" } }) {
+      object inst = RegV(Registry.LocalMachine, a[1], "Installed"), ver = RegV(Registry.LocalMachine, a[1], "Version");
+      o["vc_" + a[0]] = inst != null && Convert.ToInt32(inst) == 1 ? (object)Convert.ToString(ver ?? "installed").TrimStart('v') : "";
+    }
+    // the old DirectX 9-11 extra files (DirectX End-User Runtime), which older games need besides Windows' own DirectX
+    o["dx9"] = File.Exists(Path.Combine(sys, "SysWOW64", "d3dx9_43.dll")) || File.Exists(Path.Combine(sys, "System32", "d3dx9_43.dll"));
+    // the graphics driver's time-out (TDR) and hardware-accelerated GPU scheduling
+    const string gd = @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers";
+    o["tdrDelay"] = RegV(Registry.LocalMachine, gd, "TdrDelay"); o["tdrLevel"] = RegV(Registry.LocalMachine, gd, "TdrLevel"); o["hags"] = RegV(Registry.LocalMachine, gd, "HwSchMode");
+    // Core isolation → Memory integrity
+    o["hvci"] = RegV(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled");
+    // Game Mode and Xbox Game Bar's background recording
+    o["gameMode"] = RegV(Registry.CurrentUser, @"Software\Microsoft\GameBar", "AutoGameModeEnabled");
+    o["bgRecord"] = RegV(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "HistoricalCaptureEnabled");
+    // blue-screen dumps: the stop code of each (from the dump's own header; Windows may keep them readable only by administrators)
+    var bsods = new List<object>();
+    try {
+      var dir = new DirectoryInfo(Path.Combine(sys, "Minidump"));
+      if (dir.Exists) foreach (var f in dir.GetFiles("*.dmp").OrderByDescending(x => x.LastWriteTime).Take(10)) {
+        var one = D("when", f.LastWriteTime.ToString("yyyy-MM-dd HH:mm"));
+        try { using (var fs = new FileStream(f.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (var br = new BinaryReader(fs)) {
+          uint sig = br.ReadUInt32(), valid = br.ReadUInt32();
+          if (sig == 0x45474150 && valid == 0x34365544) { fs.Position = 0x38; uint code = br.ReadUInt32(); br.ReadUInt32(); var ps = new List<object>(); for (int i = 0; i < 4; i++) ps.Add("0x" + br.ReadUInt64().ToString("X")); one["code"] = (long)code; one["params"] = ps; }       // PAGEDU64
+          else if (sig == 0x45474150 && valid == 0x504D5544) { fs.Position = 0x20; uint code = br.ReadUInt32(); one["code"] = (long)code; }                              // PAGEDUMP (32-bit)
+        } } catch (UnauthorizedAccessException) { one["locked"] = true; } catch { }
+        bsods.Add(one);
+      }
+    } catch { }
+    o["bsodDumps"] = bsods;
+    // what changed on this PC lately (to put next to when crashes started): programs and drivers installed (their
+    // uninstall entries' install date) and Windows updates, the last 60 days
+    var since = DateTime.Now.AddDays(-60); var progs = new List<object>();
+    foreach (var root in new[] { Registry.LocalMachine, Registry.CurrentUser })
+      foreach (var path in new[] { @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall" }) {
+        try { using (var k = root.OpenSubKey(path)) { if (k == null) continue; foreach (var sub in k.GetSubKeyNames()) { try { using (var e = k.OpenSubKey(sub)) {
+          string name = Convert.ToString(e.GetValue("DisplayName") ?? ""), d = Convert.ToString(e.GetValue("InstallDate") ?? ""); DateTime when;
+          if (name.Length == 0 || Convert.ToInt32(e.GetValue("SystemComponent") ?? 0) == 1) continue;
+          if (DateTime.TryParseExact(d, "yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out when) && when >= since)
+            progs.Add(D("name", name, "version", Convert.ToString(e.GetValue("DisplayVersion") ?? ""), "date", when.ToString("yyyy-MM-dd")));
+        } } catch { } } } } catch { }
+      }
+    o["installed"] = progs;
+    var fixes = new List<object>();
+    foreach (var h in Wmi(@"\\.\root\cimv2", "SELECT HotFixID, InstalledOn FROM Win32_QuickFixEngineering")) {
+      DateTime d; string t = PS_(h, "InstalledOn");
+      if (DateTime.TryParseExact(t, new[] { "M/d/yyyy", "MM/dd/yyyy", "yyyyMMdd", "yyyy-MM-dd" }, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out d) && d >= since) fixes.Add(D("id", PS_(h, "HotFixID"), "date", d.ToString("yyyy-MM-dd")));
+    }
+    o["updates"] = fixes;
+    return o;
+  }
+
+  // the network card in use (the fastest one that's connected, else the first), its power-saving settings, and what the
+  // System log says about it between two times, plus its link drops and resets over the last 7 days
+  static readonly System.Text.RegularExpressions.Regex NETPROV = new System.Text.RegularExpressions.Regex("e1[a-z]*express|e2f|e1i|rt6[0-9]+|rtl|realtek|intel|netwtw|netwlv|ndis|tcpip|dhcp|wlan|mlx|aqnic|aqtion|marvell|b57|killer|netadaptercx|ixgbe|igc|i225|i226|mediatek|qualcomm", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+  static readonly System.Text.RegularExpressions.Regex NETKEY = new System.Text.RegularExpressions.Regex("EEE|Green|PowerSav|SavePower|PowerDown|SelectiveSuspend|ULP|GigaLite|AutoDisableGigabit|SpeedDuplex|FlowControl|Roam|WakeOn|InterruptModeration", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+  static readonly System.Text.RegularExpressions.Regex NETNAME = new System.Text.RegularExpressions.Regex("Energy|EEE|Green|Power Sav|Saving|Idle|Gigabit Lite|Speed|Duplex|Flow Control|Roaming|Wake on|Interrupt Moderation|Selective Suspend", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+  static readonly int[] NETIDS = { 27, 32, 4202, 10400, 10317 };
+  static readonly System.Text.RegularExpressions.Regex NETDOWN = new System.Text.RegularExpressions.Regex("disconnect|link (is )?down", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+  static readonly System.Text.RegularExpressions.Regex NETMSG = new System.Text.RegularExpressions.Regex("network link|link (is )?(down|disconnected)|disconnected from the network|has begun resetting", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+  static string Speed(object bps) {
+    double b; try { b = Convert.ToDouble(bps); } catch { return ""; }
+    if (b <= 0 || b > 1e13) return "";
+    return b >= 1e9 ? (b / 1e9).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " Gbps" : (b / 1e6).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " Mbps";
+  }
+  static string[] Strs(object v) { var a = v as Array; return a == null ? (v == null ? new string[0] : new[] { Convert.ToString(v) }) : a.Cast<object>().Select(x => Convert.ToString(x)).ToArray(); }
+  static Dictionary<string, object> NetDiag(long fromMs, long toMs) {
+    var o = new Dictionary<string, object>();
+    const string NS = @"\\.\root\StandardCimv2";
+    var ads = Wmi(NS, "SELECT Name, InterfaceDescription, Speed, DriverVersionString, DriverDate, DriverProvider, NdisPhysicalMedium, InterfaceOperationalStatus, InterfaceIndex, HardwareInterface, ConnectorPresent FROM MSFT_NetAdapter")
+      .Where(a => Convert.ToBoolean(P(a, "HardwareInterface") ?? false) || Convert.ToBoolean(P(a, "ConnectorPresent") ?? false)).ToList();
+    var up = ads.Where(a => Convert.ToInt32(P(a, "InterfaceOperationalStatus") ?? 0) == 1).OrderByDescending(a => Convert.ToDouble(P(a, "Speed") ?? 0)).FirstOrDefault()
+          ?? ads.OrderBy(a => Convert.ToInt64(P(a, "InterfaceIndex") ?? 0)).FirstOrDefault();
+    if (up != null) {
+      string name = PS_(up, "Name"), desc = PS_(up, "InterfaceDescription");
+      o["adapter"] = D("name", name, "desc", desc, "speed", Speed(P(up, "Speed")), "driver", PS_(up, "DriverVersionString"), "date", PS_(up, "DriverDate"), "provider", PS_(up, "DriverProvider"),
+        "wifi", Convert.ToInt32(P(up, "NdisPhysicalMedium") ?? 0) == 9 || System.Text.RegularExpressions.Regex.IsMatch(desc, @"Wi-?Fi|Wireless|802\.11", System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+      o["settings"] = Wmi(NS, "SELECT Name, DisplayName, DisplayValue, RegistryKeyword, RegistryValue, ValidDisplayValues, ValidRegistryValues FROM MSFT_NetAdapterAdvancedPropertySettingData")
+        .Where(x => PS_(x, "Name") == name && (NETKEY.IsMatch(PS_(x, "RegistryKeyword")) || NETNAME.IsMatch(PS_(x, "DisplayName"))))
+        .Select(x => (object)D("n", PS_(x, "DisplayName"), "v", PS_(x, "DisplayValue"), "k", PS_(x, "RegistryKeyword"), "rv", Strs(P(x, "RegistryValue")).FirstOrDefault() ?? "",
+          "vals", Strs(P(x, "ValidDisplayValues")), "rvals", Strs(P(x, "ValidRegistryValues")))).ToList();
+      var pm = Wmi(NS, "SELECT Name, AllowComputerToTurnOffDevice FROM MSFT_NetAdapterPowerManagementSettingData").FirstOrDefault(x => PS_(x, "Name") == name);
+      if (pm != null) { object v = P(pm, "AllowComputerToTurnOffDevice"); o["allowOff"] = v == null ? "" : Convert.ToInt32(v) == 2 ? "Enabled" : Convert.ToInt32(v) == 1 ? "Disabled" : "Unsupported"; }
+    }
+    o["events"] = SysEvents(fromMs, toMs, 400, true).Take(25).ToList();
+    var wk = SysEvents(Now() - 7L * 86400000, Now(), 500, false);
+    Func<object, int> eid = e => (int)((Dictionary<string, object>)e)["id"];
+    Func<object, string> emsg = e => (string)((Dictionary<string, object>)e)["m"];
+    o["week"] = D("down", wk.Count(e => eid(e) == 27 || eid(e) == 32 || eid(e) == 4202 || NETDOWN.IsMatch(emsg(e))),
+                  "resets", wk.Count(e => eid(e) == 10400 || eid(e) == 10317 || emsg(e).IndexOf("resetting", StringComparison.OrdinalIgnoreCase) >= 0), "all", wk.Count);
+    return o;
+  }
+  // System log events from the network card's drivers (or the link / reset event IDs), newest first
+  static List<object> SysEvents(long fromMs, long toMs, int max, bool anyId) {
+    var outp = new List<object>();
+    string f = Epoch.AddMilliseconds(fromMs).ToString("yyyy-MM-ddTHH:mm:ss.000Z"), t = Epoch.AddMilliseconds(toMs).ToString("yyyy-MM-ddTHH:mm:ss.999Z");
+    string ids = anyId ? "" : "(" + string.Join(" or ", new[] { 27, 32, 10400, 10317, 4202, 7021 }.Select(i => "EventID=" + i)) + ") and ";
+    string q = "*[System[" + ids + "TimeCreated[@SystemTime>='" + f + "' and @SystemTime<='" + t + "']]]";
+    try {
+      using (var rd = new EventLogReader(new EventLogQuery("System", PathType.LogName, q) { ReverseDirection = true })) {
+        for (int n = 0; n < max; n++) {
+          EventRecord ev; try { ev = rd.ReadEvent(); } catch { break; }
+          if (ev == null) break;
+          using (ev) {
+            string prov = ev.ProviderName ?? "";
+            string msg = ""; try { msg = System.Text.RegularExpressions.Regex.Replace(ev.FormatDescription() ?? "", @"\s+", " "); } catch { }
+            if (!NETPROV.IsMatch(prov) && !(anyId && (NETIDS.Contains(ev.Id) || NETMSG.IsMatch(msg)))) continue;
+            outp.Add(D("t", ev.TimeCreated.HasValue ? ToMs(ev.TimeCreated.Value.ToUniversalTime()) : 0, "p", prov, "id", ev.Id, "m", Clip(msg, 1200)));
+          }
+        }
+      }
+    } catch { }
+    return outp;
+  }
   static XmlNode Child(XmlNode n, string local) { foreach (XmlNode c in n.ChildNodes) if (c.LocalName == local) return c; return null; }
   static string Clip(string s, int max) { if (s == null) return ""; return s.Length > max ? s.Substring(0, max) + "…" : s; }
 
@@ -517,6 +741,9 @@ static class Program {
       case "copy": return D("ok", true, "files", CopyFiles(A(c, "files"), S(c, "dest"), L(c, "maxBytes", 300000000), L(c, "tailBytes", 4000000)));
       case "dump": try { return Dump(S(c, "path")); } catch (Exception e) { return D("ok", false, "error", e.Message); }
       case "sysinfo": return D("ok", true, "info", SysInfo());
+      case "health": return D("ok", true, "data", Health());
+      case "gamecheck": return D("ok", true, "data", GameCheck());
+      case "netdiag": return D("ok", true, "data", NetDiag(L(c, "from", Now() - 1000), L(c, "to", Now())));
       case "pc": return D("ok", true, "pc", Pc(L(c, "top", 0) != 0));
       case "temps": return (Dictionary<string, object>)Temps();
       case "net": return D("ok", true, "net", NetCheck(A(c, "hosts").Select(x => Convert.ToString(x)).ToList(), S(c, "name")));
@@ -524,6 +751,7 @@ static class Program {
       case "open": return OpenTool(S(c, "tool"));
       case "modules": return (Dictionary<string, object>)Modules((int)L(c, "pid", 0));
       case "verinfo": return (Dictionary<string, object>)VerInfo(S(c, "path"));
+      case "regfix": return (Dictionary<string, object>)RegFix(S(c, "fix"), S(c, "exe"), S(c, "mode"), S(c, "prevExists"), S(c, "prevValue"));
       case "localdumps": { var r = (Dictionary<string, object>)LocalDumps(S(c, "exe"), S(c, "mode"), S(c, "dir")); if (r.ContainsKey("needAdmin") && L(c, "elevate", 0) != 0) r = (Dictionary<string, object>)Elevated(S(c, "exe"), S(c, "mode"), S(c, "dir")); return r; }
       case "zip": try { string outp = S(c, "out"); if (File.Exists(outp)) File.Delete(outp); ZipFile.CreateFromDirectory(S(c, "dir"), outp, CompressionLevel.Optimal, false); return D("ok", true, "size", new FileInfo(outp).Length); } catch (Exception e) { return D("ok", false, "error", e.Message); }
       default: return D("ok", false, "error", "unknown command");

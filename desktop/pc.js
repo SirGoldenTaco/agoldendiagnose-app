@@ -11,6 +11,7 @@
  *
  * Also here: "keep alive" (the app comes back by itself when it is ended any other way than its own Quit).
  */
+const tt = (s) => { try { return require("./i18n-main").t(s); } catch { return s; } };      // the app's language (kit i18n-main.js)
 const { app, ipcMain, shell, Notification, dialog } = require("electron");
 const fs = require("fs");
 const os = require("os");
@@ -80,7 +81,7 @@ function incident(kind, sev, title, detail, extra) {
   X.alog("pc: " + sev + " · " + title + (detail ? " · " + String(detail).slice(0, 300) : ""));
   if (S().notify && sev !== "info" && Notification.isSupported() && now - lastNote > 20000) {
     lastNote = now;
-    try { const n = new Notification({ title: "aGoldenDiagnose: " + title, body: String(detail || "").slice(0, 180), silent: sev !== "bad" }); n.on("click", () => X.tell("pc-open", i.id)); n.show(); } catch {}
+    try { const L = require("./i18n-main"), n = new Notification({ title: "aGoldenDiagnose: " + L.text(title), body: L.text(String(detail || "")).slice(0, 180), silent: sev !== "bad" }); n.on("click", () => X.tell("pc-open", i.id)); n.show(); } catch {}
   }
   X.tell("pc-update"); return i;
 }
@@ -158,33 +159,20 @@ async function tempTick() {
 /* ---------------------------------------------------------------- after a drop: what was the network card doing?
  * Reads (nothing is changed): the card in use and its driver, its power-saving settings, and what Windows wrote in its
  * System log around the drop, plus how often the cable link went down in the last 7 days. Then turns that into what to try. */
-const NETDIAG_PS = (from, to) => `
-$o = @{}
-$a = Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' } | Sort-Object -Property @{Expression={$_.LinkSpeed -match 'Gbps'};Descending=$true} | Select-Object -First 1
-if (-not $a) { $a = Get-NetAdapter -Physical | Sort-Object ifIndex | Select-Object -First 1 }
-if ($a) {
-  $o.adapter = @{ name = $a.Name; desc = $a.InterfaceDescription; speed = [string]$a.LinkSpeed; driver = [string]$a.DriverVersion; date = [string]$a.DriverDate; provider = [string]$a.DriverProvider; wifi = ($a.NdisPhysicalMedium -eq 9 -or $a.InterfaceDescription -match 'Wi-?Fi|Wireless|802\\.11') }
-  $o.settings = @(Get-NetAdapterAdvancedProperty -Name $a.Name | Where-Object { $_.DisplayName -match 'Energy|EEE|Green|Power Sav|Saving|Idle|Gigabit Lite|Speed|Duplex|Flow Control|Roaming|Wake on|Interrupt Moderation|Selective Suspend' } | ForEach-Object { @{ n = [string]$_.DisplayName; v = [string]$_.DisplayValue; vals = @($_.ValidDisplayValues | ForEach-Object { [string]$_ }) } })
-  $pm = Get-NetAdapterPowerManagement -Name $a.Name; if ($pm) { $o.allowOff = [string]$pm.AllowComputerToTurnOffDevice }
-}
-$re = 'e1[a-z]*express|e2f|e1i|rt6[0-9]+|rtl|realtek|intel|netwtw|netwlv|ndis|tcpip|dhcp|wlan|mlx|aqnic|aqtion|marvell|b57|killer|netadaptercx|ixgbe|igc|i225|i226|mediatek|qualcomm'
-$s = [DateTimeOffset]::FromUnixTimeMilliseconds(${from}).LocalDateTime; $e = [DateTimeOffset]::FromUnixTimeMilliseconds(${to}).LocalDateTime
-$ev = Get-WinEvent -FilterHashtable @{ LogName = 'System'; StartTime = $s; EndTime = $e } -MaxEvents 400 | Where-Object { $_.ProviderName -match $re -or $_.Message -match 'network link|link (is )?(down|disconnected)|disconnected from the network|has begun resetting' } | Select-Object -First 25
-$o.events = @($ev | ForEach-Object { $m = ($_.Message -replace '\\s+', ' '); @{ t = ([DateTimeOffset]$_.TimeCreated).ToUnixTimeMilliseconds(); p = [string]$_.ProviderName; id = $_.Id; m = $m.Substring(0, [Math]::Min(1200, $m.Length)) } })
-$wk = Get-WinEvent -FilterHashtable @{ LogName = 'System'; StartTime = (Get-Date).AddDays(-7); Id = 27, 32, 10400, 10317, 4202, 7021 } -MaxEvents 500 | Where-Object { $_.ProviderName -match $re }
-$o.week = @{ down = @($wk | Where-Object { $_.Id -eq 27 -or $_.Message -match 'disconnect|link (is )?down' }).Count; resets = @($wk | Where-Object { $_.Id -eq 10400 -or $_.Message -match 'resetting' }).Count; all = @($wk).Count }
-$o | ConvertTo-Json -Depth 5 -Compress`;
-const isOn = (v) => !/^(off|disabled?|désactivé|aucun|none|0)$/i.test(String(v).trim());
+// (read by the helper program: its "netdiag" question, in helper/AgdHelper.cs)
+const isOnWord = (v) => !/^(off|disabled?|désactivé|aucun|none|0|aus|deaktiviert|desactivado|deshabilitado|disattivato|disabilitato|desativado|desabilitado|uit|uitgeschakeld|wyłączone|wyłączony|выкл\.?|отключено|откл\.?|kapalı|devre dışı|無効|オフ|사용 안 함|끔|禁用|关闭|已禁用|停用|關閉)$/i.test(String(v).trim());
+// a setting's state: by its stored value when Windows gives it (0 is off for switches), else by its words in any of the common languages
+const isOn = (v, x) => (x && x.rv !== undefined && x.rv !== "" && /^\d+$/.test(x.rv) && x.vals && x.vals.length <= 3 ? x.rv !== "0" : isOnWord(v));
 function netAdvice(what, d) {
   const steps = [], found = [], ad = d.adapter || {}, set = d.settings || [], ev = d.events || [], wk = d.week || {};
   if (ad.desc) found.push("Network card: " + ad.desc + (ad.speed ? ", linked at " + ad.speed : "") + (ad.driver ? ". Driver " + ad.driver + (ad.date ? " from " + String(ad.date).split(" ")[0] : "") : "") + ".");
   let age = -1; { const t = Date.parse(ad.date); if (t) age = (Date.now() - t) / 86400000; }
   // a power-saving switch that's on, and the "off" choice its own list offers. Settings that aren't switches (like
   // "EEE Max Support Speed", which only sets up to which speed power saving is used) are left out.
-  const offOf = (x) => (Array.isArray(x.vals) && x.vals.length ? x.vals.find((v) => !isOn(v)) : "Disabled");
-  const saving = set.filter((x) => /energy|eee|green|power sav|saving|gigabit lite|selective suspend/i.test(x.n) && !/wake|max support|speed/i.test(x.n) && isOn(x.v) && offOf(x));
-  const eeeOff = set.some((x) => /energy[- ]efficient|^eee$|advanced eee/i.test(x.n) && !isOn(x.v));
-  const speed = set.find((x) => /speed\s*(&|and)\s*duplex|^link speed|duplex mode/i.test(x.n) && !/eee|max support/i.test(x.n));
+  const offOf = (x) => { if (!Array.isArray(x.vals) || !x.vals.length) return "Disabled"; const i = Array.isArray(x.rvals) ? x.rvals.indexOf("0") : -1; return i >= 0 && x.vals[i] ? x.vals[i] : x.vals.find((v) => !isOnWord(v)); };
+  const saving = set.filter((x) => (/EEE|Green|PowerSav|SavePower|PowerDown|SelectiveSuspend|ULP|GigaLite|AutoDisableGigabit/i.test(x.k || "") ? !/MaxSupport|Speed/i.test(x.k) : /energy|eee|green|power sav|saving|gigabit lite|selective suspend/i.test(x.n) && !/wake|max support|speed/i.test(x.n)) && isOn(x.v, x) && offOf(x));
+  const eeeOff = set.some((x) => (/^\*?EEE$|^EEELinkAdvertisement$|^AdvancedEEE$/i.test(x.k || "") || /energy[- ]efficient|^eee$|advanced eee/i.test(x.n)) && !isOn(x.v, x));
+  const speed = set.find((x) => /^\*?SpeedDuplex$/i.test(x.k || "") || /speed\s*(&|and)\s*duplex|^link speed|duplex mode/i.test(x.n) && !/eee|max support/i.test(x.n));
   const linkDown = ev.filter((e) => /disconnect|link (is )?down|network link/i.test(e.m) || e.id === 27), resets = ev.filter((e) => /resetting/i.test(e.m) || e.id === 10400);
   if (ev.length) found.push("Windows' log around the drop: " + ev.slice(0, 4).map((e) => e.p + " " + e.id + ": " + clip(e.m, 260)).join(" | "));
   else if (d.events) found.push("Windows' log has nothing from the network card around the drop.");
@@ -216,7 +204,7 @@ function netAdvice(what, d) {
 const psq = (x) => "'" + String(x).replace(/'/g, "''") + "'";
 async function netFix(setting, value, why) {
   if (LINUX) return { ok: false, error: "Only on Windows." };
-  const r = await powershell(NETDIAG_PS(Date.now() - 1000, Date.now()), 45000);
+  const r = await X.ask("netdiag", { from: Date.now() - 1000, to: Date.now() }, 45000);
   if (!r || !r.ok || !r.data || !r.data.adapter) return { ok: false, error: "The network card couldn't be read." };
   let set = r.data.settings || []; if (!Array.isArray(set)) set = [set];
   const it = set.find((x) => x.n === setting), vals = it ? (Array.isArray(it.vals) ? it.vals : [it.vals]).filter(Boolean) : [];
@@ -252,7 +240,7 @@ async function netDiag(inc) {
       const rd = (f) => { try { return fs.readFileSync(f, "utf8").trim(); } catch { return ""; } };
       const nic = (cur.net && cur.net.adapter) || ""; if (nic) d = { adapter: { name: nic, desc: nic + (rd("/sys/class/net/" + nic + "/device/driver/module/drivers") ? "" : ""), speed: rd("/sys/class/net/" + nic + "/speed") ? rd("/sys/class/net/" + nic + "/speed") + " Mbps" : "", wifi: fs.existsSync("/sys/class/net/" + nic + "/wireless") }, week: { down: +rd("/sys/class/net/" + nic + "/carrier_down_count") || 0, resets: 0, all: 0 } };
     } else {
-      const r = await powershell(NETDIAG_PS(start - 120000, end + 60000), 60000);
+      const r = await X.ask("netdiag", { from: start - 120000, to: end + 60000 }, 60000);
       if (r && r.ok) d = r.data || {}; else d = { error: (r && r.error) || "no answer" };
       try { if (!sysCache) { const si = await X.ask("sysinfo", {}, 15000); if (si && si.ok) { sysCache = si.info; sysAt = Date.now(); } } if (sysCache && sysCache.board) d.board = sysCache.board; } catch {}
       for (const k of ["events", "settings"]) if (d[k] && !Array.isArray(d[k])) d[k] = [d[k]];
@@ -365,7 +353,7 @@ function classify(e) {
   if (/^(disk|Ntfs|volmgr|stornvme|storahci)$/i.test(p) && e.level <= 3 && [7, 11, 15, 51, 52, 55, 98, 129, 153, 157].includes(id)) return ["diskerr", id === 7 || id === 52 || id === 55 ? "bad" : "warn", "Disk error (" + p + " " + id + ")", clip(msg, 400) || "Windows had trouble reading or writing a drive. Back up what matters and check the drive's health."];
   if (/^(Display|nvlddmkm|amdkmdag|amdwddmg|igfx)$/i.test(p) || (/DxgKrnl/i.test(p) && e.level <= 2)) return ["gpudrv", "warn", "The graphics driver stopped and recovered", clip(msg, 400) || "The screen froze or went black for a moment and the driver was restarted."];
   if (/Resource-Exhaustion/i.test(p)) return ["lowmem", "bad", "Windows ran low on memory", clip(msg, 400)];
-  if (/Kernel-Processor-Power/i.test(p) && id === 37 && FIRMWARE.test(msg)) return ["throttle", "info", "The processor's speed is being limited by the firmware", clip(msg, 300)];
+  if (/Kernel-Processor-Power/i.test(p) && id === 37) return ["throttle", "info", "The processor's speed is being limited by the firmware", clip(msg, 300)];
   if (p === "Application Error" && id === 1000) { const exe = d[0] || "A program"; if (X.games().includes(String(exe).toLowerCase())) return null; return ["appcrash", "warn", exe + " crashed", "In " + (d[3] || "an unknown file") + (d[6] ? ", error " + d[6] : "") + "."]; }
   if (p === "Application Hang" && id === 1002) { const exe = d[0] || "A program"; if (X.games().includes(String(exe).toLowerCase())) return null; return ["apphang", "info", exe + " stopped responding", "Windows closed it after it stopped answering."]; }
   return null;
@@ -437,7 +425,7 @@ async function detail(which) {
   // the network card and its settings (for the Internet and Network pages)
   let adapter = null;
   if ((which === "net" || which === "link") && !LINUX) {
-    if (!adCache || Date.now() - adAt > 120000) { const r = await powershell(NETDIAG_PS(Date.now() - 60000, Date.now()), 45000); if (r && r.ok) { adCache = r.data; adAt = Date.now(); for (const k of ["settings"]) if (adCache[k] && !Array.isArray(adCache[k])) adCache[k] = [adCache[k]]; } }
+    if (!adCache || Date.now() - adAt > 120000) { const r = await X.ask("netdiag", { from: Date.now() - 60000, to: Date.now() }, 45000); if (r && r.ok) { adCache = r.data; adAt = Date.now(); for (const k of ["settings"]) if (adCache[k] && !Array.isArray(adCache[k])) adCache[k] = [adCache[k]]; } }
     adapter = adCache ? { adapter: adCache.adapter, settings: adCache.settings, allowOff: adCache.allowOff, week: adCache.week } : null;
   }
   const drops = which === "net" || which === "link" ? outagesBetween(Date.now() - 7 * 86400000, Date.now()) : [];
@@ -445,21 +433,6 @@ async function detail(which) {
 }
 
 /* ---------------------------------------------------------------- "Check my PC": a one-off look at its health */
-function powershell(script, timeout) {
-  return new Promise((res) => {
-    if (process.platform !== "win32") return res({ ok: false, error: "Windows only" });
-    // The script is handed over on stdin as plain text (it's fixed text from this file, read-only queries), not as a
-    // base64 "encoded command" and without changing PowerShell's script policy: those two are what malware does.
-    const ps = execFile(path.join(process.env.SystemRoot || process.env.WINDIR || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
-      ["-NoProfile", "-NonInteractive", "-Command", "$s = [Console]::In.ReadToEnd(); & ([scriptblock]::Create($s))"], { windowsHide: true, timeout: timeout || 45000, maxBuffer: 8 * 1024 * 1024 }, (err, out) => {
-      const t = String(out || "").trim(), i = t.indexOf("{");
-      if (i < 0) return res({ ok: false, error: err ? err.message.slice(0, 200) : "no answer" });
-      try { res({ ok: true, data: JSON.parse(t.slice(i)) }); } catch (e) { res({ ok: false, error: "unreadable answer" }); }
-    });
-    ps.on("error", () => {});
-    try { ps.stdin.end("$ProgressPreference='SilentlyContinue';$ErrorActionPreference='SilentlyContinue';" + script, "utf8"); } catch {}
-  });
-}
 // The same check, but run with administrator rights (one UAC prompt). It only unlocks a few reads that Windows keeps
 // behind elevation — mainly a drive's own health counters (SMART: wear, temperature, uncorrected errors). Everything
 // else works without it, which is why the normal check stays non-elevated. The elevated child writes its answer to a
@@ -578,15 +551,44 @@ function healthSteps(it, c) {
   return tip ? [tip] : null;
 }
 
+/* Blue-screen stop codes: what each says, in plain words, and what to try (the codes games run into most) */
+const STOP = {
+  0x0A: ["IRQL_NOT_LESS_OR_EQUAL", "a driver used memory it wasn't allowed to", "Update the drivers changed most recently (graphics, network, sound, RGB / fan software); if it started after one, roll it back."],
+  0x1A: ["MEMORY_MANAGEMENT", "Windows found its memory bookkeeping damaged — most often unstable memory", "Turn off XMP / EXPO and overclocks, then run Windows Memory Diagnostic (or MemTest86); test one memory stick at a time."],
+  0x1E: ["KMODE_EXCEPTION_NOT_HANDLED", "a driver crashed inside Windows", "Update the graphics and chipset drivers; remove recently installed drivers or anti-cheat that misbehaves."],
+  0x3B: ["SYSTEM_SERVICE_EXCEPTION", "a driver or Windows part failed while handling a program's request (graphics drivers often)", "Clean-install the graphics driver; run “sfc /scannow” from an administrator terminal."],
+  0x50: ["PAGE_FAULT_IN_NONPAGED_AREA", "something read memory that wasn't there: a driver, damaged files or bad memory", "Update drivers, run “sfc /scannow”, then test the memory."],
+  0x7E: ["SYSTEM_THREAD_EXCEPTION_NOT_HANDLED", "a driver's own work crashed", "Update the driver named in the dump (graphics most often)."],
+  0x9F: ["DRIVER_POWER_STATE_FAILURE", "a device didn't wake from or go into sleep in time", "Update chipset, network and graphics drivers; turn off Fast startup (Control Panel → Power Options)."],
+  0xA0: ["INTERNAL_POWER_ERROR", "Windows' power handling failed", "Update the BIOS and chipset driver."],
+  0xC2: ["BAD_POOL_CALLER", "a driver handled memory wrongly", "Update or remove recently added drivers (VPN, antivirus, RGB tools)."],
+  0xD1: ["DRIVER_IRQL_NOT_LESS_OR_EQUAL", "a driver used memory it wasn't allowed to (network and graphics drivers often)", "Update the network and graphics drivers; for Wi-Fi / Ethernet, get the driver from the card's maker."],
+  0xEF: ["CRITICAL_PROCESS_DIED", "a Windows process the system needs stopped", "Run “sfc /scannow” and “DISM /Online /Cleanup-Image /RestoreHealth”; check the drive's health."],
+  0xF4: ["CRITICAL_OBJECT_TERMINATION", "a needed Windows process ended, often because the drive stopped answering", "Check the drive's health and its cable / slot; update the storage driver."],
+  0x101: ["CLOCK_WATCHDOG_TIMEOUT", "a processor core stopped answering — usually an unstable overclock / undervolt or a failing processor", "Turn off overclocks and undervolts (also PBO / curve optimizer); update the BIOS."],
+  0x109: ["CRITICAL_STRUCTURE_CORRUPTION", "Windows' core was changed or damaged in memory (bad memory, or a cheat / tool that patches Windows)", "Test the memory; remove tools that hook into Windows."],
+  0x116: ["VIDEO_TDR_FAILURE", "the graphics driver stopped answering and couldn't be restarted", "Clean-install the graphics driver; remove graphics card overclocks; check the card's power cables and temperatures."],
+  0x117: ["VIDEO_TDR_TIMEOUT_DETECTED", "the graphics card stopped answering for a moment", "Same as a driver reset: clean-install the driver, remove overclocks, watch temperatures."],
+  0x119: ["VIDEO_SCHEDULER_INTERNAL_ERROR", "the graphics scheduler failed", "Clean-install the graphics driver; try turning Hardware-accelerated GPU scheduling off."],
+  0x124: ["WHEA_UNCORRECTABLE_ERROR", "the hardware itself reported an error it couldn't fix — overclock, memory profile, heat or power", "Turn off overclocks, undervolts and XMP / EXPO; check temperatures and the power supply; update the BIOS."],
+  0x133: ["DPC_WATCHDOG_VIOLATION", "a driver held the processor too long (storage drivers and old SSD firmware often)", "Update the SSD's firmware and the storage / chipset drivers."],
+  0x139: ["KERNEL_SECURITY_CHECK_FAILURE", "a driver damaged a Windows structure, or memory is unstable", "Update drivers, then test the memory."],
+  0x13A: ["KERNEL_MODE_HEAP_CORRUPTION", "a driver damaged Windows' memory (graphics drivers often)", "Clean-install the graphics driver."],
+  0x154: ["UNEXPECTED_STORE_EXCEPTION", "Windows couldn't read its memory store — often the drive", "Check the drive's health; update the SSD firmware."],
+};
+const stopName = (c) => { const k = STOP[c]; return k ? k[0] + " (0x" + c.toString(16).toUpperCase() + ")" : "0x" + Number(c).toString(16).toUpperCase().padStart(8, "0"); };
+const stopOf = (text) => { const m = /bugcheck was:?\s*0x([0-9a-f]{1,8})/i.exec(String(text || "")) || /\b0x0000([0-9a-f]{4})\b/i.exec(String(text || "")); return m ? parseInt(m[1], 16) : null; };
+
 async function check(opts) {
   if (checking) return checking;
   const admin = !!(opts && opts.admin);
   checking = (async () => {
     const now = Date.now(), items = [], add = (sev, area, title, text, tip, steps) => items.push({ sev, area, title, text: text || "", tip: tip || "", steps: steps || null, key: area + ":" + String(title).replace(/[0-9.,:]+/g, "#").replace(/\s+/g, " ").slice(0, 80) });
-    const psP = LINUX ? linuxHealth(admin) : admin ? powershellElevated(HEALTH_PS, 60000).then((r) => (r && r.ok ? r : powershell(HEALTH_PS, 60000))) : powershell(HEALTH_PS, 60000);
+    const psP = LINUX ? linuxHealth(admin) : admin ? powershellElevated(HEALTH_PS, 60000).then((r) => (r && r.ok ? r : X.ask("health", {}, 60000))) : X.ask("health", {}, 60000);
     const [pcR, netR, evR, sysR, psR] = await Promise.all([X.ask("pc", { top: 1 }, 10000), S().net ? X.ask("net", { hosts: NET_HOSTS, name: "example.com" }, 8000) : null, X.ask("events", { from: now - 30 * 86400000, to: now }, 60000), X.ask("sysinfo", {}, 15000), psP]);
+    const gcR = LINUX ? null : await X.ask("gamecheck", {}, 20000).catch(() => null), gc = gcR && gcR.ok ? gcR.data : null;
     const p = pcR && pcR.ok ? pcR.pc : cur.pc, n = netR && netR.ok ? netR.net : cur.net, ps = psR && psR.ok ? psR.data : {}, sys = sysR && sysR.ok ? sysR.info : {}, wasElevated = !!(psR && psR.elevated);
-    if (!LINUX && (!psR || !psR.ok)) X.alog("pc check: the PowerShell part failed: " + ((psR && psR.error) || "?"));
+    if (!LINUX && (!psR || !psR.ok)) X.alog("pc check: the health read failed: " + ((psR && psR.error) || "?"));
     const arr = (v) => (Array.isArray(v) ? v : v ? [v] : []);
 
     // Windows' own record of the last 30 days
@@ -654,7 +656,50 @@ async function check(opts) {
     if (ps.lastUpdate) { const age = (now - new Date(ps.lastUpdate).getTime()) / 86400000; add(age > 75 ? "warn" : "ok", "Windows", "Last Windows update installed on " + ps.lastUpdate, "", age > 75 ? "No update for over two months: check Windows Update." : ""); }
     if (ps.defender) add(ps.defender.realtime === false ? "warn" : "ok", "Windows", "Windows Security: real-time protection is " + (ps.defender.realtime === false ? "off" : "on"), typeof ps.defender.age === "number" ? "Definitions " + ps.defender.age + " day(s) old." : "", ps.defender.realtime === false ? "If you didn't turn it off yourself for another antivirus, turn it back on." : "");
     const st = arr(ps.startup); if (st.length) add(st.length > 18 ? "info" : "ok", "Windows", st.length + " programs start with Windows", st.slice(0, 12).join(", ") + (st.length > 12 ? "…" : ""), st.length > 18 ? "Each one uses memory and can hook into games. Task Manager > Startup apps lets you turn off the ones you don't need." : "");
-    if (ps.power && !/high|ultimate|performance|performances|élev|optim/i.test(ps.power) && !/balanced|équilibr|utilisation normale/i.test(ps.power)) add("info", "Windows", "Power plan: " + ps.power, "", "A power-saving plan holds the processor back in games.");
+    // the plan by its id (the same in every language); a plan someone made themselves by its name
+    const PLAN_FAST = /^(8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c|e9a42b02-d5df-448d-aa00-03f14749eb61|381b4222-f694-41f0-9685-ff5bb260df2e)$/i, PLAN_SAVER = /^a1841308-3541-4fab-bc81-f71556f20b4a$/i;
+    const slowPlan = ps.power && (ps.powerGuid && (PLAN_SAVER.test(ps.powerGuid) || PLAN_FAST.test(ps.powerGuid)) ? PLAN_SAVER.test(ps.powerGuid) : !/high|ultimate|performance|performances|élev|optim/i.test(ps.power) && !/balanced|équilibr|utilisation normale/i.test(ps.power));
+    if (slowPlan) add("info", "Windows", "Power plan: " + ps.power, "", "A power-saving plan holds the processor back in games.");
+    // blue screens by their stop code (from Windows' log, and from the dumps' own headers when they can be read)
+    {
+      const codes = new Map();
+      for (const x of bs) { const c = stopOf(x.c[3] || (x.e && x.e.msg)); if (c != null) codes.set(c, (codes.get(c) || 0) + 1); }
+      for (const d of arr(gc && gc.bsodDumps)) if (typeof d.code === "number" && d.code) codes.set(d.code, (codes.get(d.code) || 0) + 1);
+      for (const [c, n] of [...codes].sort((a, b) => b[1] - a[1]).slice(0, 4)) {
+        const k = STOP[c];
+        add("bad", "Stability", "Blue screen: " + stopName(c) + (n > 1 ? " · " + n + " times" : ""), k ? "What it means: " + k[1] + "." : "A stop code without a common cause: search for it with the driver named in the dump.", k ? k[2] : "Read the dump with WinDbg (free, from Microsoft) to see the driver involved.");
+      }
+      if (gc && arr(gc.bsodDumps).some((d) => d.locked) && !wasElevated) add("info", "Stability", "The blue-screen dumps can only be read as administrator", "", "Run the check as administrator to read their stop codes.");
+    }
+    // what games need, and Windows settings that matter when they crash
+    if (gc) {
+      if (!gc.vc_x64) add("bad", "Games", "Microsoft Visual C++ 2015-2022 (64-bit) isn't installed", "Almost every game needs it; without it a game closes at once or says a file like VCRUNTIME140.dll is missing.", "Install it from Microsoft: aka.ms/vs/17/release/vc_redist.x64.exe");
+      else add("ok", "Games", "Microsoft Visual C++ 2015-2022 (64-bit) " + gc.vc_x64);
+      if (!gc.vc_x86) add("warn", "Games", "Microsoft Visual C++ 2015-2022 (32-bit) isn't installed", "Older and 32-bit games (and many launchers) need it.", "Install it from Microsoft: aka.ms/vs/17/release/vc_redist.x86.exe");
+      if (gc.dx9 === false) add("info", "Games", "The older DirectX files (DirectX End-User Runtime) aren't installed", "Windows has DirectX itself; games from before about 2015 also need these extra files (d3dx9_43.dll and others).", "If an older game says a d3dx9 / xinput1_3 / d3dcompiler file is missing: install the DirectX End-User Runtime from Microsoft.");
+      const tl = gc.tdrLevel, td = gc.tdrDelay;
+      if (tl === 0) add("warn", "Games", "The graphics driver's recovery is turned off (TdrLevel 0)", "When the graphics card stops answering, Windows won't restart its driver: the whole PC freezes instead.", "Remove TdrLevel from HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers (or set it to 3), then restart.");
+      else if (typeof td === "number" && td < 2) add("warn", "Games", "The graphics driver's time-out is shorter than Windows' own (TdrDelay " + td + " s)", "A heavy moment in a game can then reset the driver.", "Remove TdrDelay from HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers (Windows' default is 2 s), then restart.");
+      else if (typeof td === "number" && td > 2) add("info", "Games", "The graphics driver's time-out was raised (TdrDelay " + td + " s)", "Someone (or a tool) raised it: it hides driver resets instead of fixing them, and a hung card freezes the PC longer.", "If driver resets were the reason: fix those (clean driver install, no graphics card overclock) and remove TdrDelay.");
+      if (gc.hags === 2) add("info", "Games", "Hardware-accelerated GPU scheduling is on", "Fine on current drivers; with some overlays, capture tools or older drivers it causes stutters, black screens or crashes.", "If a game crashes or stutters with no other cause: Settings → System → Display → Graphics → Change default graphics settings → turn it off, restart, and try again.");
+      if (gc.hvci === 1) add("info", "Games", "Memory integrity (Core isolation) is on", "It protects Windows; it costs a few percent of speed in some games, and some old drivers, anti-cheat or RGB / fan tools won't load with it.", "Leave it on unless a game or tool says it's blocked by it: Windows Security → Device security → Core isolation.");
+      if (gc.gameMode === 0) add("info", "Games", "Game Mode is off", "Game Mode keeps Windows Update and background work quieter while you play.", "Settings → Gaming → Game Mode → On.");
+      if (gc.bgRecord === 1) add("info", "Games", "Xbox Game Bar records in the background", "It keeps recording the last minutes all the time: it costs speed and can clash with other capture tools.", "Settings → Gaming → Captures → Record what happened → Off (unless you use it).");
+    }
+    // what changed just before crashes started: programs / drivers installed and Windows updates in the 3 days before the
+    // first crash, blue screen or driver reset of the last 30 days (a change right before is the first thing to undo)
+    if (gc) {
+      const crashT = [...ac, ...bs, ...gd].map((x) => x.e.t).filter(Boolean).sort((a, b) => a - b);
+      if (crashT.length) {
+        const first = crashT[0], from = first - 3 * 86400000, day = (d) => new Date(d + "T12:00:00").getTime();
+        const ch = [...arr(gc.installed).map((x) => ({ t: day(x.date), what: x.name + (x.version ? " " + x.version : ""), date: x.date })), ...arr(gc.updates).map((x) => ({ t: day(x.date), what: "Windows update " + x.id, date: x.date }))]
+          .filter((x) => x.t >= from && x.t <= first + 43200000).sort((a, b) => b.t - a.t);
+        if (ch.length) add("warn", "Stability", "Changed shortly before the problems started (" + new Date(first).toLocaleDateString() + ")", ch.slice(0, 8).map((x) => x.what + " (" + x.date + ")").join(", ") + (ch.length > 8 ? "…" : ""),
+          "If the crashes started right after one of these: undo it first (roll back the driver in Device Manager, uninstall the program, or Settings → Windows Update → Update history → Uninstall updates), then try again.");
+        // program names are personal: Ask about it (Claude) gets only the counts, never the names
+        if (ch.length) { const np = ch.filter((x) => !/^Windows update /.test(x.what)).length; items[items.length - 1].aiText = np + " program(s) or driver(s) and " + (ch.length - np) + " Windows update(s) were installed in the 3 days before the first crash (names left out on purpose)."; items[items.length - 1].note = "The report lists programs and updates installed in the last 60 days: check it before you share it."; }
+      }
+    }
     const md = arr(ps.minidumps); if (md.length) add("info", "Stability", md.length + " blue-screen memory dump" + (md.length > 1 ? "s" : "") + " on this PC", "Newest: " + md[0] + ". They are in C:\\Windows\\Minidump.", "");
     if (ps.board && ps.board.biosDate) { const age = (now - new Date(ps.board.biosDate).getTime()) / (365 * 86400000); add("info", "Hardware", (ps.board.maker + " " + ps.board.model).trim() + ", BIOS " + ps.board.bios + " from " + ps.board.biosDate, ps.cpu ? ps.cpu.name + " (" + ps.cpu.cores + " cores, " + ps.cpu.threads + " threads)" : "", age > 2 ? "The BIOS is over two years old. Newer ones fix stability and memory problems; update it only when the PC is otherwise stable and never during a storm." : ""); }
 
@@ -700,7 +745,7 @@ async function applyKeepAlive() {
 /** The tray's Quit, or the X when it isn't set to hide: really quit? */
 exports.beforeQuit = function (from) {
   if (X && S().askQuit) {
-    const w = X.getWin(), r = dialog.showMessageBoxSync(w && !w.isDestroyed() && w.isVisible() ? w : undefined, { type: "question", title: "aGoldenDiagnose", message: "Quit aGoldenDiagnose?", detail: "While it is closed nothing is watched: no crash reports for your games, and no record of PC or internet problems.", buttons: ["Keep it running", "Quit"], defaultId: 0, cancelId: 0, noLink: true });
+    const w = X.getWin(), r = dialog.showMessageBoxSync(w && !w.isDestroyed() && w.isVisible() ? w : undefined, { type: "question", title: tt("aGoldenDiagnose"), message: tt("Quit aGoldenDiagnose?"), detail: tt("While it is closed nothing is watched: no crash reports for your games, and no record of PC or internet problems."), buttons: [tt("Keep it running"), tt("Quit")], defaultId: 0, cancelId: 0, noLink: true });
     if (r !== 1) return false;
   }
   onPurpose = true; try { fs.writeFileSync(flagFile(), String(Date.now())); } catch {}
@@ -733,7 +778,7 @@ exports.start = function (x) {
   ipcMain.handle("pc-outages", (_e, a) => outagesBetween(+(a && a.from) || 0, +(a && a.to) || Date.now()));
   ipcMain.handle("pc-outchanges", (_e, a) => changesOut().filter((c) => c.t >= (+(a && a.from) || 0) && c.t <= (+(a && a.to) || Date.now())));
   ipcMain.handle("pc-outagesave", (_e, a) => {
-    const dir = path.join(app.getPath("downloads"), "aGoldenDiagnose"), f = path.join(dir, "Internet outage report " + String((a && a.name) || "").replace(/[^0-9a-z -]/gi, "").slice(0, 40) + ".txt");
+    const dir = require("./exportdir")(), f = path.join(dir, "Internet outage report " + String((a && a.name) || "").replace(/[^0-9a-z -]/gi, "").slice(0, 40) + ".txt");
     try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(f, String((a && a.text) || "").replace(/\r?\n/g, "\r\n")); shell.showItemInFolder(f); return { ok: true, path: f }; } catch (e) { return { ok: false, error: e.message }; }
   });
   ipcMain.handle("pc-open", (_e, a) => {

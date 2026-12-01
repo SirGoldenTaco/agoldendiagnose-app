@@ -206,7 +206,7 @@
       const b = e && e.target; if (b) { b.disabled = true; b.textContent = "Asking…"; }
       try {
         const prompt = "You are helping someone use aGoldenDiagnose, a Windows app that watches PC games and the PC for problems. It found the problem below and suggested what to do. The person has a question, or says something doesn't match what they see. Answer in plain words, briefly, with concrete numbered steps for their exact hardware and settings. If the app's suggestion doesn't fit their setup, say so plainly and give the right step instead. Don't invent settings that aren't listed; if you're unsure, say what to look for.\n\nWhat the app shows:\n" + ctxText()
-          + (hist.length ? "\n\nEarlier in this conversation:\n" + hist.slice(-4).map((h) => "Q: " + h.q + "\nA: " + h.a).join("\n") : "") + "\n\nTheir message: " + q;
+          + (hist.length ? "\n\nEarlier in this conversation:\n" + hist.slice(-4).map((h) => "Q: " + h.q + "\nA: " + h.a).join("\n") : "") + "\n\nTheir message: " + q + (window.agI18n ? agI18n.answerIn() : "");
         const r = window.askAI ? await window.askAI(prompt) : { ok: false, error: "none" };
         if (!r.ok) { out.hidden = false; out.textContent = r.error === "none" ? "No AI is set up yet: Settings → AI (your own Claude key, or a local AI model on this PC). You can still report it with the other button." : r.error; return; }
         const all = (store.get("ask:" + key, []) || []).concat([{ q, a: r.text || "(no answer)", t: Date.now() }]).slice(-12); store.set("ask:" + key, all);
@@ -245,7 +245,7 @@
       const b = e && e.target; if (b) { b.disabled = true; b.textContent = "Asking " + who() + "… (a few seconds)"; }
       try {
         let c = ""; try { c = String(ctx() || "").slice(0, 7000); } catch (x) { c = title; }
-        const prompt = "You are helping someone use aGoldenDiagnose, a Windows app that watches PC games and the PC for problems. It noticed the problem below on their PC and gathered what it could. Explain in plain words, without jargon: (1) what most likely happened and why, (2) how sure you are and what in the details points to it (say if something in the details is harmless or unrelated, like a log line that isn't the cause), (3) what to do, most likely fix first, as at most 6 concrete numbered steps for their exact hardware, drivers and settings. If it's most likely outside the PC (router, modem, provider, the game's servers), say so and say how to check. Don't invent settings or facts that aren't in the details; if you're unsure, say what to look for. Plain text, short paragraphs and a numbered list; no markdown symbols.\n\nWhat the app found:\n" + c;
+        const prompt = "You are helping someone use aGoldenDiagnose, a Windows app that watches PC games and the PC for problems. It noticed the problem below on their PC and gathered what it could. Explain in plain words, without jargon: (1) what most likely happened and why, (2) how sure you are and what in the details points to it (say if something in the details is harmless or unrelated, like a log line that isn't the cause), (3) what to do, most likely fix first, as at most 6 concrete numbered steps for their exact hardware, drivers and settings. If it's most likely outside the PC (router, modem, provider, the game's servers), say so and say how to check. Don't invent settings or facts that aren't in the details; if you're unsure, say what to look for. Plain text, short paragraphs and a numbered list; no markdown symbols.\n\nWhat the app found:\n" + c + (window.agI18n ? agI18n.answerIn() : "");
         const r = window.askAI ? await window.askAI(prompt) : { ok: false, error: "none" };
         if (!r.ok) throw new Error(r.error === "none" ? "No AI is set up yet: Settings → AI (your own Claude key, or a local AI model on this PC)." : r.error);
         const a = { text: r.text || "(no answer)", t: Date.now(), who: who() === "Claude" ? "Claude" : "the local AI" };
@@ -335,7 +335,7 @@
     $("pcCheck").disabled = checking;
     if ($("pcCheckAdmin")) $("pcCheckAdmin").disabled = checking;
     if (checking) { box.appendChild(el("div", "kv", "Reading Windows' record of the last 30 days, the drives, the memory, the graphics driver and the internet. This takes up to a minute.")); return; }
-    if (!h) { box.appendChild(el("div", "kv", "A one-off look at the whole PC: blue screens, sudden shutdowns and hardware errors in Windows' record, drive health and free room, memory, the graphics driver, Windows updates, and the internet connection. Nothing is changed on the PC.")); return; }
+    if (!h) { box.appendChild(el("div", "kv", "A one-off look at the whole PC: blue screens, sudden shutdowns and hardware errors in Windows' record, drive health and free room, memory, the graphics driver, Windows updates, and the internet connection. Nothing is changed on the PC. The report lists programs and updates installed in the last 60 days: check it before you share it.")); return; }
     const ig0 = (PS && PS.ignore) || {}, k0 = (it) => it.key || it.area + ":" + String(it.title).replace(/[0-9.,:]+/g, "#").replace(/\s+/g, " ").slice(0, 80);
     const nb = h.items.filter((it) => it.sev === "bad" && !ig0[k0(it)]).length, nw = h.items.filter((it) => it.sev === "warn" && !ig0[k0(it)]).length;
     const v = el("div", "verdict " + (nb ? "is-bad" : nw ? "" : "is-ok")); v.appendChild(el("h3", null, nb ? nb + " problem" + (nb > 1 ? "s" : "") + " found" : nw ? "No serious problem, " + nw + " thing" + (nw > 1 ? "s" : "") + " to look at" : "This PC looks healthy"));
@@ -347,10 +347,10 @@
       const r = el("div", "hrow s-" + it.sev + (ignored ? " ignored" : "")); r.appendChild(el("span", "badge b-" + it.sev, SEV[it.sev][0]));
       const t = el("div", "t"), head = el("div", "row"); head.style.cssText = "gap:8px;align-items:flex-start"; const tb = el("b", "grow", it.title); head.appendChild(tb);
       if (it.sev !== "ok") { const x = btn("ghost small", ignored ? "Unignore" : "Ignore", ignore(it, !ignored)); x.title = ignored ? "Count it again" : "Hide it and leave it out of the count (it comes back with Unignore)"; head.appendChild(x); }
-      t.appendChild(head); t.appendChild(el("small", null, it.area)); if (it.text) t.appendChild(el("p", null, it.text));
+      t.appendChild(head); t.appendChild(el("small", null, it.area)); if (it.text) t.appendChild(el("p", null, it.text)); if (it.note) { const n = el("p", "muted", "⚠ " + it.note); n.style.fontSize = "12px"; t.appendChild(n); }
       const steps = it.steps || (it.tip ? [it.tip] : null);
       if (steps && !ignored) { const dd = el("details", "todo"); dd.open = it.sev === "bad"; dd.appendChild(el("summary", null, "What to do")); dd.appendChild(stepsBox(steps)); t.appendChild(dd); }
-      if (!ignored) { const cx = () => [it.area + ": " + it.title, it.text, "Suggested:", ...(steps || []).map((x) => typeof x === "string" ? x : x.t + ": " + (x.s || []).join(" "))].filter(Boolean).join("\n"); t.appendChild(aiBox("chk:" + keyOf(it), it.title, cx)); t.appendChild(askBox("chk:" + keyOf(it), it.title, cx)); }
+      if (!ignored) { const cx = () => [it.area + ": " + it.title, it.aiText != null ? it.aiText : it.text, "Suggested:", ...(steps || []).map((x) => typeof x === "string" ? x : x.t + ": " + (x.s || []).join(" "))].filter(Boolean).join("\n"); t.appendChild(aiBox("chk:" + keyOf(it), it.title, cx)); t.appendChild(askBox("chk:" + keyOf(it), it.title, cx)); }
       r.appendChild(t); return r;
     };
     const shown = h.items.filter((it) => it.sev !== "ok" && !ign[keyOf(it)]), hidden = h.items.filter((it) => it.sev !== "ok" && ign[keyOf(it)]);
@@ -503,7 +503,7 @@
     const from = new Date(f + "T00:00:00").getTime(), to = new Date(t + "T00:00:00").getTime() + 86400000;
     if (to <= from) throw new Error("The second date is before the first.");
     const list = (await P.pc("outages", { from, to })) || [], changes = (await P.pc("outchanges", { from, to })) || [];
-    $("pcOutText").textContent = outageText(list, from, to, changes); $("pcOutText").hidden = false; $("pcOutActs").hidden = false; OUT_NAME = f + " to " + t;
+    $("pcOutText").textContent = (window.agI18n ? agI18n.text : (x) => x)(outageText(list, from, to, changes)); $("pcOutText").setAttribute("data-no-t", ""); $("pcOutText").hidden = false; $("pcOutActs").hidden = false; OUT_NAME = f + " to " + t;
   });
   $("pcOutCopy").onclick = guard(async () => { await window.native.copyText($("pcOutText").textContent); toast("Report copied. Paste it in an e-mail or a chat with your provider."); });
   $("pcOutSave").onclick = guard(async () => { const r = await P.pc("outagesave", { text: $("pcOutText").textContent, name: OUT_NAME }); if (!r || !r.ok) throw new Error((r && r.error) || "It couldn't be saved."); toast("Saved in your Downloads folder, under aGoldenDiagnose."); });

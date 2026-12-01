@@ -4,6 +4,28 @@ Every version of aGoldenDiagnose, and everything that changed in it. Nothing is 
 lists the files that changed and links to the exact line-by-line differences, which GitHub produces from the code itself,
 so this list can always be checked against what really changed.
 
+## 1.82–1.118 - 2026-12-01
+
+**Game crashes: more ways to find and fix them.** Read-only checks of the usual causes, a crash history for each game, launcher file checks beyond Steam, and three fixes you can undo.
+
+- **Crash history.** The Reports tab shows which games had the most problems lately, and for one game how its problems went: the last 7 and 30 days, how long it usually runs before failing, the kinds, and one bar a week for the last 12 weeks. Read from your reports only. `web/diagnose.js`.
+- **Fixes you can undo** (Windows). On a report: fullscreen optimizations off for that game, the high-performance graphics card for that game, Xbox Game Bar's background recording off (for every game). Only on a press, only your own settings (no administrator); Undo puts back exactly what was there, and Reset and Uninstall in the Danger zone undo them all first. `desktop/helper/AgdHelper.cs`, `desktop/watch.js`, `web/diagnose.js`.
+- **Verify the game's files** now works for Epic Games (its own verify) and GOG Galaxy (the game's page), and says where the repair is in Battle.net, the EA app, Ubisoft Connect and the Xbox app. It opens the launcher on your PC; nothing goes online from the app. `desktop/watch.js`.
+- **Blue screens in plain words.** Check my PC → Stability names each blue screen by its stop code (22 common ones) with what to try, from Windows' log and from the dumps in `C:\Windows\Minidump` when they can be read. `desktop/pc.js`.
+- **Games checks.** Check my PC → Games: whether the Microsoft Visual C++ 2015-2022 runtimes (64- and 32-bit) and the older DirectX files are installed, the graphics driver's time-out (TDR) settings, GPU scheduling, Memory integrity, Game Mode and Game Bar's background recording, each with what it means for crashes. Only read; nothing is changed. `desktop/helper/AgdHelper.cs`, `desktop/pc.js`.
+- **What changed before the problems started.** Programs, drivers and Windows updates installed in the 3 days before the first crash, blue screen or driver reset of the last 30 days, with how to undo each. Read only: the update list is read inside the helper through Windows' management interface, so no program is started. Ask about it (Claude) gets only how many, never their names. The report lists programs and updates installed in the last 60 days: check it before you share it. `desktop/helper/AgdHelper.cs`, `desktop/pc.js`, `web/pc.js`.
+- **Check my PC and the network card pages read through the helper**, not PowerShell. `desktop/pc.js`.
+- **15 languages.** English, Français and 13 more (translated with a local AI model, then checked). The Start setup asks first; **Settings → Language** is a menu with a search box, each language written in its own language. The lines new in this version (the crash history, fixes and launcher checks) show in English until the next translation. Fixed: picking a language did nothing until the app restarted. `web/lang/`.
+- **Start setup.** The first time the app opens (and once after an update), a few screens go through every setting as it is now; nothing is set by it, and **Skip the start setup** is on every screen.
+- **Ask before quitting** (Settings, off at first): the X and Quit ask first.
+- **Install right away when I press Check for updates** (Settings → Updates, off at first).
+- **Check for updates** says why GitHub said no (its hourly limit for your network, no release right now) instead of a vague error.
+- **Danger zone** (Settings, folded): reset the app, or uninstall it without anything else installed. Uninstall removes only the files the app came with that are still exactly as they were built (listed inside the app), and the folder only if nothing else is in it.
+- **Where reports go.** By default `C:\Users\<you>\aGolden\aGoldenDiagnose\Files` (each Windows account has its own); a folder that already holds your reports stays in use. Moving to a new folder takes only the app's own files, never anything else in the folder you picked.
+- **Fixed:** opened from another app, it could take that app's file for its own (for Uninstall, updating and Start with Windows).
+- **Settings no longer flickers.**
+- **This page:** a warning near the top about what the fixes change, a Languages section, What works only as administrator, Start setup / Ask before quitting / Danger zone, Removing it (undo the fixes first if you delete the app by hand), and Special thanks.
+
 ## 1.78–1.81 - 2026-11-29
 
 **Its helper was flagged by Microsoft Defender.** On at least one PC, Defender quarantined `agd-helper.exe`, the small Windows helper inside the app, as a Trojan ("executes commands from an attacker"). It's a false alarm: the helper only takes orders from aGoldenDiagnose itself, through a private pipe no other program can write to. But it had a few leftovers and habits that look like malware to antivirus programs, and a few things that were looser than they should be. This version removes them; nothing you use is lost.

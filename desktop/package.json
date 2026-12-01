@@ -16,18 +16,24 @@
     "electron-builder": "26.18.0"
   },
   "build": {
+    "afterPack": "./ag-afterpack.js",
     "appId": "app.agolden.diagnose",
     "productName": "aGoldenDiagnose",
     "files": [
+      "self.js",
       "single.js",
       "main.js",
       "preload.js",
       "tray.js",
+      "danger.js",
+      "i18n-main.js",
       "watch.js",
       "pc.js",
       "linux-helper.js",
       "linux-runs.js",
       "autostart.js",
+      "exportdir.js",
+      "savedir.js",
       "icon.png",
       "update-config.json",
       "web/**/*"

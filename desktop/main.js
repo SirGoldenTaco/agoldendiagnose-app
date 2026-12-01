@@ -1,3 +1,7 @@
+// this app's own portable/AppImage settings: kept (checked) in self.js, removed from the environment so nothing it
+// starts (apps it opens, tools, games) takes this app's file for its own
+require("./self").clean();
+const tt = (s) => { try { return require("./i18n-main").t(s); } catch { return s; } };      // the app's language (kit i18n-main.js)
 const { app, BrowserWindow, ipcMain, net, shell, clipboard } = require("electron");
 app.on("session-created", (s) => { try { s.setSpellCheckerEnabled(false); s.setSpellCheckerLanguages([]); } catch (e) {} });   // no spelling dictionary downloaded from Google
 /* The folder edition's update, second half (the first half is installZip below). This copy was unpacked into
@@ -66,7 +70,7 @@ function createWindow() {
   });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); return { action: "deny" }; });
   // The app never leaves its own page: a dropped file or a link must not replace it
-  win.webContents.on("will-navigate", (e, url) => {
+  win.webContents.on("will-navigate", (e, url) => { if (String(url).split("#")[0] === String(win.webContents.getURL()).split("#")[0]) return;      // the page reloading itself (a new language): allowed
     e.preventDefault();
     if (/^https?:\/\//.test(url)) shell.openExternal(url);
   });
@@ -75,7 +79,7 @@ function createWindow() {
   win.webContents.on("render-process-gone", (_e, d) => { if (d && d.reason === "clean-exit") return; setTimeout(() => { try { if (win && !win.isDestroyed()) win.reload(); } catch {} }, 800); });
   win.on("unresponsive", () => { setTimeout(() => { try { if (win && !win.isDestroyed() && !win.webContents.isLoading()) win.reload(); } catch {} }, 15000); });
   // closing the window keeps the app watching from the tray (Settings can turn that off)
-  require("./tray").attach(win, { noStart: true, name: "aGoldenDiagnose", closeDefault: false, beforeQuit: (from) => require("./pc").beforeQuit(from), ui: {"row": "sw", "spots": [["#tab-set .card", "append"]]} });
+  require("./tray").attach(win, { noStart: true, noAsk: true, name: "aGoldenDiagnose", closeDefault: false, beforeQuit: (from) => require("./pc").beforeQuit(from), ui: {"row": "sw", "spots": [["#tab-set .card", "append"]]} });
   if (startHidden && !require("./tray").close()) win.show();          // no tray icon to bring it back: don't start hidden
 }
 
@@ -87,7 +91,7 @@ ipcMain.handle("copy-text", (_e, t) => { try { clipboard.writeText(String(t)); r
 /* ---- updates from the GitHub release */
 // Linux: the app is one AppImage file. The new one is downloaded next to it, then put in its place, and started.
 async function installLinux(e) {
-  const target = process.env.APPIMAGE;
+  const target = require("./self").appimage();
   if (!target) return { ok: false, error: "not-portable" };
   if (!exeAssetUrl) return { ok: false, error: "no-asset" };
   const tmp = path.join(path.dirname(target), "." + APP + "-update.AppImage");
@@ -115,7 +119,10 @@ ipcMain.handle("update-check", async () => {
   if (!token && !(PUBLIC_UPDATES && RELEASES)) return { ok: false, error: "no-token", current };
   try {
     const res = await fetch(RELEASES, { headers: ghHeaders("application/vnd.github+json") });
-    if (!res.ok) return { ok: false, error: "http-" + res.status, current };
+    // why GitHub said no, in words the person can act on: its hourly limit for this network (copies without a key share
+    // 60 checks an hour per network), no release right now (one being published), or a refused key
+    if (!res.ok) return { ok: false, error: (res.status === 403 || res.status === 429) && res.headers.get("x-ratelimit-remaining") === "0" ? "rate-limit" : "http-" + res.status,
+      reset: Number(res.headers.get("x-ratelimit-reset")) || 0, keyed: !!token, current };
     const rel = await res.json();
     const latest = String(rel.tag_name || "").replace(/^v/, "");
     const asset = (rel.assets || []).find((a) => a.name === EXE_NAME);
@@ -166,14 +173,14 @@ async function installZip(e) {
    an installer puts it), the folder copy is opened, and the single file is deleted by it. Settings and reports stay. */
 async function offerMove() {
   const { dialog } = require("electron");
-  const old = process.env.PORTABLE_EXECUTABLE_FILE; if (!old) return;
+  const old = require("./self").portable(); if (!old) return;
   const dir = path.dirname(old), inPlace = path.basename(dir).toLowerCase() === APP.toLowerCase(), dest = inPlace ? dir : path.join(dir, APP);
-  const r = await dialog.showMessageBox(win, { type: "info", title: APP, noLink: true, defaultId: 0, cancelId: 1, buttons: ["Move it now", "Later"],
+  const r = await dialog.showMessageBox(win, { type: "info", title: APP, noLink: true, defaultId: 0, cancelId: 1, buttons: [tt("Move it now"), tt("Later")],
     message: APP + " now comes as a folder",
     detail: "This single file (" + old + ") is the last one. From now on " + APP + " is a folder with " + APP + ".exe and its helper side by side, run from where it is: nothing is unpacked into Temp any more.\n\n" +
       "Move it now: the newest version is downloaded from the release page, checked against its SHA-256, and unzipped into " + dest + ". That copy opens and deletes this single file. Your settings and reports are kept.\n\nLater: you can also download " + EXE_NAME + " from the release page yourself." });
   if (r.response !== 0) return;
-  const fail = (m) => dialog.showMessageBox(win, { type: "warning", title: APP, message: "Couldn't move it", detail: m + "\n\nYou can download " + EXE_NAME + " from the release page instead." });
+  const fail = (m) => dialog.showMessageBox(win, { type: "warning", title: APP, message: tt("Couldn't move it"), detail: m + "\n\nYou can download " + EXE_NAME + " from the release page instead." });
   const stage = path.join(dir, "." + APP + "-move"), zip = path.join(stage, EXE_NAME);
   let renamed = "";
   try {
@@ -206,7 +213,7 @@ async function offerMove() {
 // or in the folder, never this app's own exe), retrying while the single file's launcher is still closing
 {
   const i = process.argv.indexOf("--remove-old");
-  if (process.platform === "win32" && ZIP && !process.env.PORTABLE_EXECUTABLE_FILE && i > 0) {
+  if (process.platform === "win32" && ZIP && !require("./self").portable() && i > 0) {
     const p = String(process.argv[i + 1] || "");
     const okName = /^aGoldenDiagnose(\.exe|-single-file\.old)$/i.test(path.basename(p)), near = [APPDIR, path.dirname(APPDIR)].map((d) => d.toLowerCase()).includes(path.dirname(p).toLowerCase());
     if (path.isAbsolute(p) && okName && near && path.resolve(p).toLowerCase() !== process.execPath.toLowerCase()) {
@@ -219,7 +226,7 @@ if (process.platform === "win32" && ZIP && app.isPackaged && !APPDIR.toLowerCase
 
 ipcMain.handle("update-install", async (e) => {
   if (process.platform === "linux") return installLinux(e);
-  const target = process.env.PORTABLE_EXECUTABLE_FILE;
+  const target = require("./self").portable();
   if (!target && ZIP) return installZip(e);
   if (!target) return { ok: false, error: "not-portable" };
   // the swap below is a small batch file: a folder name with batch's special characters in it could change what it does,
@@ -259,7 +266,7 @@ ipcMain.handle("update-install", async (e) => {
 
 app.whenReady().then(() => {
   createWindow();
-  if (process.platform === "win32" && ZIP && process.env.PORTABLE_EXECUTABLE_FILE) setTimeout(() => { offerMove().catch(() => {}); }, 2500);
+  if (process.platform === "win32" && ZIP && require("./self").portable()) setTimeout(() => { offerMove().catch(() => {}); }, 2500);
   require("./watch").start({ getWin: () => win, log: (t) => console.log(t) });
 });
 app.on("window-all-closed", () => app.quit());

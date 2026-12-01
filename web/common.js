@@ -83,6 +83,15 @@ function updBtnFlash(text, ms) {
   clearTimeout(updUI.flashT); b.disabled = false; b.textContent = text; b.style.transition = "opacity .35s"; b.style.opacity = "1";
   updUI.flashT = setTimeout(() => { b.style.opacity = "0"; updUI.flashT = setTimeout(() => { b.textContent = updRest(); b.style.opacity = "1"; }, 350); }, ms || 2500);
 }
+// why an update check didn't work, in plain words (the Windows side says which: GitHub's hourly limit, no release, a refused key)
+function updWhy(r) {
+  const e = r.error || "";
+  if (e === "no-token") return "Update checks aren't set up in this build.";
+  if (e === "rate-limit") return "GitHub's limit on update checks from this network is reached for now. Try again in an hour.";
+  if (e === "http-404") return "GitHub has no release to check right now (a new version may be being published). Try again in a few minutes.";
+  if (/^http-(401|403)$/.test(e)) return r.keyed === false ? "GitHub refused the update check for now. Try again later." : "GitHub refused the update check. The app's update key may have expired.";
+  return "Couldn't check for updates. Check your connection.";
+}
 async function checkUpdates(manual) {
   if (!NATIVE.kind) { if (manual) showUpd("Updates come through the Windows or Android app."); return; }
   if (updUI.busy) return;
@@ -91,7 +100,7 @@ async function checkUpdates(manual) {
   const r = (await NATIVE.checkUpdate()) || { ok: false, error: "network" };
   if (!r.ok) {
     if (manual) updBtnFlash("Couldn't check");
-    if (manual) showUpd(r.error === "no-token" ? "Update checks aren't set up in this build." : /^http-(401|403|404)$/.test(r.error || "") ? "GitHub refused the update check. The app's update key may have expired." : "Couldn't check for updates. Check your connection.");
+    if (manual) showUpd(updWhy(r));
     else showUpd(CFG.name + " " + appVersion);
     return;
   }

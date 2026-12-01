@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld("native", {
     exportZip: (id) => ipcRenderer.invoke("diag-export", id),
     dumps: (exe, on) => ipcRenderer.invoke("diag-dumps", exe, on),
     tools: (what, a) => ipcRenderer.invoke("diag-tools", what, a),
+    fix: (what, a) => ipcRenderer.invoke("diag-fix", what, a),
     ai: (what, request) => ipcRenderer.invoke("diag-ai", what, request),
     linux: (what, a) => ipcRenderer.invoke("diag-linux", what, a),
     on: (ch, cb) => { if (/^diag-(update|live|report-ready|open|building|log|closed)$|^pc-(update|live|open)$/.test(ch)) ipcRenderer.on(ch, (_e, a) => cb(a)); },

@@ -153,6 +153,55 @@ function buildFilter(games, counts) {
   setTimeout(() => { try { search.focus(); } catch (e) {} }, 0);
   return wrap;
 }
+/* Crash history. A "problem" is every report that isn't a normal exit. Folds away (remembered). */
+const isProb = (r) => r.kind && r.kind !== "normal";
+function histCard(title, key, body) {
+  const c = el("details", "card"); c.style.marginBottom = "10px"; c.open = store.get(key, true) !== false;
+  c.addEventListener("toggle", () => store.set(key, c.open));
+  const sm = el("summary", "sec", title); sm.style.cssText = "cursor:pointer;margin:0"; c.appendChild(sm); body(c); return c;
+}
+function gameHistory(list) {
+  const probs = list.filter(isProb).sort((a, b) => a.end - b.end), D30 = 30 * 864e5, now = Date.now();
+  return histCard("Crash history · " + (list[0] ? list[0].game : ""), "histOpen1", (c) => {
+    if (!probs.length) { c.appendChild(el("div", "kv", "No crashes, freezes or errors recorded for this game: only normal exits.")); return; }
+    const last = probs[probs.length - 1], first = probs[0];
+    const play = probs.map((r) => r.end - r.start).filter((x) => x > 0).sort((a, b) => a - b), med = play.length ? play[Math.floor(play.length / 2)] : 0;
+    const kinds = {}; for (const r of probs) kinds[r.kind] = (kinds[r.kind] || 0) + 1;
+    const top = Object.entries(kinds).sort((a, b) => b[1] - a[1]);
+    const g = el("div", "hgrid"), fact = (k, v) => { const f = el("div", "fact"); f.appendChild(el("small", null, k)); f.appendChild(el("b", null, v)); g.appendChild(f); };
+    fact("Problems", String(probs.length) + " of " + list.length + " report" + (list.length > 1 ? "s" : ""));
+    fact("Last 7 days", String(probs.filter((r) => now - r.end < 7 * 864e5).length));
+    fact("Last 30 days", String(probs.filter((r) => now - r.end < D30).length));
+    fact("Last one", ago(last.end));
+    fact("First one", when(first.end));
+    if (med) fact("Usually after", D.fmtDur(med) + " of play");
+    c.appendChild(g);
+    const kb = el("div", "row"); kb.style.cssText = "gap:6px;flex-wrap:wrap"; for (const [k, n] of top) { const b = badge(k); b.textContent += " × " + n; kb.appendChild(b); } c.appendChild(kb);
+    // the last 12 weeks, one bar a week (the newest on the right)
+    const W = 7 * 864e5, weeks = new Array(12).fill(0); for (const r of probs) { const i = 11 - Math.floor((now - r.end) / W); if (i >= 0 && i < 12) weeks[i]++; }
+    const mx = Math.max(1, ...weeks), bars = el("div", "hbars"); bars.title = "Problems each week, the last 12 weeks (this week on the right)";
+    for (const n of weeks) { const i = el("i", n ? "" : "z"); i.style.height = Math.max(4, Math.round(100 * n / mx)) + "%"; i.title = n + " problem" + (n === 1 ? "" : "s"); bars.appendChild(i); }
+    c.appendChild(bars); c.appendChild(el("small", "kv", "Each bar is a week, the last 12 weeks (this week on the right)."));
+    const recent = probs.filter((r) => now - r.end < 7 * 864e5).length, before = probs.filter((r) => now - r.end >= 7 * 864e5 && now - r.end < 35 * 864e5).length / 4;
+    if (recent >= 2 && recent > before * 2) { const n = el("div", "find s-warn"); n.appendChild(el("b", null, "More problems this week than usual")); n.appendChild(el("span", null, "Something that changed lately (a game or driver update, a new mod or program) is the first thing to look at: see Check my PC → What changed before the problems started.")); c.appendChild(n); }
+    else if (probs.length >= 3 && now - last.end > 14 * 864e5) { const n = el("div", "find s-ok"); n.appendChild(el("b", null, "Quiet for " + ago(last.end).replace(" ago", ""))); n.appendChild(el("span", null, "No problem since then: whatever you changed last seems to have helped.")); c.appendChild(n); }
+  });
+}
+function gamesHistory(games) {
+  const now = Date.now(), rows = games.map(([k, n]) => { const rs = ST.reports.filter((r) => r.key === k && isProb(r)); const kinds = {}; for (const r of rs) kinds[r.kind] = (kinds[r.kind] || 0) + 1;
+    return { k, n, all: rs.length, m: rs.filter((r) => now - r.end < 30 * 864e5).length, last: rs.length ? Math.max(...rs.map((r) => r.end)) : 0, top: Object.entries(kinds).sort((a, b) => b[1] - a[1])[0] }; })
+    .filter((x) => x.all).sort((a, b) => b.m - a.m || b.all - a.all);
+  return histCard("Crash history by game", "histOpenAll", (c) => {
+    if (!rows.length) { c.appendChild(el("div", "kv", "No crashes, freezes or errors recorded: only normal exits.")); return; }
+    c.appendChild(el("div", "kv", "Most problems in the last 30 days first. Pick one to see its history and its reports."));
+    for (const x of rows.slice(0, 12)) {
+      const b = el("button", "hrow"); b.type = "button";
+      b.appendChild(el("b", null, x.n)); b.appendChild(el("small", null, x.m + " in 30 days · " + x.all + " in all"));
+      b.appendChild(x.top ? badge(x.top[0]) : el("span")); b.appendChild(el("small", null, ago(x.last)));
+      b.onclick = () => { repFilter = x.k; repOpen = false; drawReports(); }; c.appendChild(b);
+    }
+  });
+}
 function drawReports() {
   const f = $("repFilter"); f.textContent = "";
   const games = [...new Map(ST.reports.map((r) => [r.key, r.game])).entries()].sort((a, b) => String(a[1]).localeCompare(String(b[1])));
@@ -161,6 +210,8 @@ function drawReports() {
   if (games.length > 1) f.appendChild(buildFilter(games, counts)); else { repFilter = ""; repOpen = false; repQuery = ""; }
   const list = ST.reports.filter((r) => !repFilter || r.key === repFilter), box = $("reports"); box.textContent = "";
   $("repMsg").hidden = list.length > 0;
+  // crash history: for the game picked, how its problems went over time; for all games, which ones have the most
+  if (ST.reports.length) box.appendChild(repFilter || games.length === 1 ? gameHistory(list) : gamesHistory(games));
   // what the reports say together
   // Patterns: a card that folds away; each one can be dismissed into an archive (and brought back from it)
   const pats = D.patterns(ST.reports).filter((p) => !repFilter || !p.game || p.game === repFilter);
@@ -249,12 +300,19 @@ function drawReport() {
   const h = el("h3", null, a.title); ver.appendChild(h); ver.appendChild(el("p", null, a.why));
   const facts = el("div", "facts"); for (const [k, val] of a.facts) { const f = el("div", "fact"); f.appendChild(el("small", null, k)); f.appendChild(el("b", null, val)); facts.appendChild(f); } ver.appendChild(facts);
   const acts = el("div", "row"); acts.style.marginTop = "12px";
-  acts.appendChild(btn("", "Export as a .zip", async () => { toast("Packing the report…", false, 60000); const x = await N.exportZip(id); if (x && x.cancelled) { toast("", false, 1); return; } if (!x.ok) throw new Error(x.error || "The .zip couldn't be made."); toast("Saved in " + (/Linux/.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent) ? "Downloads/aGoldenDiagnose" : "Downloads\\aGoldenDiagnose") + " (" + fmtSize(x.size) + ")" + (x.hidden ? ", with your user name and PC name hidden" : "") + ".", false, 6000); }, "Everything in one file, to send to the game's support or a friend"));
-  acts.appendChild(btn("ghost", "Copy the summary", async () => { await window.native.copyText(D.summaryText(r, a)); toast("Summary copied. Paste it anywhere."); }));
+  acts.appendChild(btn("", "Export as a .zip", async () => { toast("Packing the report…", false, 60000); const x = await N.exportZip(id); if (x && x.cancelled) { toast("", false, 1); return; } if (!x.ok) throw new Error(x.error || "The .zip couldn't be made."); toast("Saved in " + (x.path ? x.path.replace(/[\\/][^\\/]*$/, "") : "Documents") + " (" + fmtSize(x.size) + ")" + (x.hidden ? ", with your user name and PC name hidden" : "") + ".", false, 6000); }, "Everything in one file, to send to the game's support or a friend"));
+  acts.appendChild(btn("ghost", "Copy the summary", async () => { await window.native.copyText((window.agI18n ? agI18n.text : (x) => x)(D.summaryText(r, a))); toast("Summary copied. Paste it anywhere."); }));
   acts.appendChild(btn("ghost", "Open the folder", () => N.folder(id)));
   // for asking for help on Discord: short, with the error lines in a code block; your user and PC names are hidden
-  acts.appendChild(btn("ghost", "Copy for Discord", async () => { const t = await N.tools("hide", { text: D.discordText(r, a) }); await window.native.copyText((t && t.text) || ""); toast("Copied for Discord (your user and PC names are hidden). Paste it in a message."); }));
-  if (r.game && r.game.steam) acts.appendChild(btn("ghost", "Verify the game's files", async () => { const x = await N.tools("verify", { id }); if (!x || !x.ok) throw new Error((x && x.error) || "Steam couldn't be asked."); toast("Steam is checking " + r.game.name + "'s files and replaces any that are damaged or missing."); }));
+  acts.appendChild(btn("ghost", "Copy for Discord", async () => { const t = await N.tools("hide", { text: (window.agI18n ? agI18n.text : (x) => x)(D.discordText(r, a)) }); await window.native.copyText((t && t.text) || ""); toast("Copied for Discord (your user and PC names are hidden). Paste it in a message."); }));
+  // Verify the game's files: Steam does it by itself; Epic and GOG Galaxy open the game's page; the others get their steps
+  const vb = btn("ghost", "Verify the game's files", async () => {
+    const x = await N.tools("verify", { id }); if (!x || !x.ok) throw new Error((x && x.error) || "The launcher couldn't be asked.");
+    if (x.name === "Steam") toast("Steam is checking " + r.game.name + "'s files and replaces any that are damaged or missing.", false, 7000);
+    else toast((x.opened ? x.name + " is opening. " : "") + x.steps, false, 14000);
+  });
+  vb.hidden = !(r.game && r.game.steam); acts.appendChild(vb);
+  if (!(r.game && r.game.steam)) N.tools("launcher", { id }).then((l) => { if (l && l.ok) { vb.hidden = false; vb.title = "With " + l.name + (l.steps ? ": " + l.steps : ""); vb.textContent = "Verify the game's files (" + l.name + ")"; } }).catch(() => {});
   acts.appendChild(btn("ghost", "Clear shader caches…", async () => {
     const x = await N.tools("shaders", { id }); const dirs = (x && x.dirs) || [];
     if (!dirs.length) { toast("The shader caches are already empty."); return; }
@@ -269,6 +327,7 @@ function drawReport() {
   acts.appendChild(el("span", "grow"));
   acts.appendChild(btn("ghost small", "Delete", async () => { if (!confirm("Delete this report and the files collected with it?\n\nThis can't be undone.")) return; await N.del(id); closeReport(); refresh(); }));
   ver.appendChild(acts); v.appendChild(ver);
+  if (N && N.fix && r.platform !== "linux" && r.platform !== "android") v.appendChild(undoFixesCard(id, r));
   const ai = el("div", "card"); ai.id = "aiCard"; ai.hidden = true; ai.style.marginTop = "10px"; ai.appendChild(el("div", "sec", "Claude's reading")); ai.firstChild.style.marginTop = "0"; const aiText = el("div"); aiText.id = "ai"; ai.appendChild(aiText); v.appendChild(ai);
   const kept = store.get("ai:" + id, ""); if (kept) { ai.hidden = false; aiText.textContent = kept; }
   // Settings → AI → "Explain each report by itself": the first time a report is opened, its explanation is asked for right away
@@ -290,7 +349,7 @@ function drawReport() {
   const body = el("div", "card"); v.appendChild(body);
   if (OPEN.sub === "lines") {
     if (!counts.lines) body.appendChild(el("div", "empty", counts.files ? "None of the collected logs has a line that looks like an error. Open them under “Files collected”." : "No log file from the game was found for this session."));
-    let last = ""; for (const hh of r.logHits || []) { if (hh.file !== last) { last = hh.file; const t = el("div", "sec", hh.file); if (body.children.length === 0) t.style.marginTop = "0"; body.appendChild(t); } const d = el("div", "hit"); d.appendChild(el("small", null, (D.TAG_NAME[hh.tag] || hh.tag) + " · line " + hh.n + "\n")); d.appendChild(document.createTextNode(hh.text)); d.title = "Open the file at this line"; d.onclick = guard(() => viewFile(hh.file, hh.n)); body.appendChild(d); }
+    let last = ""; for (const hh of r.logHits || []) { if (hh.file !== last) { last = hh.file; const t = el("div", "sec", hh.file); if (body.children.length === 0) t.style.marginTop = "0"; body.appendChild(t); } const d = el("div", "hit"); d.appendChild(el("small", null, (D.TAG_NAME[hh.tag] || hh.tag) + " · line " + hh.n + "\n")); const lt = el("span", null, hh.text); lt.setAttribute("data-no-t", ""); d.appendChild(lt);      /* the game's own words: never translated */ d.title = "Open the file at this line"; d.onclick = guard(() => viewFile(hh.file, hh.n)); body.appendChild(d); }
   } else if (OPEN.sub === "files") {
     if (!(r.files || []).length) body.appendChild(el("div", "empty", "No log or dump written during this session was found."));
     for (const f of r.files || []) { const row = el("div", "frow"), t = el("div", "t", f.name || f.orig.replace(/^.*\\/, "")); t.appendChild(el("small", null, (f.skipped ? f.skipped + " · " : fmtSize(f.size) + (f.cut ? " (middle left out)" : "") + (f.hits ? " · " + f.hits + " error line" + (f.hits > 1 ? "s" : "") : "") + " · ") + f.orig)); t.lastChild.title = f.orig; row.appendChild(t);
@@ -300,7 +359,7 @@ function drawReport() {
     for (const d of r.dumps || []) if (d.hasException) { const x = el("div", "find s-bad"); x.appendChild(el("b", null, "Crash dump " + d.name)); x.appendChild(el("span", null, d.codeHex + (D.codeInfo(d.code) ? " · " + D.codeInfo(d.code)[0] : "") + " inside " + (d.module || "an unknown file") + " at " + d.offset)); body.appendChild(x); }
   } else if (OPEN.sub === "events") {
     if (!counts.events) body.appendChild(el("div", "empty", "Windows wrote nothing relevant in its event log during this session."));
-    for (const e of (r.events || []).slice().reverse()) { const d = el("details", "ev l" + e.level), s = el("summary"); s.textContent = new Date(e.t).toLocaleTimeString() + " · " + e.provider + " " + e.id + " · " + String(e.message || (e.data || []).join(" ")).replace(/\s+/g, " ").slice(0, 110); d.appendChild(s); d.appendChild(el("pre", null, (e.message || "") + (e.data && e.data.length ? "\n\n" + e.data.join("\n") : ""))); body.appendChild(d); }
+    for (const e of (r.events || []).slice().reverse()) { const d = el("details", "ev l" + e.level), s = el("summary"); s.setAttribute("data-no-t", ""); s.textContent = new Date(e.t).toLocaleTimeString() + " · " + e.provider + " " + e.id + " · " + String(e.message || (e.data || []).join(" ")).replace(/\s+/g, " ").slice(0, 110); d.appendChild(s); d.appendChild(el("pre", null, (e.message || "") + (e.data && e.data.length ? "\n\n" + e.data.join("\n") : ""))); body.appendChild(d); }
   } else {
     const s = r.system || {}, tb = el("table", "kv2"), row = (k, val) => { if (!val) return; const tr = el("tr"); tr.appendChild(el("td", null, k)); tr.appendChild(el("td", null, val)); tb.appendChild(tr); };
     row("Processor", s.cpu ? s.cpu + " (" + s.threads + " threads)" : ""); row("Memory", s.ramMB ? D.fmtMB(s.ramMB) + " · page file " + D.fmtMB(Math.max(0, s.pagefileMB || 0)) : "");
@@ -313,6 +372,38 @@ function drawReport() {
   }
 }
 const SERIES = [["cpu", "Game CPU", "#e3b341", 1, (r) => 100, "%"], ["ram", "Game memory", "#58a6ff", 2, (r) => (r.system && r.system.ramMB) || 0, "MB"], ["gpu", "Game GPU", "#56d364", 3, () => 100, "%"], ["vram", "Game video memory", "#bc8cff", 4, (r) => { const g = ((r.system && r.system.gpus) || []).map((x) => x.vramMB || 0); return Math.max(0, ...g); }, "MB"], ["temp", "Card temperature", "#ff7b72", 8, () => 100, "°C"], ["pcCpu", "Whole PC CPU", "#8b949e", 5, () => 100, "%"]];
+/* Fixes you can undo, for this report's game: each one says what it changes; Turn on changes it, Undo puts back exactly
+ * what was there before (kept by the app, even after a restart). Only your own Windows settings (HKCU) are touched. */
+const UNDO_FIX = {
+  fso: ["Turn off fullscreen optimizations for this game", "Windows' own tweak to fullscreen games. Turning it off for one game often stops crashes, black screens and stutter when switching windows (Alt+Tab)."],
+  gpu: ["Always use the high-performance graphics card for this game", "On a PC with two graphics chips (a laptop, or a processor with its own graphics), it stops the game starting on the weaker one, which can crash it or make it very slow."],
+  dvr: ["Turn off Xbox Game Bar's background recording", "Game Bar can keep recording the last minutes of play in the background; that costs performance and can cause stutter. This is for every game, not only this one."],
+};
+function undoFixesCard(id, r) {
+  const c = el("details", "card"); c.style.marginTop = "10px"; c.open = store.get("fixOpen", false) === true;
+  c.addEventListener("toggle", () => { store.set("fixOpen", c.open); if (c.open) fill(); });
+  const sm = el("summary", "sec", "Fixes you can undo"); sm.style.cssText = "cursor:pointer;margin:0"; c.appendChild(sm);
+  const box = el("div"); box.style.marginTop = "8px"; c.appendChild(box);
+  const fill = guard(async () => {
+    box.textContent = ""; box.appendChild(el("div", "kv", "Reading how they are now…"));
+    const x = await N.fix("list", { id }); box.textContent = "";
+    if (!x || !x.ok) { box.appendChild(el("div", "kv", (x && x.error) || "They couldn't be read.")); return; }
+    box.appendChild(el("div", "kv", "One at a time, then play again. Undo puts back exactly what was there before. Only your own Windows settings are changed (no administrator)."));
+    for (const f of x.list) {
+      const [title, text] = UNDO_FIX[f.fix] || [f.fix, ""];
+      const d = el("div", "find s-" + (f.on ? "ok" : "info")); d.style.cssText = "display:flex;gap:10px;align-items:center";
+      const t = el("div", "grow"); t.appendChild(el("b", null, title)); t.appendChild(el("span", null, text));
+      t.appendChild(el("small", "kv", f.error ? f.error : f.mine ? "On · changed by aGoldenDiagnose " + when(f.at) : f.on ? "Already on (set outside this app, so there's nothing to undo here)" : "Off"));
+      d.appendChild(t);
+      if (!f.error && f.mine) d.appendChild(btn("ghost small", "Undo", async () => { const y = await N.fix("undo", { id, fix: f.fix }); if (!y || !y.ok) throw new Error((y && y.error) || "It couldn't be undone."); toast("Put back as it was."); fill(); }));
+      else if (!f.error && !f.on) d.appendChild(btn("small", f.fix === "dvr" ? "Turn on (for every game)" : "Turn on", async () => {
+        if (f.fix === "dvr" && !confirm("Turn off Xbox Game Bar's background recording?\n\nThis is for every game, not only this one. Undo here puts it back.")) return; const y = await N.fix("on", { id, fix: f.fix }); if (!y || !y.ok) throw new Error((y && y.error) || "It couldn't be changed."); toast("Done. Start the game again to try it (Undo is here if it doesn't help)."); fill(); }));
+      box.appendChild(d);
+    }
+  });
+  if (c.open) fill();
+  return c;
+}
 function drawChart() {
   const cv = $("chart"); if (!cv || !OPEN) return;
   const rows = OPEN.range === "tail" ? OPEN.tail : OPEN.tl, r = OPEN.r, dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
@@ -396,7 +487,7 @@ async function findFixes() {
   out.textContent = "Claude is searching the web for this game and this error… (this can take a minute)";
   const sys = r.system || {}, gpu = ((sys.gpus || [])[0] || {}).name || "", terms = fixTerms(r, a).map((x) => x[0]).join(" | ");
   const hits = (r.logHits || []).slice(-12).map((h) => h.text).join("\n").slice(0, 2500);
-  const prompt = "A PC game has a problem and I need fixes that other players or the developer have reported on the web for THIS game and THIS problem.\n\nGame: " + r.game.name + (r.game.version ? " (version " + r.game.version + ")" : "") + (r.game.company ? ", by " + r.game.company : "") + "\nProgram: " + r.game.exe + "\nWhat happened: " + a.title + ". " + a.why + (a.errName ? "\nError: " + a.errName + (a.errCode ? " 0x" + (a.errCode >>> 0).toString(16) : "") : "") + (a.module ? "\nFile it crashed in: " + a.module : "") + (hits ? "\nLines from the game's log:\n" + hits : "") + ((r.crashFiles || []).length ? "\nCrash files left behind: " + r.crashFiles.join(", ") : "") + "\nPC: " + [sys.os, gpu, sys.gpuDriver ? "driver " + sys.gpuDriver : ""].filter(Boolean).join(", ") + "\nSearches to start from: " + terms + "\n\nSearch the web (the game's Steam discussions, Reddit, PCGamingWiki, the developer's or publisher's support pages, patch notes). Then answer in plain text, no markdown symbols: first one sentence saying whether this is a known problem for this game. Then a numbered list of at most 6 fixes, most likely first; for each: what to do in concrete steps, and where it was reported (site name). Only include fixes that pages you found actually describe for this game or this exact error; if you found nothing specific to this game, say so plainly and give the fixes for the error in general instead. Never suggest turning off antivirus or security features, or downloading files from unofficial sites.";
+  const prompt = "A PC game has a problem and I need fixes that other players or the developer have reported on the web for THIS game and THIS problem.\n\nGame: " + r.game.name + (r.game.version ? " (version " + r.game.version + ")" : "") + (r.game.company ? ", by " + r.game.company : "") + "\nProgram: " + r.game.exe + "\nWhat happened: " + a.title + ". " + a.why + (a.errName ? "\nError: " + a.errName + (a.errCode ? " 0x" + (a.errCode >>> 0).toString(16) : "") : "") + (a.module ? "\nFile it crashed in: " + a.module : "") + (hits ? "\nLines from the game's log:\n" + hits : "") + ((r.crashFiles || []).length ? "\nCrash files left behind: " + r.crashFiles.join(", ") : "") + "\nPC: " + [sys.os, gpu, sys.gpuDriver ? "driver " + sys.gpuDriver : ""].filter(Boolean).join(", ") + "\nSearches to start from: " + terms + "\n\nSearch the web (the game's Steam discussions, Reddit, PCGamingWiki, the developer's or publisher's support pages, patch notes). Then answer in plain text, no markdown symbols: first one sentence saying whether this is a known problem for this game. Then a numbered list of at most 6 fixes, most likely first; for each: what to do in concrete steps, and where it was reported (site name). Only include fixes that pages you found actually describe for this game or this exact error; if you found nothing specific to this game, say so plainly and give the fixes for the error in general instead. Never suggest turning off antivirus or security features, or downloading files from unofficial sites." + (window.agI18n ? agI18n.answerIn() : "");
   const tools = [{ type: "web_search_20250305", name: "web_search", max_uses: 5 }];
   const messages = [{ role: "user", content: prompt }]; let blocks = [];
   for (let turn = 0; turn < 4; turn++) {                 // a long search can pause: the paused answer is sent back as it is and it carries on
@@ -449,7 +540,7 @@ async function explain() {
   let tailText = ""; const main = (r.files || []).filter((f) => f.name && f.kind === "game-log" && !/\.(dmp|mdmp|hdmp)$/i.test(f.name)).sort((x, y) => (y.hits || 0) - (x.hits || 0) || y.mtime - x.mtime)[0];
   if (main) { const x = await N.file(id, main.name); if (x.ok) tailText = x.text.split(/\r?\n/).slice(-120).join("\n").slice(-9000); }
   const evs = (r.events || []).filter((e) => e.level <= 3).slice(-12).map((e) => new Date(e.t).toLocaleTimeString() + " " + e.provider + " " + e.id + ": " + String(e.message || (e.data || []).join(" | ")).replace(/\s+/g, " ").slice(0, 500)).join("\n");
-  const prompt = "A PC game ended abnormally. Below is an automatic report from a monitoring tool. Explain to the player, in plain words and without jargon, (1) what most likely happened, (2) how sure you are and what the evidence is, (3) what to try, most likely fix first (at most 6 steps, concrete: which setting, which driver, which file). If the evidence points to a bug in the game itself, say so plainly and say what to send to the developer. Do not invent facts that are not in the report. Plain text, short paragraphs and a numbered list; no markdown symbols.\n\n=== SUMMARY ===\n" + D.summaryText(r, a) + "\n\n=== THINGS THE TOOL NOTICED ===\n" + (a.findings.map((f) => f.title + ": " + f.text).join("\n") || "nothing else") + "\n\n=== ERROR LINES FROM THE GAME'S LOGS ===\n" + (hits || "none found") + (tailText ? "\n\n=== LAST LINES OF " + main.name + " ===\n" + tailText : "") + "\n\n=== WINDOWS EVENTS ===\n" + (evs || "none") + "\n\n=== ALSO RUNNING ===\n" + ((r.others || []).join(", ") || "nothing notable");
+  const prompt = "A PC game ended abnormally. Below is an automatic report from a monitoring tool. Explain to the player, in plain words and without jargon, (1) what most likely happened, (2) how sure you are and what the evidence is, (3) what to try, most likely fix first (at most 6 steps, concrete: which setting, which driver, which file). If the evidence points to a bug in the game itself, say so plainly and say what to send to the developer. Do not invent facts that are not in the report. Plain text, short paragraphs and a numbered list; no markdown symbols.\n\n=== SUMMARY ===\n" + D.summaryText(r, a) + "\n\n=== THINGS THE TOOL NOTICED ===\n" + (a.findings.map((f) => f.title + ": " + f.text).join("\n") || "nothing else") + "\n\n=== ERROR LINES FROM THE GAME'S LOGS ===\n" + (hits || "none found") + (tailText ? "\n\n=== LAST LINES OF " + main.name + " ===\n" + tailText : "") + "\n\n=== WINDOWS EVENTS ===\n" + (evs || "none") + "\n\n=== ALSO RUNNING ===\n" + ((r.others || []).join(", ") || "nothing notable") + (window.agI18n ? agI18n.answerIn() : "");
   if (local) {
     // Ollama on this PC: the report doesn't leave it
     const base = String(store.get("aiLocalUrl", "") || "http://127.0.0.1:11434").trim().replace(/\/+$/, ""), model = String(store.get("aiLocalModel", "") || "qwen3:32b").trim();

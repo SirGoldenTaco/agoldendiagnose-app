@@ -9,6 +9,7 @@
  *                                               \files\...     the logs and dumps that were collected
  *                                               \summary.txt   the report as plain text
  */
+const tt = (s) => { try { return require("./i18n-main").t(s); } catch { return s; } };      // the app's language (kit i18n-main.js)
 const { app, ipcMain, shell, Notification, safeStorage } = require("electron");
 const crypto = require("crypto");
 const fs = require("fs");
@@ -23,8 +24,10 @@ const RUN = LINUX ? require("./linux-runs") : null;          // Linux: games sta
 const SHARED = true;
 const PC = require("./pc");          // the PC tab: the PC itself and the internet, incidents, keep alive
 
-const DATA_NAME = "aGoldenDiagnose";          // reports and logs: Documents\<this name>
-const DATA = path.join(app.getPath("documents"), DATA_NAME);
+const DATA_NAME = "aGoldenDiagnose";          // reports and logs: before, Documents\<this name>
+// reports and logs: the app's files folder (C:\aGolden\<app>\Files beside the app; public: Documents\aGolden\<app>\Files),
+// or Documents\<DATA_NAME> while it already holds them (nothing is moved by itself)
+const DATA = require("./savedir").home(DATA_NAME, "");
 const CFG_FILE = path.join(app.getPath("userData"), "diagnose.json");
 const DUMP_DIR = path.join(DATA, "_dumps");
 
@@ -412,12 +415,12 @@ async function finish(s, exit, end) {
   fs.mkdirSync(s.folder, { recursive: true });
   fs.writeFileSync(path.join(s.folder, "report.json"), JSON.stringify(report));
   fs.writeFileSync(path.join(s.folder, "head.json"), JSON.stringify({ id: report.id, game: g.name, exe: s.exe, key: s.key, start: s.start, end, kind: a.kind, title: a.title, why: a.why.slice(0, 300), module: a.module || "", gpu: (mainGpu(report.system) || {}).name || "", drv: (mainGpu(report.system) || {}).driver || "", osb: (report.system || {}).osBuild || (report.system || {}).osVersion || "", files: files.filter((f) => f.name).length }));
-  try { fs.writeFileSync(path.join(s.folder, "summary.txt"), A.summaryText(report, a)); fs.unlinkSync(path.join(s.folder, "live.json")); } catch {}
+  try { fs.writeFileSync(path.join(s.folder, "summary.txt"), require("./i18n-main").text(A.summaryText(report, a)));      /* in the language picked in the app */ fs.unlinkSync(path.join(s.folder, "live.json")); } catch {}
   if (a.kind !== "normal") { g.crashes = (g.crashes || 0) + 1; g.lastCrash = end; g.lastKind = a.kind; }
   g.sessions = (g.sessions || 0) + 1; saveCfg(); prune(g);
   log("report: " + g.name + " -> " + a.kind + " (" + a.title + "), " + files.length + " files, " + events.length + " events");
   tell("diag-update"); tell("diag-report-ready", { id: report.id, name: g.name, title: a.title, kind: a.kind });
-  if (CFG.notify && a.kind !== "normal" && Notification.isSupported()) { try { const n = new Notification({ title: g.name + ": " + a.title, body: a.why.slice(0, 180), icon: path.join(__dirname, "icon.png") }); n.on("click", () => { const w = getWin(); if (w) { if (w.isMinimized()) w.restore(); w.show(); w.focus(); tell("diag-open", report.id); } }); n.show(); } catch {} }
+  if (CFG.notify && a.kind !== "normal" && Notification.isSupported()) { try { const L = require("./i18n-main"), n = new Notification({ title: g.name + ": " + L.text(a.title), body: L.text(a.why).slice(0, 180), icon: path.join(__dirname, "icon.png") }); n.on("click", () => { const w = getWin(); if (w) { if (w.isMinimized()) w.restore(); w.show(); w.focus(); tell("diag-open", report.id); } }); n.show(); } catch {} }
 }
 function listReports() {
   const out = [];
@@ -510,12 +513,12 @@ exports.start = function (o) {
     try { const f0 = folderOf(id); let f = f0;
       if (SHARED) {          // ask whether to hide the user name and PC name in the .zip (the report on this PC stays as it is)
         const { dialog } = require("electron");
-        const q = await dialog.showMessageBox(getWin(), { type: "question", title: "aGoldenDiagnose", noLink: true, defaultId: 0, cancelId: 2, buttons: ["Hide them", "Keep everything as it is", "Cancel"],
-          message: "Hide your user name and PC name in the .zip?", detail: "Game logs and reports often contain your user name (inside folder paths) and your PC's name. Hiding them replaces them with ***** in every file of the .zip. The report kept on this PC isn't changed." });
+        const q = await dialog.showMessageBox(getWin(), { type: "question", title: tt("aGoldenDiagnose"), noLink: true, defaultId: 0, cancelId: 2, buttons: [tt("Hide them"), tt("Keep everything as it is"), tt("Cancel")],
+          message: tt("Hide your user name and PC name in the .zip?"), detail: tt("Game logs and reports often contain your user name (inside folder paths) and your PC's name. Hiding them replaces them with ***** in every file of the .zip. The report kept on this PC isn't changed.") });
         if (q.response === 2) return { ok: false, cancelled: true };
         if (q.response === 0) { tmp = path.join(os.tmpdir(), "agd-export-" + process.pid + "-" + Date.now()); redactCopy(f0, tmp); f = tmp; }
       }
-      const head = JSON.parse(fs.readFileSync(path.join(f, "head.json"), "utf8")), dir = path.join(app.getPath("downloads"), "aGoldenDiagnose"); fs.mkdirSync(dir, { recursive: true });
+      const head = JSON.parse(fs.readFileSync(path.join(f, "head.json"), "utf8")), dir = require("./exportdir")(); fs.mkdirSync(dir, { recursive: true });
       const out = path.join(dir, safe(head.game) + " " + stamp(head.end) + ".zip"); const r = await ask("zip", { dir: f, out }, 180000); if (!r.ok) return r; shell.showItemInFolder(out); return { ok: true, path: out, size: r.size, hidden: !!tmp };
     } catch (e) { return { ok: false, error: e.message }; }
     finally { if (tmp) try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {} }
@@ -525,10 +528,18 @@ exports.start = function (o) {
     const rep = () => { try { return JSON.parse(fs.readFileSync(path.join(folderOf(String(a.id || "")), "report.json"), "utf8")); } catch { return null; } };
     if (what === "hide") return { text: hideNames(a.text) };
     const r = rep(), st = r ? (r.game.steam ? { id: String(r.game.steam), lib: steamApp(r.game.path) ? steamApp(r.game.path).lib : "" } : steamApp(r.game.path)) : null;
+    // which launcher can check this game's files: Steam (its validate link), or another one (launcherOf)
+    if (what === "launcher") {
+      if (st && /^\d+$/.test(st.id)) return { ok: true, name: "Steam" };
+      const l = r ? launcherOf(r.game.path) : null; return l ? { ok: true, name: l.name, steps: l.steps, link: !!l.url } : { ok: false };
+    }
     if (what === "verify") {
-      if (!st || !/^\d+$/.test(st.id)) return { ok: false, error: "This game isn't in a Steam library, so Steam can't check its files." };
-      await shell.openExternal("steam://validate/" + st.id); alog("verify asked of Steam for app " + st.id);
-      return { ok: true };
+      if (st && /^\d+$/.test(st.id)) { await shell.openExternal("steam://validate/" + st.id); alog("verify asked of Steam for app " + st.id); return { ok: true, name: "Steam" }; }
+      const l = r ? launcherOf(r.game.path) : null;
+      if (!l) return { ok: false, error: "This game's launcher isn't known, so its files can't be checked from here. Use the launcher's own repair or verify option." };
+      if (l.url) { try { await shell.openExternal(l.url); } catch {} }
+      alog("verify: " + l.name + (l.url ? " opened" : " (steps shown)"));
+      return { ok: true, name: l.name, steps: l.steps, opened: !!l.url };
     }
     if (what === "shaders") {
       return { ok: true, dirs: shaderDirs(st && st.lib ? st : null).map(([name, d]) => Object.assign({ name, path: d }, dirSize(d))).filter((x) => x.files > 0) };
@@ -540,6 +551,49 @@ exports.start = function (o) {
     }
     return { ok: false, error: "unknown" };
   });
+  // Fixes you can undo, for the game in a report (the helper changes your own part of the registry, HKCU, and answers
+  // what was there before; that is kept in fixes.json so Undo puts it back exactly, even after a restart)
+  ipcMain.handle("diag-fix", async (_e, what, a) => {
+    a = a || {};
+    if (LINUX) return { ok: false, error: "These fixes are for Windows." };
+    const FIX_FILE = path.join(app.getPath("userData"), "fixes.json");
+    const kept = () => { try { return JSON.parse(fs.readFileSync(FIX_FILE, "utf8")) || {}; } catch { return {}; } };
+    const keep = (o) => { try { fs.writeFileSync(FIX_FILE, JSON.stringify(o, null, 1)); } catch {} };
+    let r = null; try { r = JSON.parse(fs.readFileSync(path.join(folderOf(String(a.id || "")), "report.json"), "utf8")); } catch {}
+    const exe = r && r.game ? String(r.game.path || "") : "";
+    const keyOf = (fix) => fix === "dvr" ? "dvr" : fix + "|" + exe.toLowerCase();
+    const K = kept();
+    if (what === "list") {
+      const out = [];
+      for (const fix of ["fso", "gpu", "dvr"]) {
+        const g = await ask("regfix", { fix, exe, mode: "get" }, 15000);
+        const mine = K[keyOf(fix)];
+        out.push({ fix, ok: !!(g && g.ok), on: !!(g && g.on), mine: !!(mine && g && g.on), at: mine ? mine.at : 0, error: g && !g.ok ? g.error : "" });
+      }
+      return { ok: true, list: out };
+    }
+    const fix = String(a.fix || ""); if (!["fso", "gpu", "dvr"].includes(fix)) return { ok: false, error: "unknown fix" };
+    if (what === "on") {
+      const x = await ask("regfix", { fix, exe, mode: "on" }, 15000); if (!x || !x.ok) return { ok: false, error: (x && x.error) || "Windows didn't allow the change." };
+      if (!x.same) { K[keyOf(fix)] = { fix, exe, game: r && r.game ? r.game.name : "", at: Date.now(), prevExists: x.prevExists ? "1" : "0", prevValue: String(x.prevValue || "") }; keep(K); }
+      alog("fix on: " + fix + (fix === "dvr" ? "" : " for " + path.basename(exe)));
+      return { ok: true, on: !!x.on };
+    }
+    if (what === "undo") {
+      const m = K[keyOf(fix)]; if (!m) return { ok: false, error: "This change wasn't made by aGoldenDiagnose, so there's nothing of its own to undo." };
+      const x = await ask("regfix", { fix, exe: m.exe, mode: "undo", prevExists: m.prevExists, prevValue: m.prevValue }, 15000);
+      if (!x || !x.ok) return { ok: false, error: (x && x.error) || "Windows didn't allow the change." };
+      delete K[keyOf(fix)]; keep(K); alog("fix undone: " + fix + (fix === "dvr" ? "" : " for " + path.basename(m.exe)));
+      return { ok: true, on: !!x.on };
+    }
+    return { ok: false, error: "unknown" };
+  });
+  // Reset or Uninstall (Settings → Danger zone): the fixes this app turned on are put back first
+  try { require("./danger").onGone(async () => {
+    if (LINUX) return; const f = path.join(app.getPath("userData"), "fixes.json"); let K = {}; try { K = JSON.parse(fs.readFileSync(f, "utf8")) || {}; } catch {}
+    for (const m of Object.values(K)) { try { await ask("regfix", { fix: m.fix, exe: m.exe, mode: "undo", prevExists: m.prevExists, prevValue: m.prevValue }, 15000); } catch {} }
+    try { fs.unlinkSync(f); } catch {}
+  }); } catch {}
   ipcMain.handle("diag-dumps", async (_e, exe, on) => { const name = path.basename(String(exe)); const r = await ask("localdumps", { exe: name, mode: on === null ? "get" : on ? "on" : "off", dir: DUMP_DIR, elevate: 1 }, 60000); return r; });
   // Settings > AI: Claude through the user's own sync server (its AI gateway holds the key and the budget).
   // Only when signed in to it; the shared copy has no server set, so there it's whatever the user sets up themselves.
@@ -581,6 +635,44 @@ function steamApp(gamePath) {
       if (d && d[1].toLowerCase() === m[2].toLowerCase()) return { id: mm[1], lib };
     }
   } catch {}
+  return null;
+}
+/** A game from another launcher (Windows): which one, and how to have it check the game's files. Read from the files the
+ * launchers leave themselves (no program is started to find out): Epic's install manifests, the GOG game's own
+ * goggame-<id>.info, Battle.net's .build.info, EA's __Installer folder, Ubisoft's uplay_install.state, the Xbox / Microsoft
+ * Store folders (XboxGames, WindowsApps). Epic and GOG Galaxy have a link that opens the game's page; the others get the steps. */
+function launcherOf(gamePath) {
+  if (LINUX || !gamePath) return null;
+  const exeDir = path.dirname(String(gamePath)), low = String(gamePath).toLowerCase();
+  const ups = []; for (let d = exeDir, i = 0; i < 6; i++) { ups.push(d); const p = path.dirname(d); if (p === d) break; d = p; }
+  const has = (d, f) => { try { return fs.existsSync(path.join(d, f)); } catch { return false; } };
+  // Epic Games: the launcher's manifests say which folder each game is in
+  try {
+    const md = path.join(process.env.ProgramData || "C:\ProgramData", "Epic", "EpicGamesLauncher", "Data", "Manifests");
+    for (const f of fs.readdirSync(md)) {
+      if (!/\.item$/i.test(f)) continue;
+      let j; try { j = JSON.parse(fs.readFileSync(path.join(md, f), "utf8")); } catch { continue; }
+      const loc = String(j.InstallLocation || "").replace(/[\\/]+$/, "").toLowerCase();
+      if (loc && (low === loc || low.startsWith(loc + "\\") || low.startsWith(loc + "/")) && j.AppName && j.CatalogNamespace && j.CatalogItemId)
+        return { name: "Epic Games", url: "com.epicgames.launcher://apps/" + encodeURIComponent(j.CatalogNamespace + ":" + j.CatalogItemId + ":" + j.AppName) + "?action=verify&silent=false",
+          steps: "The Epic Games Launcher opens and checks the game's files (Library → ⋯ on the game → Manage → Verify, if it doesn't start by itself)." };
+    }
+  } catch {}
+  for (const d of ups) {
+    // GOG: the game's folder holds goggame-<id>.info
+    let gog = null; try { gog = fs.readdirSync(d).find((f) => /^goggame-\d+\.info$/i.test(f)); } catch {}
+    if (gog) return { name: "GOG Galaxy", url: "goggalaxy://openGameView/" + /\d+/.exec(gog)[0],
+      steps: "GOG Galaxy opens the game's page: press the settings button next to Play → Manage installation → Verify / Repair." };
+    if (has(d, ".build.info")) return { name: "Battle.net", url: "battlenet://",
+      steps: "In the Battle.net app: pick the game, press the gear next to Play → Scan and Repair → Begin Scan." };
+    if (has(d, "__Installer")) return { name: "EA app", url: "",
+      steps: "In the EA app: Library → the game → ⋯ (Manage) → Repair." };
+    if (has(d, "uplay_install.state")) return { name: "Ubisoft Connect", url: "uplay://",
+      steps: "In Ubisoft Connect: Games → the game → Properties → Verify files." };
+  }
+  if (/\\(xboxgames|windowsapps)\\/i.test(low))
+    return { name: "Xbox app", url: "xbox://",
+      steps: "In the Xbox app: right-click the game → Manage → Files → Verify and repair." };
   return null;
 }
 /** The Proton version a Steam game ran with on Linux (Proton writes it in the game's compatdata folder). */
