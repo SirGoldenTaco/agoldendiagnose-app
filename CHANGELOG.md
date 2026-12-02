@@ -4,6 +4,24 @@ Every version of aGoldenDiagnose, and everything that changed in it. Nothing is 
 lists the files that changed and links to the exact line-by-line differences, which GitHub produces from the code itself,
 so this list can always be checked against what really changed.
 
+## 1.119–1.128 - 2026-12-01
+
+**Back to one aGoldenDiagnose.exe, and everything in one folder.**
+
+- **One aGoldenDiagnose.exe** that runs from any folder (Downloads, Desktop, a USB key…); you can move it any time. The folder edition and **Move it now** are gone.
+- **Everything the app keeps is in one folder:** `C:\Users\<you>\aGolden\aGoldenDiagnose` on Windows, `~/aGolden/aGoldenDiagnose` on Linux, with its settings in `Settings`, its reports in `Files` (unless you picked another folder) and its helper in `bin`. Its settings are moved there once, by themselves, from `%APPDATA%\aGoldenDiagnose` (Linux: `~/.config/aGoldenDiagnose` and `~/.local/share/aGoldenDiagnose`); the old folder is deleted only after the copy is checked. `desktop/home.js`.
+- **Secrets kept encrypted:** your Claude key is never written in plain text: Windows encrypts it for your account (DPAPI), Linux with its keyring (without one, it's kept only until the app closes). One an older version saved in plain text is moved over the first time. `desktop/home.js`, `web/common.js`.
+- **The helper never runs from Temp:** it is copied into `bin` and checked against its SHA-256 before every start; if it doesn't match, it isn't run. `desktop/home.js`, `desktop/watch.js`.
+- **Coming from the folder edition (1.78 to 1.118):** **Update** brings the single .exe into that folder and removes what the folder edition was made of (only its own files, exactly as built). Settings and reports are kept. `desktop/main.js`.
+- **Linux, Steam launch option:** the script moved to `~/aGolden/aGoldenDiagnose/agd-run.sh`. Paste the new launch option once (Settings → Linux shows it); until then, the old one still works (a two-line file at the old place hands over to the new script). `desktop/linux-runs.js`.
+- **Danger zone → Uninstall** deletes the app's settings and helper and its start-at-sign-in entry, then tells you where the .exe is so you can delete it. Files you saved stay unless you tick **Also delete my saved files** (the pop-up says how many and how big); a folder you picked yourself always stays. **Reset** empties only `Settings`. `desktop/danger.js`.
+- **Fixed:** "already open" when the other copy had just closed: the app now waits a few seconds and opens, without asking. `desktop/single.js`.
+- **This page:** Download and run, What it touches on your PC, the Steam launch option and Removing it follow the new layout.
+- **Every pop-up is the app's own**, in its look (questions, Danger zone, updates). A command window (while an update installs, or for Reset / Uninstall) is announced first by a pop-up that says what it does. `desktop/agdialog.js`, `web/index.html`.
+- **Settings is one panel with a card per group;** each group's title folds it (remembered on this device). The tray switches have their own **Window** card, and **Check for updates when the app opens** sits in **Updates**. Nothing was switched on or off by this. `web/index.html`.
+- **New, off: Settings → aGoldenHub**, a card showing one of the other public aGolden apps with a link to [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public), and **Show the aGoldenHub bar at the bottom of the app** (off). Plain links: nothing is loaded or sent. `web/index.html`.
+- **A switch that showed by mistake is gone:** Settings showed **Use Claude through my sync server**, but this copy has no sync sign-in, so it never worked here and nothing was ever sent. It is no longer shown, and the page no longer describes sync.
+
 ## 1.82–1.118 - 2026-12-01
 
 **Game crashes: more ways to find and fix them.** Read-only checks of the usual causes, a crash history for each game, launcher file checks beyond Steam, and three fixes you can undo.

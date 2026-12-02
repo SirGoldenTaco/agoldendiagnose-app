@@ -132,5 +132,12 @@
  "AMOLED is pure black: on a phone screen those pixels switch off.": "AMOLED é preto puro: em telas de celular, esses pixels desligam.",
  "Checking for updates…": "Verificando atualizações…",
  "Couldn't check": "Não foi possível verificar",
- "Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.": "Clique na porcentagem para voltar a 100%. No PC, Ctrl + roda do mouse também altera o valor."
+ "Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.": "Clique na porcentagem para voltar a 100%. No PC, Ctrl + roda do mouse também altera o valor.",
+ "Search languages (Français, French, fr…)": "Pesquisar idiomas (Français, French, fr…)",
+ "No language matches.": "Nenhum idioma corresponde.",
+ "Search languages": "Pesquisar idiomas",
+ "This copy has no list of the files it came with, so only its .exe is deleted; the rest of its folder stays:": "Esta cópia não tem lista dos arquivos que a acompanhavam, então apenas o .exe será excluído; o restante da pasta permanece:",
+ "{1} files the app came with, in:": "{1} arquivos que vieram com o aplicativo, em:",
+ "Only files exactly as they were when it was built (same name, size and SHA-256) are deleted. Folders are removed only if nothing else is left in them.": "Apenas arquivos exatamente como foram construídos (mesmo nome, tamanho e SHA-256) são excluídos. As pastas são removidas somente se não houver mais nada nelas.",
+ "These stay (changed since it was built):": "Estes permanecem (alterados desde a construção):"
 }

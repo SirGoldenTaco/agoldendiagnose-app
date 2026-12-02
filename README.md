@@ -70,21 +70,28 @@ Everything starts **switched off** on both systems: every switch in **Settings**
 
 **Windows 10 and 11 (64-bit)**
 
-1. Get **aGoldenDiagnose-windows.zip** from the [latest release](../../releases/latest).
-2. Unzip it anywhere you like (right-click → **Extract All…**) and run **aGoldenDiagnose.exe** in the `aGoldenDiagnose`
-   folder. There is nothing to install: the app and its helper (`agd-helper.exe`) sit side by side in that folder and
-   run from there; nothing is unpacked anywhere else. To move it, move the whole folder.
+1. Get **aGoldenDiagnose.exe** from the [latest release](../../releases/latest).
+2. Run it from any folder you like (Downloads, Desktop, a USB key…). There is nothing to install, and you can move the
+   .exe somewhere else later: it keeps working.
 
-Already using the single `aGoldenDiagnose.exe` (1.77 or older)? **Update** brings it to a last single-file copy, which
-then offers to move itself to the folder for you (**Move it now**), keeping your settings and reports.
+Wherever the .exe is, everything the app keeps goes in one folder, `C:\Users\<you>\aGolden\aGoldenDiagnose`:
+its settings in `Settings`, its reports in `Files` (unless you pick another folder in Settings), and its helper
+(`agd-helper.exe`) in `bin`. The helper is copied there out of the app and checked against its SHA-256 before every
+start; it never runs from Temp. (The app itself, like any one-file app built with Electron, unpacks its own program
+files into `%LOCALAPPDATA%\Temp\aGoldenDiagnose` each time it opens; nothing of yours is kept there.)
 
-Or install it from [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public), which installs and updates the aGolden apps on Windows (aGoldenDiagnose goes into `%LOCALAPPDATA%\Programs\aGoldenDiagnose`, unzipped from the same file; your settings and reports are kept). It only shows what it found when you press **Check for updates**, and installs nothing until you press **Update**.
+Updating from an earlier version moves its settings once from `%APPDATA%\aGoldenDiagnose` into that folder (the old
+folder is deleted only after the copy is checked). The folder edition (1.78 to 1.118, `aGoldenDiagnose-windows.zip`)
+updates itself to the single .exe: the .exe stays in that folder, and what the folder edition was made of is removed
+(only its own files, exactly as they were built). Your settings and reports are kept.
+
+Or install it from [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public), which installs and updates the aGolden apps on Windows (it puts aGoldenDiagnose.exe in `C:\Users\<you>\aGolden\aGoldenDiagnose`; your settings and reports are kept). It only shows what it found when you press **Check for updates**, and installs nothing until you press **Update**.
 
 Windows may show "Windows protected your PC" the first time, because the file has no paid signature. Choose **More info → Run anyway**.
 
-**Microsoft Defender or another antivirus may flag its helper.** The small helper `agd-helper.exe`, next to
-`aGoldenDiagnose.exe`, has been reported as a "Trojan" by Defender on at least one PC (in 1.77 and older, when the app
-still ran from a copy unpacked into `%LOCALAPPDATA%\Temp`), and by a few of the ~70 engines on VirusTotal that judge a
+**Microsoft Defender or another antivirus may flag its helper.** The small helper `agd-helper.exe` (now in
+`C:\Users\<you>\aGolden\aGoldenDiagnose\bin`) has been reported as a "Trojan" by Defender on at least one PC (in 1.77 and
+older, when it still ran from a copy unpacked into `%LOCALAPPDATA%\Temp`), and by a few of the ~70 engines on VirusTotal that judge a
 file by how it looks (machine learning) rather than by known malware. It is a false alarm, and here is exactly what the
 helper is, so you can judge for yourself:
 
@@ -136,7 +143,7 @@ Windows' own prompt asks first, every time):
 | | |
 |---|---|
 | **Reads** | The list of running programs (to notice a watched game starting and closing), the log and crash-dump files in the folders of the games you watch, the Windows event log, and hardware readings (processor, memory, graphics card, drives and their temperature sensors, network adapters, and the network adapter's driver and power-saving settings after an internet drop, all read-only). |
-| **Writes** | Its reports and logs in `C:\Users\<you>\aGolden\aGoldenDiagnose\Files` (or `Documents\aGolden\aGoldenDiagnose\Files` or `Documents\aGoldenDiagnose`, if an earlier version already kept them there: nothing is moved by itself), its settings in `%APPDATA%\aGoldenDiagnose`, and a report you export as a .zip, or an outage report you save as a .txt, in `Exports` beside the reports (or `Downloads\aGoldenDiagnose` while that one still holds files). When you press **Update** or **Force update**, it downloads the new version and replaces its own .exe with it. While **Watch my PC** is on, it also keeps its last two minutes of readings (processor, graphics card and memory use and temperatures, and up to 5 busiest program names) in `last-readings.json` in its settings folder, so a sudden shutdown can be explained after the restart; turning **Watch my PC** off deletes that file. Nothing else. |
+| **Writes** | Everything in one folder, `C:\Users\<you>\aGolden\aGoldenDiagnose`: its reports and logs in `Files` (or `Documents\aGolden\aGoldenDiagnose\Files` or `Documents\aGoldenDiagnose`, if an earlier version already kept them there: nothing is moved by itself), its settings in `Settings` (moved there once from `%APPDATA%\aGoldenDiagnose`), its helper in `bin`, your Claude key (if you add one) encrypted for your Windows account (DPAPI) in `Settings\vault.json`, never in plain text, and a report you export as a .zip, or an outage report you save as a .txt, in `Exports` beside the reports (or `Downloads\aGoldenDiagnose` while that one still holds files). When you press **Update** or **Force update**, it downloads the new version and replaces its own .exe with it. While **Watch my PC** is on, it also keeps its last two minutes of readings (processor, graphics card and memory use and temperatures, and up to 5 busiest program names) in `last-readings.json` in its settings folder, so a sudden shutdown can be explained after the restart; turning **Watch my PC** off deletes that file. Nothing else. |
 | **Changes to Windows** | None, unless you press **Turn on** on one of the **Fixes you can undo** (below), or turn on **Start with Windows** or **Keep alive**, which add the app to the programs that start when you sign in (the normal Windows way, no scheduled task or service). Turning them off removes it again. With **Keep alive** on, the app and its small helper also start each other again if one of them is ended. The **Crash dumps…** button on a game, if you use it, asks Windows (once, with an administrator prompt) to keep a small crash dump for that one game; pressing it again turns that off. The **… for me** buttons under an internet drop, if you press one (twice) and agree to Windows' administrator prompt, change that one setting of your network card to one of the choices the card itself lists; **Undo** under **What you changed** puts it back. The **Windows shortcuts** on the PC tab only open Windows' own tools (like Device Manager); they change nothing by themselves. |
 | **Administrator rights** | Not needed. Only the optional **Deep check (as administrator)** and **Crash dumps…** buttons ask for them, once each time, and only when you press them. |
 | **Game files** | Never changed. It only reads logs and crash dumps. It doesn't touch a game's memory or its anti-cheat. **Verify the game's files** only asks the game's launcher to check them (the launcher does the checking). Which launcher a game is from is read from the files the launchers keep themselves (Epic's install manifests in `C:\ProgramData\Epic`, a GOG game's `goggame-<id>.info`, `.build.info`, `__Installer`, `uplay_install.state`, the XboxGames / WindowsApps folders). |
@@ -148,7 +155,7 @@ Windows' own prompt asks first, every time):
 | | |
 |---|---|
 | **Reads** | What Linux publishes about running programs in `/proc` (the same place `top` reads), the log and crash files of the games you watch (for games run through Proton or Wine, inside that game's own prefix), the system log through `journalctl` (crashes, the graphics driver, out-of-memory, hardware and drive errors), and hardware readings from `/sys`, `df` and, on NVIDIA cards, `nvidia-smi`. |
-| **Writes** | Its reports and logs in `~/aGolden/aGoldenDiagnose/Files` (or `~/Documents/aGoldenDiagnose`, if an earlier version already kept them there), its settings in `~/.config/aGoldenDiagnose`, and a report you export as a .zip, or an outage report you save as a .txt, in `Exports` beside the reports (or `~/Downloads/aGoldenDiagnose` while that one still holds files). When you press **Update** or **Force update**, it downloads the new AppImage and puts it in place of the old one. If you use the Steam launch option (below): the script `~/.local/share/aGoldenDiagnose/agd-run.sh`, and a few small files per game run in `~/.local/share/aGoldenDiagnose/runs`, deleted once the report is made (or after 7 days). While **Watch my PC** is on, it also keeps its last two minutes of readings (processor, graphics card and memory use and temperatures, and up to 5 busiest program names) in `last-readings.json` in its settings folder; turning **Watch my PC** off deletes that file. Nothing else. |
+| **Writes** | Everything in one folder, `~/aGolden/aGoldenDiagnose`: its reports and logs in `Files` (or `~/Documents/aGoldenDiagnose`, if an earlier version already kept them there), its settings in `Settings` (moved there once from `~/.config/aGoldenDiagnose`), and a report you export as a .zip, or an outage report you save as a .txt, in `Exports` beside the reports (or `~/Downloads/aGoldenDiagnose` while that one still holds files). When you press **Update** or **Force update**, it downloads the new AppImage and puts it in place of the old one. If you use the Steam launch option (below): the script `~/aGolden/aGoldenDiagnose/agd-run.sh`, and a few small files per game run in `~/aGolden/aGoldenDiagnose/runs`, deleted once the report is made (or after 7 days). While **Watch my PC** is on, it also keeps its last two minutes of readings (processor, graphics card and memory use and temperatures, and up to 5 busiest program names) in `last-readings.json` in its settings folder; turning **Watch my PC** off deletes that file. Nothing else. |
 | **Changes to the system** | None, unless you turn on **Start when I sign in** or **Keep alive**, which put one small file, `~/.config/autostart/aGoldenDiagnose.desktop`, in your own autostart folder, or **Show in the applications menu**, which puts one in `~/.local/share/applications`. Turning them off deletes them. With **Keep alive** on, its helper starts the app again if the app is ended. |
 | **Administrator rights** | Never needed. Only the optional **Deep check (asks for your password)** button, when you press it, runs `smartctl` through your system's password prompt (`pkexec`) to read each drive's own health. It only reads. |
 | **Game files** | Never changed. It doesn't attach to games (no ptrace), doesn't read their memory and doesn't touch their anti-cheat. **Verify the game's files** only asks Steam to check them. |
@@ -158,7 +165,9 @@ Linux doesn't let an outside program see how a game ended, or whether its window
 
 ### The Steam launch option (Linux, optional)
 
-For the full picture, start a game through a small script: **Settings → Linux → Copy the launch option**, then in Steam paste it into the game's **Properties → General → Launch options**. It looks like `"/home/you/.local/share/aGoldenDiagnose/agd-run.sh" %command%`.
+For the full picture, start a game through a small script: **Settings → Linux → Copy the launch option**, then in Steam paste it into the game's **Properties → General → Launch options**. It looks like `"/home/<you>/aGolden/aGoldenDiagnose/agd-run.sh" %command%`.
+
+Used the launch option before this version? It was in `~/.local/share/aGoldenDiagnose`; the app moved it, and left a two-line file at the old place that hands over to the new script, so your games keep starting. Paste the new launch option once (Settings shows it), then that old file can go.
 
 - The report then has the game's **real exit code** (or the signal that ended it, like a segmentation fault) and **everything the game printed** while it ran, which often says what went wrong.
 - Games started this way are watched even when **Watch games from my launchers by themselves** is off.
@@ -191,20 +200,20 @@ Nothing here is hidden or scrambled: the files in the downloads are these files,
 - **Check a download's SHA-256.** The release notes list the SHA-256 of each file (GitHub shows it too, next to each file on the release page). On Windows, in PowerShell:
 
   ```
-  Get-FileHash .\aGoldenDiagnose-windows.zip -Algorithm SHA256
+  Get-FileHash .\aGoldenDiagnose.exe -Algorithm SHA256
   ```
 
-  On Linux: `sha256sum aGoldenDiagnose.AppImage`. The two must be the same. The helper inside the zip is built in the
-  same run from `desktop/helper/AgdHelper.cs`; its own SHA-256 is in the release notes too, so you can check the one in
-  your folder: `Get-FileHash .\aGoldenDiagnose\agd-helper.exe -Algorithm SHA256`.
+  On Linux: `sha256sum aGoldenDiagnose.AppImage`. The two must be the same. (`aGoldenDiagnose-windows.zip` on the release page is only there so the folder edition, 1.78 to 1.118, can update; it is checked the same way.) The helper inside the .exe is built in the
+  same run from `desktop/helper/AgdHelper.cs`; its own SHA-256 is in the release notes too, so you can check the one the
+  app copied out: `Get-FileHash $env:USERPROFILE\aGolden\aGoldenDiagnose\bin\agd-helper.exe -Algorithm SHA256`.
 - **The downloads are built here, in the open.** Each release is made by GitHub's own machines from the code in this repository: see the **Actions** tab. The release notes give the SHA-256 of each file and a link to the run that built it.
 - **Each download carries a signed attestation.** GitHub signs a record saying exactly which build run, from which commit of this repository, made each file. With the [GitHub command-line tool](https://cli.github.com) you can check a download yourself:
 
   ```
-  gh attestation verify aGoldenDiagnose-windows.zip -R SirGoldenTaco/agoldendiagnose-app
+  gh attestation verify aGoldenDiagnose.exe -R SirGoldenTaco/agoldendiagnose-app
   ```
 
-  (or `aGoldenDiagnose.AppImage`, or the helper itself: `agd-helper.exe`). If the file was changed in any way after it was built here, the check fails.
+  (or `aGoldenDiagnose.AppImage`, the helper itself: `agd-helper.exe`, or `aGoldenDiagnose-windows.zip`, which is only for updating the folder edition). If the file was changed in any way after it was built here, the check fails.
 - **Virus scans:** when the release notes list VirusTotal links, the files (the zip, the AppImage and the helper) were sent there right after they were built, and the links show what about 70 antivirus engines think of them.
 - **No log server, no hidden upload.** The app's own log stays on your PC. The only places it connects to are listed above, under "What it sends over the internet".
 - **Build it yourself on Windows,** with Node.js 22 and the .NET Framework compiler:
@@ -234,12 +243,13 @@ Nothing here is hidden or scrambled: the files in the downloads are these files,
 
 ## Removing it
 
-**Windows:** the simplest way is **Settings → Danger zone → Uninstall** (it removes the files the app came with, only those still exactly as they were built, named in a list inside the app; the folder goes only if nothing else is left in it; it also removes the Start menu shortcuts and starting with Windows; **Uninstall and delete its settings** also deletes the settings folder). By hand: close it (right-click its icon next to the clock → Quit), delete the `aGoldenDiagnose` folder you unzipped (or uninstall it from [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public)), and delete the folders above if you don't want to keep your reports and settings. If you had turned on **Start with Windows** or **Keep alive**, turn them off first. The **Fixes you can undo** are put back by the Danger zone's Uninstall and Reset; before deleting the app by hand, turn the fixes off (**Undo** on a report), or remove those values yourself (they're listed under **Fixes you can undo** above).
+**Windows:** the simplest way is **Settings → Danger zone → Uninstall**: it puts the **Fixes you can undo** back, takes the app out of starting with Windows and the Start menu, deletes its settings and its helper in `C:\Users\<you>\aGolden\aGoldenDiagnose`, and then tells you where `aGoldenDiagnose.exe` is so you can delete it. Your reports (its `Files` folder) stay unless you tick **Also delete my saved files** in the pop-up; a folder you picked yourself for the reports always stays. By hand: turn the fixes off first (**Undo** on a report, or remove the values listed under **Fixes you can undo** above), turn off **Start with Windows** and **Keep alive** if they're on, quit it (right-click its icon next to the clock → Quit), then delete `aGoldenDiagnose.exe` and `C:\Users\<you>\aGolden\aGoldenDiagnose` (or uninstall it from [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public)).
 
-**Linux:** turn off **Start when I sign in**, **Keep alive** and **Show in the applications menu** if you had turned them on, remove the launch option from your games in Steam if you used it, quit it from its tray icon, delete the AppImage, and delete the folders above (including `~/.local/share/aGoldenDiagnose`) if you don't want to keep your reports and settings.
+**Linux:** **Settings → Danger zone → Uninstall** deletes its settings in `~/aGolden/aGoldenDiagnose` and its autostart and menu entries, and tells you where the AppImage is; your reports stay unless you tick the box. By hand: turn off **Start when I sign in**, **Keep alive** and **Show in the applications menu** if you had turned them on, remove the launch option from your games in Steam if you used it, quit it from its tray icon, delete the AppImage and `~/aGolden/aGoldenDiagnose` (and `~/.local/share/aGoldenDiagnose/agd-run.sh`, if it's still there from an older version).
 
 ## Notes
 
+- **No sync in this copy.** This copy has no sync and no way to sign in to a sync server. Versions up to 1.118 showed a **Use Claude through my sync server** switch in Settings by mistake; it never did anything here (nothing was sent), and this page wrongly described sync until 1 December 2026.
 - Windows 10 and 11, 64-bit. Linux, 64-bit, with systemd (most distributions) for the system-log readings.
 - Graphics-card temperature and power readings need an NVIDIA card on Windows; on Linux they also work on AMD cards. The rest works on any.
 - Hiding your names when exporting replaces your user name, your home folder's name and your PC's name wherever they appear (names shorter than 3 letters are left alone, since they would match ordinary words). Other things a game writes in its own logs, like an in-game player name, stay as they are: look through the .zip before sending it if that matters to you.
@@ -247,7 +257,6 @@ Nothing here is hidden or scrambled: the files in the downloads are these files,
 - **Steam Deck:** use it in Desktop Mode. In Game Mode there's no tray and no window to switch to; the Steam launch option still records each run, and the report is made the next time you open the app in Desktop Mode.
 - **Steam installed as a Flatpak:** Steam can't see the launch-option script until you allow it once: `flatpak override --user --filesystem=xdg-data/aGoldenDiagnose com.valvesoftware.Steam`.
 - Graphics use per game: NVIDIA cards through `nvidia-smi`; AMD and Intel cards through the kernel's own per-program counters (no extra tool needed).
-- **No sync in this copy.** This copy has no sync and no way to sign in to a sync server. Versions up to 1.118 showed a **Use Claude through my sync server** switch in Settings by mistake; it never did anything here (nothing was sent), and this page wrongly described sync until 1 December 2026.
 - This is a hobby project, provided as it is, with no warranty. It is not affiliated with any game, launcher or hardware maker.
 - Found a problem? Open an issue on this repository (the form reminds you to keep personal details out of it). Found a security problem? Please report it privately, as [SECURITY.md](.github/SECURITY.md) explains.
 

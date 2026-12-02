@@ -20,6 +20,7 @@ const A = require(path.join(__dirname, "web", "analyze.js"));
 const AUTOSTART = require("./autostart");
 const LINUX = process.platform === "linux";
 const RUN = LINUX ? require("./linux-runs") : null;          // Linux: games started through the Steam launch option
+if (RUN) RUN.moveOld();          // ~/.local/share/aGoldenDiagnose → ~/aGolden/aGoldenDiagnose, once
 // The copy given to other people asks, when exporting a report, whether to hide the user name and PC name in the .zip (the build flips this).
 const SHARED = true;
 const PC = require("./pc");          // the PC tab: the PC itself and the internet, incidents, keep alive
@@ -100,8 +101,9 @@ let helper = null, helperOk = false, nextId = 1, buf = "";
 const pending = new Map();
 // Linux: the helper is a script (linux-helper.js) run by Electron's own Node, kept outside the packed app so it can be read and started
 const linuxHelper = () => { const un = path.join(process.resourcesPath || "", "app.asar.unpacked", "linux-helper.js"); return fs.existsSync(un) ? un : path.join(__dirname, "linux-helper.js"); };
-// Windows: next to the app's own .exe (the folder edition), else inside its resources (the single-file edition), else the source
-const helperPath = () => { if (LINUX) return linuxHelper(); const beside = path.join(path.dirname(process.execPath), "agd-helper.exe"); if (require("electron").app.isPackaged && fs.existsSync(beside)) return beside; const packed = path.join(process.resourcesPath || "", "native", "agd-helper.exe"); return fs.existsSync(packed) ? packed : path.join(__dirname, "native", "agd-helper.exe"); };
+// Windows: run from C:\Users\<you>\aGolden\aGoldenDiagnose\bin, never from Temp: home.js copies it there out of the app and checks it
+// against its SHA-256 before every start (nothing runs if it doesn't match); the source copy only while developing
+const helperPath = () => { if (LINUX) return linuxHelper(); const p = require("./home").helper(path.join("native", "agd-helper.exe")); if (p) return p; const dev = path.join(__dirname, "native", "agd-helper.exe"); return !require("electron").app.isPackaged && fs.existsSync(dev) ? dev : ""; };
 function startHelper() {
   if (process.platform !== "win32" && !LINUX) return;
   try { helper = LINUX ? spawn(process.execPath, [helperPath()], { stdio: ["pipe", "pipe", "ignore"], env: Object.assign({}, process.env, { ELECTRON_RUN_AS_NODE: "1" }) }) : spawn(helperPath(), [], { windowsHide: true, stdio: ["pipe", "pipe", "ignore"] }); } catch (e) { log("helper didn't start: " + e.message); alog("the watcher didn't start: " + e.message); helper = null; return; }
@@ -156,7 +158,8 @@ function loadSync() {
 }
 function saveSync() {
   const out = Object.assign({}, SY);
-  if (out.token && safeStorage.isEncryptionAvailable()) out.token = safeStorage.encryptString(out.token).toString("base64");
+  // never written in plain text: without the system's encryption (a Linux with no keyring) it's kept for this run only
+  if (out.token) out.token = safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(out.token).toString("base64") : "";
   try { fs.mkdirSync(path.dirname(SYNC_FILE), { recursive: true }); fs.writeFileSync(SYNC_FILE, JSON.stringify(out)); } catch {}
 }
 async function sapi(method, p, body) {
@@ -513,7 +516,7 @@ exports.start = function (o) {
     try { const f0 = folderOf(id); let f = f0;
       if (SHARED) {          // ask whether to hide the user name and PC name in the .zip (the report on this PC stays as it is)
         const { dialog } = require("electron");
-        const q = await dialog.showMessageBox(getWin(), { type: "question", title: tt("aGoldenDiagnose"), noLink: true, defaultId: 0, cancelId: 2, buttons: [tt("Hide them"), tt("Keep everything as it is"), tt("Cancel")],
+        const q = await require("./agdialog").box(getWin(), { type: "question", title: tt("aGoldenDiagnose"), noLink: true, defaultId: 0, cancelId: 2, buttons: [tt("Hide them"), tt("Keep everything as it is"), tt("Cancel")],
           message: tt("Hide your user name and PC name in the .zip?"), detail: tt("Game logs and reports often contain your user name (inside folder paths) and your PC's name. Hiding them replaces them with ***** in every file of the .zip. The report kept on this PC isn't changed.") });
         if (q.response === 2) return { ok: false, cancelled: true };
         if (q.response === 0) { tmp = path.join(os.tmpdir(), "agd-export-" + process.pid + "-" + Date.now()); redactCopy(f0, tmp); f = tmp; }

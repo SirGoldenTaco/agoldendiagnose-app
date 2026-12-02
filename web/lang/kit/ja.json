@@ -105,6 +105,7 @@
  "{1} (default)": "{1} (デフォルト)",
  "Couldn't move: {1} (open or in use?)": "移動できません: {1} (開いているか使用中ですか？)",
  "Move the files too?": "ファイルも移動しますか？",
+ "Move the file already saved{1} to the new folder?": "すでに保存されているファイルを新しいフォルダに移動しますか？{1}",
  "From: {1}": "元: {1}",
  "To: {1}": "先: {1}",
  "Not moving them leaves them where they are; only new files go to the new folder.": "移動しない場合、ファイルは元の場所に残ります。新しいファイルのみが新しいフォルダーに保存されます。",
@@ -129,5 +130,12 @@
  "AMOLED is pure black: on a phone screen those pixels switch off.": "AMOLED は完全な黒色です。携帯電話の画面では、それらのピクセルがオフになります。",
  "Checking for updates…": "アップデートを確認中…",
  "Couldn't check": "確認できませんでした",
- "Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.": "パーセンテージをクリックして 100% に戻ります。PC では、Ctrl + マウスホイールでも変更できます。"
+ "Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.": "パーセンテージをクリックして 100% に戻ります。PC では、Ctrl + マウスホイールでも変更できます。",
+ "Search languages (Français, French, fr…)": "言語を検索 (Français, French, fr…)",
+ "No language matches.": "一致する言語が見つかりませんでした。",
+ "Search languages": "言語を検索",
+ "This copy has no list of the files it came with, so only its .exe is deleted; the rest of its folder stays:": "このコピーには、付属ファイルのリストがないため、.exeのみが削除され、残りのフォルダはそのまま残ります：",
+ "{1} files the app came with, in:": "アプリに付属のファイル：{1}個、場所：",
+ "Only files exactly as they were when it was built (same name, size and SHA-256) are deleted. Folders are removed only if nothing else is left in them.": "ビルド時と全く同じ（名前、サイズ、SHA-256）ファイルのみが削除されます。フォルダは、他に何も残っていない場合にのみ削除されます。",
+ "These stay (changed since it was built):": "変更されたため、これらは残ります："
 }

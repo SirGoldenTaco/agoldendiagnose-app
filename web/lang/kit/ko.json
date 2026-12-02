@@ -103,8 +103,11 @@
  "Open": "열기",
  "Use the default": "기본값 사용",
  "{1} (default)": "{1} (기본값)",
+ "Moved {1} item{2} to the new folder.": "{1}개의 항목을 새 폴더로 이동했습니다{2}.",
  "Couldn't move: {1} (open or in use?)": "이동할 수 없습니다: {1} (열려 있거나 사용 중?)",
  "Move the files too?": "파일도 함께 이동하시겠습니까?",
+ "Move the {1} files already saved{2} to the new folder?": "이미 저장된 {1}개의 파일을 새 폴더로 이동하시겠습니까{2}?",
+ "Move the file already saved{1} to the new folder?": "이미 저장된 파일을 새 폴더로 이동하시겠습니까{1}?",
  "From: {1}": "원본: {1}",
  "To: {1}": "대상: {1}",
  "Not moving them leaves them where they are; only new files go to the new folder.": "이동하지 않으면 파일은 현재 위치에 남아 있고, 새 파일만 새 폴더에 저장됩니다.",
@@ -129,5 +132,12 @@
  "AMOLED is pure black: on a phone screen those pixels switch off.": "AMOLED는 순수한 검은색입니다. 휴대폰 화면에서 해당 픽셀은 꺼집니다.",
  "Checking for updates…": "업데이트 확인 중…",
  "Couldn't check": "확인 실패",
- "Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.": "백분율을 클릭하여 100%로 돌아가세요. PC에서는 Ctrl + 마우스 휠로도 변경할 수 있습니다."
+ "Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.": "백분율을 클릭하여 100%로 돌아가세요. PC에서는 Ctrl + 마우스 휠로도 변경할 수 있습니다.",
+ "Search languages (Français, French, fr…)": "언어 검색 (Français, French, fr…)",
+ "No language matches.": "일치하는 언어가 없습니다.",
+ "Search languages": "언어 검색",
+ "This copy has no list of the files it came with, so only its .exe is deleted; the rest of its folder stays:": "이 복사본에는 함께 제공된 파일 목록이 없어 .exe 파일만 삭제됩니다. 나머지 폴더는 그대로 유지됩니다:",
+ "{1} files the app came with, in:": "{1}개의 앱 관련 파일 (위치:)",
+ "Only files exactly as they were when it was built (same name, size and SHA-256) are deleted. Folders are removed only if nothing else is left in them.": "빌드 시와 정확히 동일한 파일 (동일한 이름, 크기 및 SHA-256)만 삭제됩니다. 폴더는 다른 항목이 없는 경우에만 제거됩니다.",
+ "These stay (changed since it was built):": "다음은 변경되었으므로 유지됩니다:"
 }

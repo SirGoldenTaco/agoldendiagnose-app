@@ -130,5 +130,12 @@
  "AMOLED is pure black: on a phone screen those pixels switch off.": "AMOLED 為純黑色：在手機螢幕上，這些像素會關閉。",
  "Checking for updates…": "正在檢查更新…",
  "Couldn't check": "檢查失敗",
- "Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.": "點擊百分比回到 100%。在電腦上，Ctrl + 鼠輪也可以更改它。"
+ "Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.": "點擊百分比回到 100%。在電腦上，Ctrl + 鼠輪也可以更改它。",
+ "Search languages (Français, French, fr…)": "搜尋語言 (Français, French, fr…)",
+ "No language matches.": "沒有符合的語言。",
+ "Search languages": "搜尋語言",
+ "This copy has no list of the files it came with, so only its .exe is deleted; the rest of its folder stays:": "此副本沒有包含的檔案清單，因此僅刪除其 .exe 檔案；其餘資料夾將保留：",
+ "{1} files the app came with, in:": "此應用程式包含的檔案，位於：{1}",
+ "Only files exactly as they were when it was built (same name, size and SHA-256) are deleted. Folders are removed only if nothing else is left in them.": "僅刪除與原始建立時完全相同的檔案（名稱、大小和 SHA-256）。如果資料夾中沒有其他內容，則會移除資料夾。",
+ "These stay (changed since it was built):": "這些檔案已變更，將保留："
 }

@@ -19,8 +19,7 @@ const fs = require("fs"), path = require("path");
 
 /* The aGolden folder: C:\Users\<you>\aGolden (this Windows account's own; made when files first go in it), or
    Documents\aGolden if it can't be. Linux: ~/aGolden.
-   ownName: this copy's own name, from its own file name (each edition has its own), so its
-   files land in the same folder as the app; while it isn't a built copy (development) the name it was given. */
+   ownName: the app's plain name, the same for every copy (settings are in <app>\Settings, see home.js). */
 let baseDir = "";
 function base(make) {          // make: create it now if it isn't there (only when files are about to go in it)
   if (baseDir) return baseDir;
@@ -31,20 +30,27 @@ function base(make) {          // make: create it now if it isn't there (only wh
   try { fs.mkdirSync(c); fs.accessSync(c, fs.constants.W_OK); return (baseDir = c); } catch {}
   return (baseDir = path.join(app.getPath("documents"), "aGolden"));
 }
-function ownName(given) {
-  try { if (app.isPackaged) { const self = require("./self"), f = (process.platform === "linux" ? self.appimage() : self.portable()) || process.execPath; const n = path.parse(f).name.replace(/[^A-Za-z0-9 ._-]/g, ""); if (/^agolden/i.test(n)) return n; } } catch {}
-  return given || app.getName();
-}
-// beside the app when it sits in a folder of its own name that you or aGoldenHub chose (C:\Users\<you>\aGolden\<app>,
-// C:\aGolden\<app> from before, or the folder picked in aGoldenHub's "Install new apps in"); otherwise (a copy in
-// Downloads, the hidden Programs folder) C:\Users\<you>\aGolden\<app>
-function place(name) {
-  try { if (app.isPackaged && process.platform === "win32") {
-    const f = require("./self").portable() || process.execPath, d = path.dirname(f), own = ownName(name);
-    const progs = path.join(process.env.LOCALAPPDATA || "", "Programs").toLowerCase();
-    if (path.basename(d).toLowerCase() === own.toLowerCase() && path.dirname(d).toLowerCase() !== progs) return path.join(d, "Files");
-  } } catch {}
-  return path.join(base(), ownName(name), "Files");
+// the app's plain name (the same for every copy of it; a test copy keeps "Test"): where the .exe sits plays no part
+const ownName = (given) => String(given || app.getName()).replace(/ ?Private$/, "");
+// C:\Users\<you>\aGolden\<app>\Files (~/aGolden/<app>/Files on Linux), wherever the .exe or .AppImage is
+function place(name) { return path.join(base(), ownName(name), "Files"); }
+/* Before, a copy of your own kept its files in a folder named after its file (<app>Private\Files in the aGolden folder,
+   beside the app when it was put there): that folder becomes the app's own Files folder, once (a rename on the same
+   drive, nothing copied), when the new one is empty or missing. */
+function adopt(name) {
+  try {
+    const now = place(name), plain = ownName(name), olds = [plain + "Private", plain + " Private"].map((n) => path.join(base(), n, "Files"));
+    for (const old of olds) {
+      if (!fs.existsSync(old) || !fs.readdirSync(old).length) continue;
+      let empty = true; try { empty = !fs.readdirSync(now).length; } catch {}
+      if (!empty) return;
+      fs.mkdirSync(path.dirname(now), { recursive: true });
+      try { fs.rmdirSync(now); } catch {}
+      fs.renameSync(old, now);
+      try { if (!fs.readdirSync(path.dirname(old)).length) fs.rmdirSync(path.dirname(old)); } catch {}
+      return;
+    }
+  } catch {}
 }
 let def = () => place(app.getName()), chosen = "";
 const file = () => path.join(app.getPath("userData"), "savedir.json");
@@ -124,7 +130,7 @@ async function offerMove(from, to, win, opts) {
   else return { moved: 0, failed: [], picked: true };          // a folder you picked: what's in it stays there
   if (!c.n) return { moved: 0, failed: [] };
   const mb = c.bytes >= 1048576 ? " (" + (c.bytes / 1048576).toFixed(c.bytes >= 104857600 ? 0 : 1) + " MB)" : "";
-  const r = await dialog.showMessageBox(win, { type: "question", noLink: true, defaultId: 0, cancelId: 1, title: tr("Move the files too?"),
+  const r = await require("./agdialog").box(win, { type: "question", noLink: true, defaultId: 0, cancelId: 1, title: tr("Move the files too?"),
     message: c.n > 1 ? tr("Move the {1} files already saved{2} to the new folder?", c.n, mb) : tr("Move the file already saved{1} to the new folder?", mb),
     detail: tr("From: {1}", from) + "\n" + tr("To: {1}", to) + "\n\n" + (files ? tr("Only the files this app saved there move; anything else in that folder stays.") + "\n" : "") +
       tr("Not moving them leaves them where they are; only new files go to the new folder."),
@@ -142,7 +148,7 @@ const olds = (name, passed) => [passed,
 /* For apps with their own folder setting: the default folder for files of `name` (C:\Users\<you>\aGolden\<app>\Files),
    or an older default that still has files (see olds), so nothing moves by itself. */
 exports.home = (name, passed) => {
-  base(true); const d = place(name);
+  base(true); adopt(name); const d = place(name);
   for (const old of olds(name, passed)) { try { if (path.resolve(old).toLowerCase() !== path.resolve(d).toLowerCase() && fs.readdirSync(old).length) return old; } catch {} }
   return d;
 };
@@ -151,6 +157,7 @@ exports.setup = function (defaultDir) {
   const before = typeof defaultDir === "function" ? defaultDir : null;
   if (before) def = () => place(path.basename(before()));
   load();
+  base(true); adopt(before ? path.basename(before()) : app.getName());
   // updating from a version that saved into another folder by default: that folder stays in use while it has files
   // (older ones: the folder the app passes, Downloads\<app>; until now: Documents\<app>)
   if (!chosen) for (const old of olds(before ? path.basename(before()) : app.getName(), before ? before() : "")) {

@@ -22,6 +22,8 @@
     "files": [
       "self.js",
       "single.js",
+      "home.js",
+      "agdialog.js",
       "main.js",
       "preload.js",
       "tray.js",
@@ -44,21 +46,24 @@
     "win": {
       "target": [
         {
-          "target": "dir",
+          "target": "portable",
           "arch": [
             "x64"
           ]
         }
       ],
-      "icon": "icon.ico",
-      "extraFiles": [
-        {
-          "from": "native/agd-helper.exe",
-          "to": "agd-helper.exe"
-        }
-      ]
+      "icon": "icon.ico"
     },
-    "extraResources": [],
+    "portable": {
+      "artifactName": "aGoldenDiagnose.exe",
+      "unpackDirName": "aGoldenDiagnose"
+    },
+    "extraResources": [
+      {
+        "from": "native",
+        "to": "native"
+      }
+    ],
     "asarUnpack": [
       "linux-helper.js"
     ],

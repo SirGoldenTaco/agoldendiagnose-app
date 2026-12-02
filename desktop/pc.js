@@ -743,10 +743,15 @@ async function applyKeepAlive() {
   try { AUTOSTART.set(app, on || !!X.cfg().startup); } catch (e) { X.alog("keep alive: " + e.message); }
 }
 /** The tray's Quit, or the X when it isn't set to hide: really quit? */
+let quitOk = false, askingQuit = false;
 exports.beforeQuit = function (from) {
   if (X && S().askQuit) {
-    const w = X.getWin(), r = dialog.showMessageBoxSync(w && !w.isDestroyed() && w.isVisible() ? w : undefined, { type: "question", title: tt("aGoldenDiagnose"), message: tt("Quit aGoldenDiagnose?"), detail: tt("While it is closed nothing is watched: no crash reports for your games, and no record of PC or internet problems."), buttons: [tt("Keep it running"), tt("Quit")], defaultId: 0, cancelId: 0, noLink: true });
-    if (r !== 1) return false;
+    // the app's own pop-up answers later: this quit stops, and a Quit there quits for real (without asking again)
+    if (!quitOk) {
+      if (!askingQuit) { askingQuit = true; const w = X.getWin();
+        require("./agdialog").box(w && !w.isDestroyed() && w.isVisible() ? w : null, { type: "question", title: tt("aGoldenDiagnose"), message: tt("Quit aGoldenDiagnose?"), detail: tt("While it is closed nothing is watched: no crash reports for your games, and no record of PC or internet problems."), buttons: [tt("Keep it running"), tt("Quit")], defaultId: 0, cancelId: 0, noLink: true }).then((x) => { askingQuit = false; if (x.response === 1) { quitOk = true; exports.beforeQuit(from); app.quit(); } }).catch(() => { askingQuit = false; }); }
+      return false;
+    }
   }
   onPurpose = true; try { fs.writeFileSync(flagFile(), String(Date.now())); } catch {}
   return true;

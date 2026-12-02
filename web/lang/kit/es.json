@@ -103,8 +103,11 @@
  "Open": "Abrir",
  "Use the default": "Usar el valor predeterminado",
  "{1} (default)": "{1} (predeterminado)",
+ "Moved {1} item{2} to the new folder.": "Se movieron {1} elemento{2} a la nueva carpeta.",
  "Couldn't move: {1} (open or in use?)": "No se pudo mover: {1} (¿abierto o en uso?)",
  "Move the files too?": "¿Mover también los archivos?",
+ "Move the {1} files already saved{2} to the new folder?": "¿Mover los {1} archivos ya guardados{2} a la nueva carpeta?",
+ "Move the file already saved{1} to the new folder?": "¿Mover el archivo ya guardado{1} a la nueva carpeta?",
  "From: {1}": "Desde: {1}",
  "To: {1}": "Hasta: {1}",
  "Not moving them leaves them where they are; only new files go to the new folder.": "No moverlos los deja donde están; solo los archivos nuevos van a la nueva carpeta.",
@@ -129,5 +132,12 @@
  "AMOLED is pure black: on a phone screen those pixels switch off.": "AMOLED es negro puro: en una pantalla de teléfono, esos píxeles se apagan.",
  "Checking for updates…": "Buscando actualizaciones…",
  "Couldn't check": "No se pudo verificar",
- "Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.": "Haz clic en el porcentaje para volver al 100%. En un PC, Ctrl + rueda del ratón también lo cambia."
+ "Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.": "Haz clic en el porcentaje para volver al 100%. En un PC, Ctrl + rueda del ratón también lo cambia.",
+ "Search languages (Français, French, fr…)": "Buscar idiomas (Français, French, fr…)",
+ "No language matches.": "No se encontraron idiomas que coincidan.",
+ "Search languages": "Buscar idiomas",
+ "This copy has no list of the files it came with, so only its .exe is deleted; the rest of its folder stays:": "Esta copia no tiene una lista de los archivos con los que vino, así que solo se elimina su .exe; el resto de su carpeta permanece:",
+ "{1} files the app came with, in:": "{1} archivos con los que vino la aplicación, en:",
+ "Only files exactly as they were when it was built (same name, size and SHA-256) are deleted. Folders are removed only if nothing else is left in them.": "Solo se eliminan los archivos exactamente como eran cuando se creó (mismo nombre, tamaño y SHA-256). Las carpetas se eliminan solo si no queda nada más en ellas.",
+ "These stay (changed since it was built):": "Estos permanecen (cambiados desde su creación):"
 }

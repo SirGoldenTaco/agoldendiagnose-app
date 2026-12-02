@@ -2,7 +2,7 @@
  *
  * Linux doesn't tell an outside program how a game ended. A program that starts the game itself does learn it, so
  * Settings can set up a small script to use as a game's launch option in Steam:   "<the script>" %command%
- * For each run the script writes three small files in ~/.local/share/aGoldenDiagnose/runs:
+ * For each run the script writes three small files in ~/aGolden/aGoldenDiagnose/runs:
  *   <id>.json   when it started and ended, and the exit code      <id>.args   the command Steam gave it
  *   <id>.log    what the game printed                              <id>.prefix the game's Proton folder, if any
  * The app reads them for the report and then deletes them (anything left is removed after 7 days). The script
@@ -10,12 +10,35 @@
  */
 const fs = require("fs"), os = require("os"), path = require("path");
 
-const BASE = path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"), "aGoldenDiagnose");
+// everything in ~/aGolden/aGoldenDiagnose (the script, its runs, the Proton switch, the menu icon); only the menu entry
+// itself stays where Linux looks for it (~/.local/share/applications), and only when you turn it on
+const BASE = require("./home").dir();
+const OLD = path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"), "aGoldenDiagnose");
 const RUNS = path.join(BASE, "runs"), SCRIPT = path.join(BASE, "agd-run.sh"), PROTON_FLAG = path.join(BASE, "proton-log.on");
 const MENU = path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"), "applications", "aGoldenDiagnose.desktop"), MENU_ICON = path.join(BASE, "icon.png");
 const WEEK = 7 * 86400000;
 const shq = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
 exports.dir = RUNS;
+/* Before, all of this was in ~/.local/share/aGoldenDiagnose: moved here once. A game whose Steam launch option still
+   names the old script keeps working: the old script is replaced by two lines that hand over to the new one (Settings
+   shows the new launch option to paste once). Everything else in the old folder goes, after a good copy. */
+exports.moveOld = () => {
+  if (process.platform !== "linux" || !fs.existsSync(OLD) || path.resolve(OLD) === path.resolve(BASE)) return;
+  try {
+    const hadScript = fs.existsSync(path.join(OLD, "agd-run.sh"));
+    fs.mkdirSync(BASE, { recursive: true });
+    for (const n of fs.readdirSync(OLD)) if (n !== "agd-run.sh") fs.cpSync(path.join(OLD, n), path.join(BASE, n), { recursive: true, force: false, errorOnExist: false });
+    if (hadScript) { fs.mkdirSync(RUNS, { recursive: true }); fs.writeFileSync(SCRIPT, script()); fs.chmodSync(SCRIPT, 0o755); }
+    for (const n of fs.readdirSync(OLD)) if (n !== "agd-run.sh") fs.rmSync(path.join(OLD, n), { recursive: true, force: true });
+    if (hadScript) {
+      const fwd = "#!/bin/sh\n# aGoldenDiagnose moved to ~/aGolden/aGoldenDiagnose. This only hands over to the script there.\n# Paste the new launch option from aGoldenDiagnose's Settings into Steam, then this file can be deleted.\nexec " + shq(SCRIPT) + ' "$@"\n';
+      fs.writeFileSync(path.join(OLD, "agd-run.sh"), fwd); fs.chmodSync(path.join(OLD, "agd-run.sh"), 0o755);
+    } else { try { fs.rmdirSync(OLD); } catch {} }
+    // the menu entry pointed at the old icon: written again with the new one
+    if (fs.existsSync(MENU)) { try { fs.writeFileSync(MENU, fs.readFileSync(MENU, "utf8").split(path.join(OLD, "icon.png")).join(MENU_ICON)); } catch {} }
+  } catch {}
+};
+exports.oldScript = () => fs.existsSync(path.join(OLD, "agd-run.sh"));
 
 function script() {
   return `#!/bin/sh
@@ -42,7 +65,7 @@ exit $code
 }
 
 /* ---------------------------------------------------------------- Settings */
-exports.state = () => ({ ok: true, script: fs.existsSync(SCRIPT), proton: fs.existsSync(PROTON_FLAG), menu: fs.existsSync(MENU), appimage: !!process.env.APPIMAGE, option: '"' + SCRIPT + '" %command%' });
+exports.state = () => ({ ok: true, oldOption: exports.oldScript(), script: fs.existsSync(SCRIPT), proton: fs.existsSync(PROTON_FLAG), menu: fs.existsSync(MENU), appimage: !!process.env.APPIMAGE, option: '"' + SCRIPT + '" %command%' });
 exports.setup = () => {
   try { fs.mkdirSync(RUNS, { recursive: true }); fs.writeFileSync(SCRIPT, script()); fs.chmodSync(SCRIPT, 0o755); return { ok: true, option: '"' + SCRIPT + '" %command%', file: SCRIPT }; }
   catch (e) { return { ok: false, error: "The script couldn't be written (" + e.message + ")." }; }

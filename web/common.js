@@ -10,9 +10,26 @@ const fmtTime = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------------------------------------------------------------- saved settings */
+/* Secrets (sign-in tokens, API keys, passwords: any setting named …token / …key / …pass / …secret) never go into the
+   page's storage in plain text: on Windows and Linux they're kept encrypted by the app (window.agVault, see home.js).
+   One saved in plain text by an older version is moved into it the first time it's read. */
+const SECRET = /(token|tok|key|pass|password|secret)$/i;
+const vault = () => (typeof window !== "undefined" && window.agVault) || null;
 const store = {
-  get(k, d) { try { const v = localStorage.getItem(CFG.key + ":" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem(CFG.key + ":" + k, JSON.stringify(v)); } catch (e) {} },
+  get(k, d) {
+    const V = SECRET.test(k) && vault();
+    if (V) {
+      try { const s = V.get(CFG.key + ":" + k); if (s != null) return JSON.parse(s); } catch (e) {}
+      try { const old = localStorage.getItem(CFG.key + ":" + k); if (old != null) { if (V.set(CFG.key + ":" + k, old)) localStorage.removeItem(CFG.key + ":" + k); return JSON.parse(old); } } catch (e) {}
+      return d;
+    }
+    try { const v = localStorage.getItem(CFG.key + ":" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; }
+  },
+  set(k, v) {
+    const V = SECRET.test(k) && vault();
+    if (V) { try { V.set(CFG.key + ":" + k, v === "" || v == null ? "" : JSON.stringify(v)); localStorage.removeItem(CFG.key + ":" + k); } catch (e) {} return; }
+    try { localStorage.setItem(CFG.key + ":" + k, JSON.stringify(v)); } catch (e) {}
+  },
 };
 
 /* ---------------------------------------------------------------- the app's log */

@@ -103,8 +103,11 @@
  "Open": "Aç",
  "Use the default": "Varsayılanı kullan",
  "{1} (default)": "{1} (varsayılan)",
+ "Moved {1} item{2} to the new folder.": "{1} öğe{2} yeni klasöre taşındı.",
  "Couldn't move: {1} (open or in use?)": "Taşıma başarısız: {1} (açık veya kullanılıyor?)",
  "Move the files too?": "Dosyaları da taşımak ister misiniz?",
+ "Move the {1} files already saved{2} to the new folder?": "{1} zaten kaydedilmiş dosyayı yeni klasöre taşımak ister misiniz{2}?",
+ "Move the file already saved{1} to the new folder?": "{1} zaten kaydedilmiş dosyayı yeni klasöre taşımak ister misiniz?",
  "From: {1}": "Kaynak: {1}",
  "To: {1}": "Hedef: {1}",
  "Not moving them leaves them where they are; only new files go to the new folder.": "Taşımamak, onları oldukları yerde bırakır; yalnızca yeni dosyalar yeni klasöre gider.",
@@ -129,5 +132,12 @@
  "AMOLED is pure black: on a phone screen those pixels switch off.": "AMOLED tamamen siyah: telefon ekranlarında bu pikseller kapanır.",
  "Checking for updates…": "Güncellemeler kontrol ediliyor…",
  "Couldn't check": "Kontrol edilemedi",
- "Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.": "Yüzdeye tıklayarak %100'e geri dönün. Bilgisayarda Ctrl + fare tekerleği de değiştirir."
+ "Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.": "Yüzdeye tıklayarak %100'e geri dönün. Bilgisayarda Ctrl + fare tekerleği de değiştirir.",
+ "Search languages (Français, French, fr…)": "Dil ara (Français, French, fr…)",
+ "No language matches.": "Eşleşen dil bulunamadı.",
+ "Search languages": "Dil ara",
+ "This copy has no list of the files it came with, so only its .exe is deleted; the rest of its folder stays:": "Bu kopyanın geldiği dosyaların listesi yok, bu yüzden sadece .exe dosyası siliniyor; geri kalanı klasörde kalacak:",
+ "{1} files the app came with, in:": "{1} uygulama ile birlikte gelen dosya, şu konumda:",
+ "Only files exactly as they were when it was built (same name, size and SHA-256) are deleted. Folders are removed only if nothing else is left in them.": "Yalnızca oluşturulduğunda olduğu gibi olan dosyalar (aynı ad, boyut ve SHA-256) silinir. Klasörler, içinde başka bir şey kalmazsa kaldırılır.",
+ "These stay (changed since it was built):": "Bunlar değiştiği için kalacak:"
 }

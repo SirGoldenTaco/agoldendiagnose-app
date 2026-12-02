@@ -105,6 +105,8 @@
  "{1} (default)": "{1}（默认）",
  "Couldn't move: {1} (open or in use?)": "无法移动：{1}（打开或正在使用？）",
  "Move the files too?": "也移动文件吗？",
+ "Move the {1} files already saved{2} to the new folder?": "是否将已保存的 {1} 个文件移动到新文件夹？{2}",
+ "Move the file already saved{1} to the new folder?": "是否将已保存的文件移动到新文件夹？{1}",
  "From: {1}": "从：{1}",
  "To: {1}": "到：{1}",
  "Not moving them leaves them where they are; only new files go to the new folder.": "不移动它们会使它们保持原位；只有新文件会进入新文件夹。",
@@ -129,5 +131,12 @@
  "AMOLED is pure black: on a phone screen those pixels switch off.": "AMOLED 为纯黑色：在手机屏幕上，这些像素会关闭。",
  "Checking for updates…": "正在检查更新…",
  "Couldn't check": "检查失败",
- "Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.": "点击百分比返回 100%。在电脑上，Ctrl + 鼠标滚轮也可以更改它。"
+ "Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.": "点击百分比返回 100%。在电脑上，Ctrl + 鼠标滚轮也可以更改它。",
+ "Search languages (Français, French, fr…)": "搜索语言（Français, French, fr…）",
+ "No language matches.": "没有匹配的语言。",
+ "Search languages": "搜索语言",
+ "This copy has no list of the files it came with, so only its .exe is deleted; the rest of its folder stays:": "此副本没有随附的文件列表，因此仅删除其 .exe 文件； 其余文件夹保持不变：",
+ "{1} files the app came with, in:": "与该应用一起提供的文件，位于：{1}",
+ "Only files exactly as they were when it was built (same name, size and SHA-256) are deleted. Folders are removed only if nothing else is left in them.": "仅删除与构建时完全相同的文件（名称、大小和 SHA-256 相同）。 如果文件夹中没有其他内容，则删除文件夹。",
+ "These stay (changed since it was built):": "这些文件会保留（自构建以来已更改）："
 }

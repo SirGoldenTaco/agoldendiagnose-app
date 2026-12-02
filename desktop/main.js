@@ -12,7 +12,9 @@ app.on("session-created", (s) => { try { s.setSpellCheckerEnabled(false); s.setS
   const i = process.argv.indexOf("--finish-update");
   if (process.platform === "win32" && i > 0) {
     const fs = require("fs"), path = require("path"), { spawn } = require("child_process");
-    const target = String(process.argv[i + 1] || ""), pid = Number(process.argv[i + 2]) || 0, me = path.dirname(process.execPath), exe = path.basename(process.execPath);
+    // the single .exe runs from Temp: its own file (self.js) is what's being put in place
+    const own = require("./self").portable() || process.execPath;
+    const target = String(process.argv[i + 1] || ""), pid = Number(process.argv[i + 2]) || 0, me = path.dirname(own), exe = path.basename(own);
     try { app.setPath("userData", path.join(me, "..", "..", "data")); } catch {}            // never the app's own settings folder
     const rel = path.relative(path.join(target, "_update"), me);
     const ok = path.isAbsolute(target) && fs.existsSync(path.join(target, exe)) && rel && !rel.startsWith("..") && !path.isAbsolute(rel);
@@ -32,6 +34,7 @@ app.on("session-created", (s) => { try { s.setSpellCheckerEnabled(false); s.setS
     return;
   }
 }
+require("./home").setup();      // everything in C:\Users\<you>\aGolden\<app> (Settings, Files, bin), wherever the .exe is; the old settings folder is moved there once
 if (process.platform === "win32") app.setAppUserModelId("app.agolden.diagnose");      // its own Windows app ID (notifications, start with Windows)
 
 // Ctrl + / Ctrl - / Ctrl 0 change the text size (the page handles it), instead of Electron's own zoom
@@ -51,7 +54,7 @@ const { spawn } = require("child_process");
 
 const APP = "aGoldenDiagnose";
 const RELEASES = "https://api.github.com/repos/SirGoldenTaco/agoldendiagnose-app/releases/latest";
-const EXE_NAME = process.platform === "linux" ? APP + ".AppImage" : APP + "-windows.zip";          // the file to download from a release
+const EXE_NAME = process.platform === "linux" ? APP + ".AppImage" : APP + ".exe";          // the file to download from a release
 
 let token = "";
 try { token = JSON.parse(fs.readFileSync(path.join(__dirname, "update-config.json"), "utf8")).token || ""; } catch {}
@@ -166,63 +169,33 @@ async function installZip(e) {
   setTimeout(() => app.quit(), 300);
   return { ok: true };
 }
-/* Moving from the single file to the folder edition (only in the one release that ships both). A copy of 1.77 or older
-   can only update to a single aGoldenDiagnose.exe; when that opens, it offers, once per start, to move itself to the
-   folder: the newest zip is downloaded from the release page, checked against its SHA-256, unpacked (Windows' own
-   tar.exe) next to the single file (or in its place, when it already sits in a folder named aGoldenDiagnose, as
-   an installer puts it), the folder copy is opened, and the single file is deleted by it. Settings and reports stay. */
-async function offerMove() {
-  const { dialog } = require("electron");
-  const old = require("./self").portable(); if (!old) return;
-  const dir = path.dirname(old), inPlace = path.basename(dir).toLowerCase() === APP.toLowerCase(), dest = inPlace ? dir : path.join(dir, APP);
-  const r = await dialog.showMessageBox(win, { type: "info", title: APP, noLink: true, defaultId: 0, cancelId: 1, buttons: [tt("Move it now"), tt("Later")],
-    message: APP + " now comes as a folder",
-    detail: "This single file (" + old + ") is the last one. From now on " + APP + " is a folder with " + APP + ".exe and its helper side by side, run from where it is: nothing is unpacked into Temp any more.\n\n" +
-      "Move it now: the newest version is downloaded from the release page, checked against its SHA-256, and unzipped into " + dest + ". That copy opens and deletes this single file. Your settings and reports are kept.\n\nLater: you can also download " + EXE_NAME + " from the release page yourself." });
-  if (r.response !== 0) return;
-  const fail = (m) => dialog.showMessageBox(win, { type: "warning", title: APP, message: tt("Couldn't move it"), detail: m + "\n\nYou can download " + EXE_NAME + " from the release page instead." });
-  const stage = path.join(dir, "." + APP + "-move"), zip = path.join(stage, EXE_NAME);
-  let renamed = "";
-  try {
-    const rel = await (await fetch(RELEASES, { headers: ghHeaders("application/vnd.github+json") })).json();
-    const asset = (rel.assets || []).find((a) => a.name === EXE_NAME), sha = asset && asset.digest ? String(asset.digest).replace(/^sha256:/, "").toLowerCase() : "";
-    if (!asset || !sha) return fail("The release page has no " + EXE_NAME + " with a SHA-256 to check it against.");
-    fs.rmSync(stage, { recursive: true, force: true }); fs.mkdirSync(stage, { recursive: true });
-    let res = await fetch(asset.url, { headers: ghHeaders("application/octet-stream"), redirect: "manual" });
-    if (res.status >= 300 && res.status < 400) res = await fetch(res.headers.get("location"));
-    if (!res.ok) throw new Error("GitHub answered " + res.status);
-    fs.writeFileSync(zip, Buffer.from(await res.arrayBuffer()));
-    if (require("crypto").createHash("sha256").update(fs.readFileSync(zip)).digest("hex") !== sha) throw new Error("The download didn't match its SHA-256, so it wasn't used.");
-    const tar = path.join(process.env.SystemRoot || process.env.WINDIR || "C:\\Windows", "System32", "tar.exe");
-    const ok = await new Promise((r) => require("child_process").execFile(tar, ["-xf", zip, "-C", stage], { windowsHide: true, timeout: 300000 }, (err) => r(!err)));
-    const top = path.join(stage, APP);
-    if (!ok || !fs.existsSync(path.join(top, APP + ".exe")) || !fs.existsSync(path.join(top, "agd-helper.exe"))) throw new Error("It couldn't be unpacked (Windows' tar.exe, part of Windows 10 and 11).");
-    // in place: the single file has the same name as the folder's exe, so it steps aside first (a running file can be renamed)
-    if (inPlace) { renamed = path.join(dir, APP + "-single-file.old"); fs.renameSync(old, renamed); }
-    fs.cpSync(top, dest, { recursive: true, force: true });
-    fs.rmSync(stage, { recursive: true, force: true });
-    spawn(path.join(dest, APP + ".exe"), ["--remove-old", renamed || old], { cwd: dest, detached: true, stdio: "ignore" }).unref();
-    setTimeout(() => app.quit(), 300);
-  } catch (e) {
-    try { fs.rmSync(stage, { recursive: true, force: true }); } catch {}
-    if (renamed) { try { fs.renameSync(renamed, old); } catch {} }
-    fail(e.message || String(e));
+/* Back to one aGoldenDiagnose.exe: a copy of the folder edition (1.78 to 1.118) updated itself to this single .exe, which
+   now sits in that folder next to what the folder edition was made of. Those files go: only the ones on the folder
+   edition's own list (resources\app-files.json, written when it was built) that are still exactly as built (same size
+   and SHA-256), its helper beside it (the helper now runs from C:\Users\<you>\aGolden\aGoldenDiagnose\bin), its
+   _update folder, then its sub-folders only if they're empty. Never this .exe, never anything else in the folder. */
+function cleanFolderEdition() {
+  const own = require("./self").portable(); if (!own) return;
+  const dir = path.dirname(own), list = path.join(dir, "resources", "app-files.json");
+  let m = null; try { m = JSON.parse(fs.readFileSync(list, "utf8")); } catch { return; }
+  if (!m || !Array.isArray(m.files)) return;
+  const crypto = require("crypto"), me = path.basename(own).toLowerCase();
+  const safe = (r) => typeof r === "string" && r && !path.isAbsolute(r) && !/^[a-z]:/i.test(r) && !r.split(/[\\/]+/).some((x) => x === ".." || x === ".");
+  let left = 0;
+  for (const e of m.files) {
+    if (!Array.isArray(e) || !safe(e[0]) || e[0].toLowerCase() === me) continue;
+    const f = path.join(dir, e[0]);
+    try {
+      const st = fs.statSync(f); if (!st.isFile()) continue;
+      const same = e[0].toLowerCase() === "agd-helper.exe" || (st.size === e[1] && (typeof e[2] !== "string" || crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex") === e[2]));
+      if (same) fs.unlinkSync(f); else left++;
+    } catch {}
   }
+  try { fs.rmSync(path.join(dir, "_update"), { recursive: true, force: true }); } catch {}
+  for (const d of (Array.isArray(m.dirs) ? m.dirs : []).filter(safe).sort((a, b) => b.split(/[\\/]/).length - a.split(/[\\/]/).length)) { try { fs.rmdirSync(path.join(dir, d)); } catch {} }
+  if (!left) { try { fs.unlinkSync(list); fs.rmdirSync(path.join(dir, "resources")); } catch {} }
 }
-// the folder copy, opened by the move above: deletes the single file it came from (only that file: its exact name, beside
-// or in the folder, never this app's own exe), retrying while the single file's launcher is still closing
-{
-  const i = process.argv.indexOf("--remove-old");
-  if (process.platform === "win32" && ZIP && !require("./self").portable() && i > 0) {
-    const p = String(process.argv[i + 1] || "");
-    const okName = /^aGoldenDiagnose(\.exe|-single-file\.old)$/i.test(path.basename(p)), near = [APPDIR, path.dirname(APPDIR)].map((d) => d.toLowerCase()).includes(path.dirname(p).toLowerCase());
-    if (path.isAbsolute(p) && okName && near && path.resolve(p).toLowerCase() !== process.execPath.toLowerCase()) {
-      let n = 0; const t = setInterval(() => { try { fs.unlinkSync(p); clearInterval(t); } catch (e) { if (e.code === "ENOENT" || ++n > 60) clearInterval(t); } }, 1000);
-    }
-  }
-}
-// an update that finished leaves its unpacked copy behind: removed once this one is running from the app's folder
-if (process.platform === "win32" && ZIP && app.isPackaged && !APPDIR.toLowerCase().startsWith(UPD.toLowerCase())) setTimeout(() => { try { fs.rmSync(UPD, { recursive: true, force: true }); } catch {} }, 8000);
+if (process.platform === "win32" && app.isPackaged) setTimeout(() => { try { cleanFolderEdition(); } catch {} }, 8000);
 
 ipcMain.handle("update-install", async (e) => {
   if (process.platform === "linux") return installLinux(e);
@@ -266,7 +239,6 @@ ipcMain.handle("update-install", async (e) => {
 
 app.whenReady().then(() => {
   createWindow();
-  if (process.platform === "win32" && ZIP && require("./self").portable()) setTimeout(() => { offerMove().catch(() => {}); }, 2500);
   require("./watch").start({ getWin: () => win, log: (t) => console.log(t) });
 });
 app.on("window-all-closed", () => app.quit());

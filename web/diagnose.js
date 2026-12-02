@@ -69,7 +69,7 @@ function drawGames() {
     acts.appendChild(el("span", "grow"));
     const dump = btn("ghost small", "Crash dumps…", async () => {
       const cur = await N.dumps(g.exe, null), on = !!(cur && cur.on);
-      if (!confirm(on ? "Windows is saving a small crash dump whenever " + g.name + " crashes.\n\nTurn that off?" : "Have Windows save a small crash dump whenever " + g.name + " crashes?\n\nThe dump shows exactly which file the crash happened in, and it is added to the report. Windows will ask for administrator rights once.")) return;
+      if (!await agConfirm(on ? "Windows is saving a small crash dump whenever " + g.name + " crashes.\n\nTurn that off?" : "Have Windows save a small crash dump whenever " + g.name + " crashes?\n\nThe dump shows exactly which file the crash happened in, and it is added to the report. Windows will ask for administrator rights once.")) return;
       const r = await N.dumps(g.exe, !on); if (!r || !r.ok) throw new Error((r && r.error) || "Windows didn't allow the change."); toast(on ? "Crash dumps are off for " + g.name + "." : "Windows will now save a crash dump when " + g.name + " crashes.", false, 5000);
     }, "A Windows feature (WER LocalDumps), per game");
     if (!/Linux/.test(navigator.userAgent) || /Android/i.test(navigator.userAgent)) acts.appendChild(dump);
@@ -317,7 +317,7 @@ function drawReport() {
     const x = await N.tools("shaders", { id }); const dirs = (x && x.dirs) || [];
     if (!dirs.length) { toast("The shader caches are already empty."); return; }
     const mb = (b) => b >= 1073741824 ? (b / 1073741824).toFixed(1) + " GB" : Math.max(1, Math.round(b / 1048576)) + " MB";
-    if (!confirm("Clear the shader caches?\n\n" + dirs.map((d) => "• " + d.name + ": " + mb(d.bytes)).join("\n") +
+    if (!await agConfirm("Clear the shader caches?\n\n" + dirs.map((d) => "• " + d.name + ": " + mb(d.bytes)).join("\n") +
       "\n\nThey're rebuilt by themselves: the first minutes of each game may stutter a little while that happens. It often fixes crashes and stutters that started after a driver or game update. Close your games first (files they're using are left alone).")) return;
     const c = await N.tools("shaders-clear", { id }); if (!c || !c.ok) throw new Error("The caches couldn't be cleared.");
     toast("Cleared " + mb(c.freed) + (c.kept ? " (" + c.kept + " files in use were left)" : "") + ".");
@@ -325,7 +325,7 @@ function drawReport() {
   if (store.get("aiLocal", false)) acts.appendChild(btn("ghost", "✨ Explain (local AI)", () => explain()));
   else if (hasClaude()) acts.appendChild(btn("ghost", "✨ Explain with Claude", () => explain()));
   acts.appendChild(el("span", "grow"));
-  acts.appendChild(btn("ghost small", "Delete", async () => { if (!confirm("Delete this report and the files collected with it?\n\nThis can't be undone.")) return; await N.del(id); closeReport(); refresh(); }));
+  acts.appendChild(btn("ghost small", "Delete", async () => { if (!await agConfirm("Delete this report and the files collected with it?\n\nThis can't be undone.")) return; await N.del(id); closeReport(); refresh(); }));
   ver.appendChild(acts); v.appendChild(ver);
   if (N && N.fix && r.platform !== "linux" && r.platform !== "android") v.appendChild(undoFixesCard(id, r));
   const ai = el("div", "card"); ai.id = "aiCard"; ai.hidden = true; ai.style.marginTop = "10px"; ai.appendChild(el("div", "sec", "Claude's reading")); ai.firstChild.style.marginTop = "0"; const aiText = el("div"); aiText.id = "ai"; ai.appendChild(aiText); v.appendChild(ai);
@@ -397,7 +397,7 @@ function undoFixesCard(id, r) {
       d.appendChild(t);
       if (!f.error && f.mine) d.appendChild(btn("ghost small", "Undo", async () => { const y = await N.fix("undo", { id, fix: f.fix }); if (!y || !y.ok) throw new Error((y && y.error) || "It couldn't be undone."); toast("Put back as it was."); fill(); }));
       else if (!f.error && !f.on) d.appendChild(btn("small", f.fix === "dvr" ? "Turn on (for every game)" : "Turn on", async () => {
-        if (f.fix === "dvr" && !confirm("Turn off Xbox Game Bar's background recording?\n\nThis is for every game, not only this one. Undo here puts it back.")) return; const y = await N.fix("on", { id, fix: f.fix }); if (!y || !y.ok) throw new Error((y && y.error) || "It couldn't be changed."); toast("Done. Start the game again to try it (Undo is here if it doesn't help)."); fill(); }));
+        if (f.fix === "dvr" && !await agConfirm("Turn off Xbox Game Bar's background recording?\n\nThis is for every game, not only this one. Undo here puts it back.")) return; const y = await N.fix("on", { id, fix: f.fix }); if (!y || !y.ok) throw new Error((y && y.error) || "It couldn't be changed."); toast("Done. Start the game again to try it (Undo is here if it doesn't help)."); fill(); }));
       box.appendChild(d);
     }
   });

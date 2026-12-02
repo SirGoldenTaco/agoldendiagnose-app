@@ -20,14 +20,18 @@ let on = false, closeOn = false, closeDefault = false, quitting = false, own = n
 const file = () => path.join(app.getPath("userData"), "tray.json");
 function load() { let j = {}; try { j = JSON.parse(fs.readFileSync(file(), "utf8")) || {}; } catch {} on = !!j.min; closeOn = j.close === undefined ? closeDefault : !!j.close; ask = j.ask === undefined ? askDefault : !!j.ask; }
 function save() { try { fs.mkdirSync(path.dirname(file()), { recursive: true }); fs.writeFileSync(file(), JSON.stringify({ min: on, close: closeOn, ask })); } catch {} }
-/* "Quit <app>?" when Ask before quitting is on: true to go on. Asked once per quit (the rest of the quit doesn't ask again). */
+/* "Quit <app>?" when Ask before quitting is on: true to go on. The question is the app's own pop-up (agdialog.js), which
+   answers later: the first call says "not yet" (the quit stops) and asks; a Yes then quits for real, and that quit
+   doesn't ask again. */
+let asking = false;
 function okToQuit() {
   if (!ask || noAsk || asked) return true;
-  const { dialog } = require("electron");
-  const parent = win && !win.isDestroyed() && win.isVisible() ? win : undefined;
-  const r = dialog.showMessageBoxSync(parent, { type: "question", title: name, message: tr("Quit {1}?", name), detail: tr("Settings → Ask before quitting turns this question off."), buttons: [tr("Quit"), tr("Cancel")], defaultId: 0, cancelId: 1, noLink: true });
-  if (r !== 0) return false;
-  asked = true; return true;
+  if (asking) return false;
+  asking = true;
+  const parent = win && !win.isDestroyed() && win.isVisible() ? win : null;
+  require("./agdialog").box(parent, { type: "question", title: name, message: tr("Quit {1}?", name), detail: tr("Settings → Ask before quitting turns this question off."), buttons: [tr("Quit"), tr("Cancel")], defaultId: 0, cancelId: 1 })
+    .then((r) => { asking = false; if (r.response === 0) { asked = true; app.quit(); } }).catch(() => { asking = false; });
+  return false;
 }
 function show() { if (!win || win.isDestroyed()) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
 // An app that has its own tray icon makes it a moment after its window: this one must never be added beside it.
@@ -73,7 +77,7 @@ const A1 = "Ask before quitting", A2 = "the X (when it doesn't close to the tray
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1) + ".";
 const ROW = {
   toggle: `<label class="toggle"><input type="checkbox" data-k="min"> ${M1} <span class="dim">(${M2})</span></label><label class="toggle"><input type="checkbox" data-k="close"> ${C1} <span class="dim">(${C2})</span></label><label class="toggle" data-ask><input type="checkbox" data-k="ask"> ${A1} <span class="dim">(${A2})</span></label><label class="toggle" data-start><input type="checkbox" data-k="start"> ${S1} <span class="dim">(${S2})</span></label>`,
-  card: `<div class="card"><b>Window</b><label class="toggle"><input type="checkbox" data-k="min"> ${M1} <span class="dim">(${M2})</span></label><label class="toggle"><input type="checkbox" data-k="close"> ${C1} <span class="dim">(${C2})</span></label><label class="toggle" data-ask><input type="checkbox" data-k="ask"> ${A1} <span class="dim">(${A2})</span></label><label class="toggle" data-start><input type="checkbox" data-k="start"> ${S1} <span class="dim">(${S2})</span></label></div>`,
+  card: `<div class="card"><div class="sec" style="margin-top:0">Window</div><label class="toggle"><input type="checkbox" data-k="min"> ${M1} <span class="dim">(${M2})</span></label><label class="toggle"><input type="checkbox" data-k="close"> ${C1} <span class="dim">(${C2})</span></label><label class="toggle" data-ask><input type="checkbox" data-k="ask"> ${A1} <span class="dim">(${A2})</span></label><label class="toggle" data-start><input type="checkbox" data-k="start"> ${S1} <span class="dim">(${S2})</span></label></div>`,
   sw: `<div class="sw"><div class="t">${M1}<small>${cap(M2)}</small></div><label class="tg"><input type="checkbox" data-k="min"><i></i></label></div><div class="sw"><div class="t">${C1}<small>${cap(C2)}</small></div><label class="tg"><input type="checkbox" data-k="close"><i></i></label></div><div class="sw" data-ask><div class="t">${A1}<small>${cap(A2)}</small></div><label class="tg"><input type="checkbox" data-k="ask"><i></i></label></div><div class="sw" data-start><div class="t">${S1}<small>${cap(S2)}</small></div><label class="tg"><input type="checkbox" data-k="start"><i></i></label></div>`,
   swb: `<div class="sw"><div class="t"><b>${M1}</b><small>${cap(M2)}</small></div><label class="tg"><input type="checkbox" data-k="min"><i></i></label></div><div class="sw"><div class="t"><b>${C1}</b><small>${cap(C2)}</small></div><label class="tg"><input type="checkbox" data-k="close"><i></i></label></div><div class="sw" data-ask><div class="t"><b>${A1}</b><small>${cap(A2)}</small></div><label class="tg"><input type="checkbox" data-k="ask"><i></i></label></div><div class="sw" data-start><div class="t"><b>${S1}</b><small>${cap(S2)}</small></div><label class="tg"><input type="checkbox" data-k="start"><i></i></label></div>`,
   row: `<div class="row"><label><input type="checkbox" data-k="min">${M1} (${M2})</label></div><div class="row"><label><input type="checkbox" data-k="close">${C1} (${C2})</label></div><div class="row" data-ask><label><input type="checkbox" data-k="ask">${A1} (${A2})</label></div><div class="row" data-start><label><input type="checkbox" data-k="start">${S1} (${S2})</label></div>`,
@@ -86,16 +90,16 @@ ROW.tax = ROW.bilingual;      // the name it had before
 const FOLDER_T = "Where files are saved", FOLDER_BTNS = `<button type="button" class="ghost small" data-f="pick">Change…</button><button type="button" class="ghost small" data-f="open">Open</button><button type="button" class="ghost small" data-f="reset">Use the default</button>`;
 const FOLDER = {
   plain: `<div style="margin:8px 0;font-size:13px"><div style="opacity:.85">${FOLDER_T}</div><div data-f="path" style="opacity:.6;word-break:break-all;margin:2px 0 6px"></div><div style="display:flex;gap:6px;flex-wrap:wrap">${FOLDER_BTNS}</div><div data-f="msg" style="opacity:.75;margin-top:4px"></div></div>`,
-  card: `<div class="card"><b>${FOLDER_T}</b><div data-f="path" class="dim" style="word-break:break-all;margin:4px 0 8px"></div><div style="display:flex;gap:6px;flex-wrap:wrap">${FOLDER_BTNS}</div><div data-f="msg" class="dim" style="margin-top:6px"></div></div>`,
+  card: `<div class="card"><div class="sec" style="margin-top:0">${FOLDER_T}</div><div data-f="path" class="dim" style="word-break:break-all;margin:4px 0 8px"></div><div style="display:flex;gap:6px;flex-wrap:wrap">${FOLDER_BTNS}</div><div data-f="msg" class="dim" style="margin-top:6px"></div></div>`,
   sw: `<div class="sw" style="flex-wrap:wrap;gap:8px"><div class="t">${FOLDER_T}<small data-f="path" style="word-break:break-all"></small><small data-f="msg"></small></div><div style="display:flex;gap:6px;flex-wrap:wrap">${FOLDER_BTNS}</div></div>`,
   swb: `<div class="sw" style="flex-wrap:wrap;gap:8px"><div class="t"><b>${FOLDER_T}</b><small data-f="path" style="word-break:break-all"></small><small data-f="msg"></small></div><div style="display:flex;gap:6px;flex-wrap:wrap">${FOLDER_BTNS}</div></div>`,
 };
 FOLDER.toggle = FOLDER.row = FOLDER.bilingual = FOLDER.tax = FOLDER.plain;
-/* "This app's folder": where the app itself is installed, with Open (only for a built copy on Windows / Linux) */
+/* "This app's folder": C:\Users\<you>\aGolden\<app>, where it keeps everything, with Open (built copies on Windows / Linux) */
 const APPDIR_T = "This app's folder", APPDIR_BTN = `<button type="button" class="ghost small" data-d="open">Open</button>`;
 const APPDIR = {
   plain: `<div style="margin:8px 0;font-size:13px"><div style="opacity:.85">${APPDIR_T}</div><div data-d="path" style="opacity:.6;word-break:break-all;margin:2px 0 6px"></div><div style="display:flex;gap:6px;flex-wrap:wrap">${APPDIR_BTN}</div></div>`,
-  card: `<div class="card"><b>${APPDIR_T}</b><div data-d="path" class="dim" style="word-break:break-all;margin:4px 0 8px"></div><div style="display:flex;gap:6px;flex-wrap:wrap">${APPDIR_BTN}</div></div>`,
+  card: `<div class="card"><div class="sec" style="margin-top:0">${APPDIR_T}</div><div data-d="path" class="dim" style="word-break:break-all;margin:4px 0 8px"></div><div style="display:flex;gap:6px;flex-wrap:wrap">${APPDIR_BTN}</div></div>`,
   sw: `<div class="sw" style="flex-wrap:wrap;gap:8px"><div class="t">${APPDIR_T}<small data-d="path" style="word-break:break-all"></small></div><div style="display:flex;gap:6px;flex-wrap:wrap">${APPDIR_BTN}</div></div>`,
   swb: `<div class="sw" style="flex-wrap:wrap;gap:8px"><div class="t"><b>${APPDIR_T}</b><small data-d="path" style="word-break:break-all"></small></div><div style="display:flex;gap:6px;flex-wrap:wrap">${APPDIR_BTN}</div></div>`,
 };
@@ -167,11 +171,11 @@ function pageScript(ui) {
  * extend("folder", async (value, sender) => answer) answers window.trayOpt({ __x: "folder", v: value }). */
 const EXT = {};
 exports.extend = (key, fn) => { EXT[key] = fn; };
-// the folder this copy of the app is installed in (its .exe / AppImage), for "This app's folder"; none while it isn't built
+// "This app's folder": C:\Users\<you>\aGolden\<app> (~/aGolden/<app>), where it keeps everything (Settings, Files, bin),
+// wherever its .exe / AppImage sits; none while it isn't built
 function appDir() {
   try { if (!app.isPackaged || (process.platform !== "win32" && process.platform !== "linux")) return "";
-    const self = require("./self"), f = (process.platform === "linux" ? self.appimage() : self.portable()) || process.execPath;
-    return f ? path.dirname(f) : ""; } catch { return ""; }
+    const d = require("./home").dir(); fs.mkdirSync(d, { recursive: true }); return d; } catch { return ""; }
 }
 EXT.appdir = async (v) => {
   const d = appDir(); if (!d) return { dir: "" };

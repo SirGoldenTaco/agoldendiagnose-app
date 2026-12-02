@@ -188,6 +188,7 @@ h2{color:var(--gold,#e3b341)}
 /* on/off rows written as <label class="toggle"><input type=checkbox> text <span class="dim">detail</span></label> look like the rows above: text on the left, switch on the right */
 label.toggle{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;column-gap:12px!important;gap:0 12px!important;margin:0!important;padding:10px 0!important;border-bottom:1px solid var(--line,#2c3038);font-size:15px;color:var(--text,#eceef2);cursor:pointer}
 label.toggle:last-child{border-bottom:0}
+label.toggle[hidden]{display:none!important}      /* a line the app hides (not for this device) stays hidden */
 label.toggle>input[type=checkbox]{grid-column:2!important;grid-row:1/span 4!important;-webkit-appearance:none!important;appearance:none!important;width:46px!important;height:26px!important;border-radius:999px;background:#2c3038;position:relative;margin:0!important;cursor:pointer;transition:background .15s;flex:0 0 auto;accent-color:auto}
 label.toggle>input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#9aa1ad;transition:transform .15s,background .15s}
 label.toggle>input[type=checkbox]:checked{background:rgba(227,179,65,.35)}
@@ -485,7 +486,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     <div class="sw"><div class="t">The graphics card counts as too hot at<small>For 30 seconds or more (NVIDIA cards; others don't report it).</small></div><div class="chips" id="pGt"></div></div>
     <div class="sec">Keeping it running</div>
     <div class="sw"><div class="t">Keep alive<small>If the app is ended from Task Manager or crashes, it starts itself again within seconds, hidden next to the clock. It also opens when you sign in to Windows. Only its own Quit stops it.</small></div><label class="tg"><input type="checkbox" id="pKeep"><i></i></label></div>
-    <div class="sw"><div class="t">Check for updates when the app opens<small>Off: it only checks when you press Check for updates (at the top). On: it also asks GitHub when the app opens. Nothing ever updates without you agreeing first.</small></div><label class="tg"><input type="checkbox" id="pUpdNotify"><i></i></label></div>
+    <div class="sw" data-ag-upd-row><div class="t">Check for updates when the app opens<small>Off: it only checks when you press Check for updates (at the top). On: it also asks GitHub when the app opens. Nothing ever updates without you agreeing first.</small></div><label class="tg"><input type="checkbox" id="pUpdNotify"><i></i></label></div>
     <div class="sw"><div class="t">Ask before quitting<small>Quit from the icon next to the clock asks first, so it isn't closed by accident.</small></div><label class="tg"><input type="checkbox" id="pAsk"><i></i></label></div>
   </div>
   <div class="card">
@@ -557,7 +558,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   if (card && N && N.linux) {
     card.style.display = "";
     var msg = function (t) { $("lxMsg").textContent = t || ""; };
-    N.linux("state").then(function (s) { if (!s || !s.ok) return; $("lxProton").checked = !!s.proton; $("lxMenu").checked = !!s.menu; if (s.script) msg("Launch option: " + s.option); });
+    N.linux("state").then(function (s) { if (!s || !s.ok) return; $("lxProton").checked = !!s.proton; $("lxMenu").checked = !!s.menu; if (s.script) msg((s.oldOption ? "aGoldenDiagnose moved to ~/aGolden/aGoldenDiagnose: paste this new launch option into Steam once (games with the old one still work until then): " : "Launch option: ") + s.option); });
     $("lxRun").onclick = function () { N.linux("setup").then(function (r) { if (!r || !r.ok) { msg((r && r.error) || "It couldn't be set up."); return; } (window.native.copyText ? window.native.copyText(r.option) : Promise.resolve()).then(function () { msg("Copied. Paste it into the game's launch options in Steam: " + r.option + "   (The script it starts is a plain text file you can read: " + r.file + ")"); }); }); };
     $("lxProton").onchange = function () { var on = this.checked; N.linux("proton", { on: on }).then(function (s) { if (!s || !s.ok) { $("lxProton").checked = !on; msg((s && s.error) || ""); } }); };
     $("lxMenu").onchange = function () { var on = this.checked; N.linux("menu", { on: on }).then(function (s) { if (!s || !s.ok) { $("lxMenu").checked = !on; msg((s && s.error) || ""); } }); };
@@ -873,6 +874,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   if (!done() && !/[?&]editor=/.test(location.search)) { veil(true); setTimeout(function () { veil(false); }, 4000); } else veil(false);
   /* where Settings is (the same search as the Updates card) */
   function settingsRoot() {
+    var own = document.querySelector("[data-ag-secroot]"); if (own) return own;          // an app that names its own Settings area
     var s = document.getElementById("textsize-slot"), e = document.querySelector("[data-ag-settings]");
     if (e) return e;          // an app that says where its Settings is
     if (s && s.closest) { e = s.closest("[id^=pane-],[id^=tab-],[id^=page-],[id^=view-],[id$=Settings],[id$=settings]"); if (e && e !== document.body) return e; }
@@ -974,6 +976,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     function putBack() { hid.forEach(function (h) { h.style.display = ""; }); hid = []; list.forEach(function (g, i) { g.nodes.forEach(function (c, k) { var m = marks[i][k]; if (m.parentNode) m.parentNode.insertBefore(c, m); }); }); }
     function show(i) {
       at = i; putBack(); body.textContent = ""; body.scrollTop = 0;
+      try { window.dispatchEvent(new CustomEvent("ag-setup-screen", { detail: { at: i } })); } catch (e) {}      // the app fills in what its cards show (lists, folders, hotkeys), as it does when Settings opens
       var dots = o.querySelectorAll(".agsu-dots i"); for (var d = 0; d < dots.length; d++) dots[d].className = d === i ? "on" : "";
       o.querySelector(".agsu-st").textContent = T.step + (i + 1) + T.of + n;
       var back = o.querySelector(".agsu-back"), next = o.querySelector(".agsu-next");
@@ -1102,13 +1105,24 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     if (!at) at = document.getElementById("ag-danger") || document.getElementById("ag-upd");
     if (at && at.parentNode === root) root.insertBefore(c, at); else root.appendChild(c);
   }
-  /* The bottom of Settings, the same in every block (Start setup, Danger zone, Updates last): one order for all three,
+  /* The bottom of Settings, the same in every block (Display, Start setup, the aGoldenHub card, Updates, Danger zone last): one order for all three,
      a card is moved only when it's really out of place, and changes the blocks make themselves never wake them up again
      (no endless re-placing, no flicker). Same code in the three blocks: whichever loads first defines it. */
   var AGB = window.agBottom || (window.agBottom = (function () {
-    var IDS = ["ag-setup-card", "ag-danger", "ag-upd"], OWN = "#ag-setup-card,#ag-danger,#ag-upd,#ag-lang-card";
+    var IDS = ["ag-setup-card", "ag-hubcard", "ag-upd", "ag-danger"], OWN = "#ag-setup-card,#ag-hubcard,#ag-upd,#ag-danger,#ag-lang-card";
+    // the app's Display card (text size, theme) comes right above them
+    function display(root) {
+      var H = ".sec,h3.set-h", d = root.querySelector("#textsize-slot,.agts,#ag-theme"); while (d && d.parentNode !== root) d = d.parentNode;
+      if (!d || d.matches(OWN)) return [];
+      if (d.matches(H) || d.querySelector(H)) return [d];                 // a card of its own
+      // a plain list: its title and every line up to the next title
+      var h = d.previousElementSibling; while (h && !h.matches(H)) { if (h.querySelector(H)) { h = null; break; } h = h.previousElementSibling; }
+      if (!h) return [d];
+      var out = [h], e = h.nextElementSibling; while (e && !e.matches(H) && !e.querySelector(H) && !e.matches(OWN)) { out.push(e); e = e.nextElementSibling; }
+      return out;
+    }
     function order(root) {
-      var els = IDS.map(function (id) { return document.getElementById(id); }).filter(function (e) { return e && e.parentNode === root; }), moved = 0;
+      var els = display(root).concat(IDS.map(function (id) { return document.getElementById(id); })).filter(function (e) { return e && e.parentNode === root; }), moved = 0;
       for (var i = els.length - 1; i >= 0; i--) {
         var next = i === els.length - 1 ? null : els[i + 1];
         if (next === null) { if (root.lastElementChild !== els[i]) { root.appendChild(els[i]); moved++; } }
@@ -1207,15 +1221,15 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       h: "Zone de danger", open: "Afficher", shut: "Masquer",
       why: "Pour remettre l'app à zéro ou la désinstaller sans autre programme. Chaque bouton s'appuie 3 fois, puis l'app demande encore une fois.",
       reset: "Réinitialiser l'app", resetW: "Remet tous les réglages comme au premier démarrage et efface ce que l'app garde (connexions, listes, historique). Vos fichiers enregistrés restent.",
-      un: "Désinstaller", unW: "Ferme l'app et la supprime de cet appareil. Vos réglages restent au cas où vous la réinstallez. Vos fichiers enregistrés restent.",
+      un: "Désinstaller", unW: "Ferme l'app et supprime ses réglages, ses programmes d'aide et son démarrage à l'ouverture de session, puis vous dit où est son .exe pour que vous le supprimiez. Vos fichiers enregistrés restent, sauf si vous cochez la case dans la fenêtre qui s'ouvre. Un dossier que vous avez choisi vous-même reste toujours.",
       unAll: "Désinstaller et effacer ses réglages", unAllW: "Comme Désinstaller, et efface aussi son dossier de réglages. Vos fichiers enregistrés restent.",
       unA: "Désinstaller", unAW: "Android demande de confirmer, puis supprime l'app et ce qu'elle garde. Vos fichiers enregistrés (Documents ou le dossier choisi) restent.",
       more: function (n) { return n === 1 ? "Appuyez encore 1 fois" : "Appuyez encore " + n + " fois"; }, fail: "Ça n'a pas marché : " }
     : {
       h: "Danger zone", open: "Show", shut: "Hide",
       why: "Reset the app or uninstall it without anything else installed. Press a button 3 times, then the app asks once more.",
-      reset: "Reset the app", resetW: "Every setting goes back to how it was on the first start, and what the app keeps (sign-ins, lists, history) is deleted. Files you saved stay.",
-      un: "Uninstall", unW: "Closes the app and deletes it from this device. Its settings stay in case you install it again. Files you saved stay.",
+      reset: "Reset the app", resetW: "Every setting goes back to how it was on the first start, and its Settings folder (sign-ins, lists, history) is emptied. Files you saved stay.",
+      un: "Uninstall", unW: "Closes the app and deletes its settings, its helpers and its start-at-sign-in entry, then tells you where its .exe is so you can delete it. Files you saved stay unless you tick the box in the pop-up. A folder you picked yourself always stays.",
       unAll: "Uninstall and delete its settings", unAllW: "Like Uninstall, and its settings folder is deleted too. Files you saved stay.",
       unA: "Uninstall", unAW: "Android asks you to confirm, then removes the app and what it keeps. Files you saved (Documents or the folder you picked) stay.",
       more: function (n) { return "Press " + n + " more time" + (n === 1 ? "" : "s"); }, fail: "That didn't work: " };
@@ -1231,6 +1245,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     return null;
   }
   function settingsRoot() {
+    var own = document.querySelector("[data-ag-secroot]"); if (own) return own;          // an app that names its own Settings area
     var u = document.getElementById("ag-upd"); if (u && u.parentNode) return u.parentNode;
     var s = document.getElementById("textsize-slot"), e;
     if (s && s.closest) { e = s.closest("section,[id^=tab-],[id^=page-],[id^=view-],[id$=Settings],[id$=settings],[id=settings],[id=set],.page,.view,.tabpage"); if (e && e !== document.body) return e; }
@@ -1302,13 +1317,24 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       });
     }, function () {});
   }
-  /* The bottom of Settings, the same in every block (Start setup, Danger zone, Updates last): one order for all three,
+  /* The bottom of Settings, the same in every block (Display, Start setup, the aGoldenHub card, Updates, Danger zone last): one order for all three,
      a card is moved only when it's really out of place, and changes the blocks make themselves never wake them up again
      (no endless re-placing, no flicker). Same code in the three blocks: whichever loads first defines it. */
   var AGB = window.agBottom || (window.agBottom = (function () {
-    var IDS = ["ag-setup-card", "ag-danger", "ag-upd"], OWN = "#ag-setup-card,#ag-danger,#ag-upd,#ag-lang-card";
+    var IDS = ["ag-setup-card", "ag-hubcard", "ag-upd", "ag-danger"], OWN = "#ag-setup-card,#ag-hubcard,#ag-upd,#ag-danger,#ag-lang-card";
+    // the app's Display card (text size, theme) comes right above them
+    function display(root) {
+      var H = ".sec,h3.set-h", d = root.querySelector("#textsize-slot,.agts,#ag-theme"); while (d && d.parentNode !== root) d = d.parentNode;
+      if (!d || d.matches(OWN)) return [];
+      if (d.matches(H) || d.querySelector(H)) return [d];                 // a card of its own
+      // a plain list: its title and every line up to the next title
+      var h = d.previousElementSibling; while (h && !h.matches(H)) { if (h.querySelector(H)) { h = null; break; } h = h.previousElementSibling; }
+      if (!h) return [d];
+      var out = [h], e = h.nextElementSibling; while (e && !e.matches(H) && !e.querySelector(H) && !e.matches(OWN)) { out.push(e); e = e.nextElementSibling; }
+      return out;
+    }
     function order(root) {
-      var els = IDS.map(function (id) { return document.getElementById(id); }).filter(function (e) { return e && e.parentNode === root; }), moved = 0;
+      var els = display(root).concat(IDS.map(function (id) { return document.getElementById(id); })).filter(function (e) { return e && e.parentNode === root; }), moved = 0;
       for (var i = els.length - 1; i >= 0; i--) {
         var next = i === els.length - 1 ? null : els[i + 1];
         if (next === null) { if (root.lastElementChild !== els[i]) { root.appendChild(els[i]); moved++; } }
@@ -1341,6 +1367,41 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 })();
 </script>
+<!-- pop-ups: the app's own questions and messages, in its own colours, never the browser's grey boxes.
+     agConfirm(text [, yes, no]) -> Promise<true|false>    agAlert(text) -> Promise    agPrompt(text, value) -> Promise<text|null>
+     -->
+<script id="ag-pop">
+(function () {
+  if (window.agConfirm) return;
+  var FR = /^fr/i.test(document.documentElement.lang || "");
+  var css = "#agpop{position:fixed;inset:0;z-index:2147483640;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}" +
+    "#agpop .agp-b{max-width:520px;width:100%;background:var(--panel,var(--card,#1c1f25));color:var(--text,var(--fg,#e8e6df));border:1px solid var(--gold,#e3b341);border-radius:6px;padding:18px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.5);max-height:86vh;display:flex;flex-direction:column}" +
+    "#agpop .agp-t{white-space:pre-wrap;word-wrap:break-word;font-size:14px;line-height:1.5;margin:0 0 12px;overflow:auto}" +
+    "#agpop input{width:100%;box-sizing:border-box;margin:0 0 12px;padding:8px 10px;border-radius:3px;border:1px solid var(--line,#2c3038);background:var(--bg,var(--ink,#14161a));color:inherit;font:inherit}" +
+    "#agpop .agp-r{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}#agpop button{width:auto!important;margin:0!important}";
+  function open(text, kind, value, yes, no) {
+    return new Promise(function (done) {
+      if (!document.getElementById("agpop-css")) { var st = document.createElement("style"); st.id = "agpop-css"; st.textContent = css; document.head.appendChild(st); }
+      var o = document.createElement("div"); o.id = "agpop"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
+      var b = document.createElement("div"); b.className = "agp-b"; o.appendChild(b);
+      var t = document.createElement("div"); t.className = "agp-t"; t.textContent = String(text == null ? "" : text); b.appendChild(t);
+      var inp = null; if (kind === "prompt") { inp = document.createElement("input"); inp.type = "text"; inp.value = value == null ? "" : String(value); b.appendChild(inp); }
+      var r = document.createElement("div"); r.className = "agp-r"; b.appendChild(r);
+      var end = function (v) { o.remove(); document.removeEventListener("keydown", key, true); done(v); };
+      var ok = document.createElement("button"); ok.type = "button"; ok.className = "gold"; ok.textContent = yes || (kind === "alert" ? "OK" : FR ? (kind === "prompt" ? "OK" : "Oui") : (kind === "prompt" ? "OK" : "Yes"));
+      ok.onclick = function () { end(kind === "prompt" ? inp.value : true); };
+      if (kind !== "alert") { var c = document.createElement("button"); c.type = "button"; c.className = "ghost"; c.textContent = no || (FR ? "Annuler" : "Cancel"); c.onclick = function () { end(kind === "prompt" ? null : false); }; r.appendChild(c); }
+      r.appendChild(ok);
+      var key = function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); end(kind === "prompt" ? null : kind === "alert" ? undefined : false); } else if (e.key === "Enter" && (!inp || document.activeElement === inp)) { e.preventDefault(); ok.click(); } };
+      document.addEventListener("keydown", key, true);
+      document.body.appendChild(o); try { (inp || ok).focus(); if (inp) inp.select(); } catch (e) {}
+    });
+  }
+  window.agConfirm = function (text, yes, no) { return open(text, "confirm", null, yes, no); };
+  window.agAlert = function (text) { return open(text, "alert"); };
+  window.agPrompt = function (text, value) { return open(text, "prompt", value); };
+})();
+</script>
 <!-- Updates card: "Check for updates" and "Force update", always at the bottom of Settings. -->
 <script id="ag-updcard">
 (function () {
@@ -1354,8 +1415,8 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   window.agUpdNow = nowOn;
   var APP = (document.querySelector("script[data-agname]") || { getAttribute: function () { return document.title; } }).getAttribute("data-agname") || document.title || "";
   var FR = /^fr/i.test(document.documentElement.lang || "");
-  var T = FR ? { now: "Installer tout de suite quand j'appuie sur Rechercher les mises à jour", nowWhy: "Activé : une nouvelle version trouvée par votre recherche s'installe aussitôt. Désactivé : l'app dit seulement ce qu'elle a trouvé et attend que vous appuyiez sur Mettre à jour.", h: "Mises à jour", chk: "Rechercher les mises à jour", force: "Forcer la mise à jour", sure: "Toucher encore pour réinstaller", why: "Forcer réinstalle la toute dernière version, même si c'est déjà celle-ci (utile quand une mise à jour est restée bloquée).", busy: "Un instant…", top: "La réponse s'affiche en haut de la fenêtre.", fail: "Ça n'a pas marché : " }
-                 : { now: "Install right away when I press Check for updates", nowWhy: "On: a new version found by a check you start yourself installs at once. Off: the app only says what it found and waits for you to press Update.", h: "Updates", chk: "Check for updates", force: "Force update", sure: "Tap again to reinstall it", why: "Force update downloads the newest version and installs it again, even when it's the one you have (handy when an update got stuck).", busy: "One moment…", top: "The answer shows at the top of the window.", fail: "That didn't work: " };
+  var T = FR ? { now: "Installer tout de suite quand j'appuie sur Rechercher les mises à jour", nowWhy: "Activé : une nouvelle version trouvée par votre recherche s'installe aussitôt. Désactivé : l'app dit seulement ce qu'elle a trouvé et attend que vous appuyiez sur Mettre à jour.", h: "Mises à jour", chk: "Rechercher les mises à jour", force: "Forcer la mise à jour", sure: "Toucher encore pour réinstaller", cmdH: "Une fenêtre d'invite de commandes va s'afficher quelques secondes", cmd1: "Pour installer la mise à jour, l'app lance l'invite de commandes de Windows : une petite fenêtre noire qui attend que l'app se ferme, met la nouvelle version à la place de l'ancien .exe, rouvre l'app et se ferme toute seule.", cmd2: "Rien d'autre n'y est lancé et rien n'est installé ailleurs. Ne la fermez pas pendant qu'elle travaille.", cmdYes: "Installer la mise à jour", cmdNo: "Pas maintenant", cancel: "Pas installée.", why: "Forcer réinstalle la toute dernière version, même si c'est déjà celle-ci (utile quand une mise à jour est restée bloquée). Windows : pendant qu'une mise à jour s'installe, une petite fenêtre noire d'invite de commandes peut s'afficher quelques secondes. C'est l'invite de commandes de Windows, lancée par l'app : elle attend que l'app se ferme, met la nouvelle version à la place de l'ancien .exe, rouvre l'app et se ferme toute seule.", busy: "Un instant…", top: "La réponse s'affiche en haut de la fenêtre.", fail: "Ça n'a pas marché : " }
+                 : { now: "Install right away when I press Check for updates", nowWhy: "On: a new version found by a check you start yourself installs at once. Off: the app only says what it found and waits for you to press Update.", h: "Updates", chk: "Check for updates", force: "Force update", sure: "Tap again to reinstall it", cmdH: "A command window will show for a few seconds", cmd1: "To install the update, the app starts Windows' own command prompt: a small black window that waits for the app to close, puts the new version in place of the old .exe, opens the app again, and closes by itself.", cmd2: "Nothing else runs in it, and nothing is installed anywhere else. Don't close it while it works.", cmdYes: "Install the update", cmdNo: "Not now", cancel: "Not installed.", why: "Force update downloads the newest version and installs it again, even when it's the one you have (handy when an update got stuck). Windows: while an update installs, a small black command window can show for a few seconds. It's Windows' own command prompt, started by the app: it waits for the app to close, puts the new version in place of the old .exe, opens the app again, and closes by itself.", busy: "One moment…", top: "The answer shows at the top of the window.", fail: "That didn't work: " };
   function has(n) { try { return typeof window[n] !== "undefined" || eval("typeof " + n + " !== 'undefined'"); } catch (e) { return false; } }
   function g(n) { try { return eval(n); } catch (e) { return undefined; } }       // the app's own top-level names (let/const included)
   function note(r) { return r && typeof r === "object" ? (r.note || r.message || (r.ok === false ? T.fail + (r.error || "") : "")) : typeof r === "string" ? r : ""; }
@@ -1408,15 +1469,44 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   /* "Install right away": installs what a check you started found (the newest version, like Force update without asking
      twice). window.agUpdInstall is what the shared top row calls after its own button finds an update. */
   var installing = false;
-  window.agUpdInstall = async function () { if (installing) return ""; installing = true; try { return await force(); } finally { installing = false; } };
+  window.agUpdInstall = async function () { if (installing) return ""; if (!(await cmdOk())) return T.cancel; installing = true; try { return await force(); } finally { installing = false; } };
+  /* Windows: before an update installs, an in-app pop-up says that a small command window will show for a few seconds
+     and what it does (every time). One answer covers the next half minute, so one update never asks twice. */
+  var okUntil = 0;
+  function cmdOk() {
+    if (!/Windows/i.test(navigator.userAgent) || /Android/i.test(navigator.userAgent) || Date.now() < okUntil) return Promise.resolve(true);
+    return new Promise(function (done) {
+      if (!document.getElementById("agcmd-css")) { var st = document.createElement("style"); st.id = "agcmd-css"; st.textContent = "#agcmd{position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}#agcmd .agcmd-b{max-width:520px;width:100%;background:var(--panel,var(--card,#1c1f25));color:var(--text,var(--fg,#e8e6df));border:1px solid var(--gold,#e3b341);border-radius:6px;padding:18px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.5)}#agcmd h3{margin:0 0 8px;color:var(--gold,#e3b341);font-size:16px}#agcmd p{margin:0 0 10px;font-size:13.5px;line-height:1.5;opacity:.9}#agcmd .agcmd-r{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}#agcmd button{width:auto!important;margin:0!important}"; document.head.appendChild(st); }
+      var o = document.createElement("div"); o.id = "agcmd"; o.setAttribute("role", "dialog");
+      o.innerHTML = '<div class="agcmd-b"><h3></h3><p class="agcmd-1"></p><p class="agcmd-2"></p><div class="agcmd-r"><button type="button" class="ghost agcmd-n"></button><button type="button" class="gold agcmd-y"></button></div></div>';
+      o.querySelector("h3").textContent = T.cmdH; o.querySelector(".agcmd-1").textContent = T.cmd1; o.querySelector(".agcmd-2").textContent = T.cmd2;
+      o.querySelector(".agcmd-n").textContent = T.cmdNo; o.querySelector(".agcmd-y").textContent = T.cmdYes;
+      var end = function (yes) { o.remove(); if (yes) okUntil = Date.now() + 30000; done(yes); };
+      o.querySelector(".agcmd-y").onclick = function () { end(true); }; o.querySelector(".agcmd-n").onclick = function () { end(false); };
+      o.addEventListener("keydown", function (e) { if (e.key === "Escape") end(false); });
+      document.body.appendChild(o); try { o.querySelector(".agcmd-y").focus(); } catch (e) {}
+    });
+  }
+  window.agCmdOk = cmdOk;
+  // the top row's own "Update to v…" button (and any other update button of the app's): the pop-up first
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest && e.target.closest("button"); if (!b || b.closest("#agcmd") || Date.now() < okUntil) return;
+    var t = (b.getAttribute("data-agen") || b.textContent || "").replace(/\s+/g, " ").trim();
+    if (!/^(update to v|mettre à jour vers|update$|mettre à jour$)/i.test(t)) return;
+    if (b.getAttribute("data-k") && b.getAttribute("data-k") !== "hub") return;      // aGoldenHub updating another app: no command window
+    if (!/Windows/i.test(navigator.userAgent) || /Android/i.test(navigator.userAgent)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    cmdOk().then(function (yes) { if (yes) b.click(); });
+  }, true);
   function hookCommon() {        // apps with the shared update code: its check, when you start it, is followed by the install
     if (!has("checkUpdates") || !has("installUpdate") || !has("updUI") || window.checkUpdates && window.checkUpdates.agNow) return;
     var orig = window.checkUpdates; if (typeof orig !== "function") return;
-    var w = async function (manual) { var r = await orig.apply(this, arguments); var U = g("updUI"); if (manual && nowOn() && U && U.availNow && !U.busy) await g("installUpdate")(); return r; };
+    var w = async function (manual) { var r = await orig.apply(this, arguments); var U = g("updUI"); if (manual && nowOn() && U && U.availNow && !U.busy && (await cmdOk())) await g("installUpdate")(); return r; };
     w.agNow = true; try { window.checkUpdates = w; } catch (e) {}
   }
   /* where Settings is: the page around the Text size row, or the usual names */
   function settingsRoot() {
+    var own = document.querySelector("[data-ag-secroot]"); if (own) return own;          // an app that names its own Settings area
     var s = document.getElementById("textsize-slot"), e;
     if (s && s.closest) { e = s.closest("section,[id^=tab-],[id^=page-],[id^=view-],[id$=Settings],[id$=settings],[id=settings],[id=set],.page,.view,.tabpage"); if (e && e !== document.body) return e; }
     var ids = ["tab-set", "tab-settings", "settings", "page-settings", "view-settings", "viewSettings", "set", "setPage", "pane-settings", "sec-settings"];
@@ -1447,19 +1537,30 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     };
     bf.onclick = async function () {
       if (!armed) { armed = setTimeout(function () { armed = 0; bf.textContent = T.force; }, 4000); bf.textContent = T.sure; return; }
-      clearTimeout(armed); armed = 0; bf.textContent = T.force; bf.disabled = true; say(T.busy);
+      clearTimeout(armed); armed = 0; bf.textContent = T.force; if (!(await cmdOk())) { say(T.cancel); return; } bf.disabled = true; say(T.busy);
       try { say(await force()); } catch (e) { say(T.fail + (e && e.message || e)); } bf.disabled = false;
     };
     return c;
   }
   function version() { var v = document.querySelector("#agname .agv"); return v && v.textContent ? (FR ? "Version installée : " : "You have ") + v.textContent : ""; }
-  /* The bottom of Settings, the same in every block (Start setup, Danger zone, Updates last): one order for all three,
+  /* The bottom of Settings, the same in every block (Display, Start setup, the aGoldenHub card, Updates, Danger zone last): one order for all three,
      a card is moved only when it's really out of place, and changes the blocks make themselves never wake them up again
      (no endless re-placing, no flicker). Same code in the three blocks: whichever loads first defines it. */
   var AGB = window.agBottom || (window.agBottom = (function () {
-    var IDS = ["ag-setup-card", "ag-danger", "ag-upd"], OWN = "#ag-setup-card,#ag-danger,#ag-upd,#ag-lang-card";
+    var IDS = ["ag-setup-card", "ag-hubcard", "ag-upd", "ag-danger"], OWN = "#ag-setup-card,#ag-hubcard,#ag-upd,#ag-danger,#ag-lang-card";
+    // the app's Display card (text size, theme) comes right above them
+    function display(root) {
+      var H = ".sec,h3.set-h", d = root.querySelector("#textsize-slot,.agts,#ag-theme"); while (d && d.parentNode !== root) d = d.parentNode;
+      if (!d || d.matches(OWN)) return [];
+      if (d.matches(H) || d.querySelector(H)) return [d];                 // a card of its own
+      // a plain list: its title and every line up to the next title
+      var h = d.previousElementSibling; while (h && !h.matches(H)) { if (h.querySelector(H)) { h = null; break; } h = h.previousElementSibling; }
+      if (!h) return [d];
+      var out = [h], e = h.nextElementSibling; while (e && !e.matches(H) && !e.querySelector(H) && !e.matches(OWN)) { out.push(e); e = e.nextElementSibling; }
+      return out;
+    }
     function order(root) {
-      var els = IDS.map(function (id) { return document.getElementById(id); }).filter(function (e) { return e && e.parentNode === root; }), moved = 0;
+      var els = display(root).concat(IDS.map(function (id) { return document.getElementById(id); })).filter(function (e) { return e && e.parentNode === root; }), moved = 0;
       for (var i = els.length - 1; i >= 0; i--) {
         var next = i === els.length - 1 ? null : els[i + 1];
         if (next === null) { if (root.lastElementChild !== els[i]) { root.appendChild(els[i]); moved++; } }
@@ -1495,5 +1596,249 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 })();
 </script>
+<script id="ag-sections">
+(function () {
+  if (window.__agSections) return; window.__agSections = 1;
+  var KEY = "ag-sec-fold", HEAD = ".sec,h3.set-h,.ag-secroot>.card>h2,.ag-secroot>div:not(.card)>.card>h2,.ag-secroot>.card>h3,.ag-secroot>div:not(.card)>.card>h3,.ag-secroot>.card>h4,.ag-secroot>div:not(.card)>.card>h4,.ag-secroot>.card>b,.ag-secroot>div:not(.card)>.card>b,.ag-secroot>.card>strong,.ag-secroot>div:not(.card)>.card>strong", KIT = "#ag-upd,#ag-hubcard,#ag-setup-card,#ag-lang-card";
+  var css = ".ag-secroot .ag-sech{font-size:15px!important;font-weight:800!important;letter-spacing:.07em!important;text-transform:uppercase!important;color:var(--gold,#e3b341)!important;margin-top:0!important;margin-bottom:10px;cursor:pointer!important;user-select:none;display:flex!important;align-items:center;gap:8px}" +
+    ".ag-secroot .ag-sech::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s;opacity:.8;flex:none}" +
+    ".ag-secroot .ag-sech[aria-expanded=false]::after{transform:rotate(-45deg)}" +
+    ".ag-secroot .ag-sech:focus-visible{outline:2px solid var(--gold,#e3b341);outline-offset:3px}" +
+    ".ag-secroot .ag-sech.ag-sec-mid{border-top:2px solid var(--line,#2c3038)!important;padding-top:16px!important;margin-top:20px!important}" +
+    ".ag-secroot>.card,.ag-secroot>section,.ag-secroot>.box,.ag-secroot>.ag-seccard,.ag-secroot>div:not(.card):not(.ag-seccard)>.card{border-color:rgba(227,179,65,.32)!important}" +
+    ".ag-secroot>#ag-upd.ag-seccard,.ag-secroot>#ag-hubcard.ag-seccard,.ag-secroot>#ag-setup-card.ag-seccard,.ag-secroot>#ag-lang-card.ag-seccard{border:1px solid rgba(227,179,65,.32)!important;border-radius:12px!important;padding:16px 18px!important;background:var(--card,var(--panel,#111318))!important;box-sizing:border-box!important}" +
+    ".ag-secroot>.ag-seccard{display:block;box-sizing:border-box;border:1px solid;border-radius:12px;background:var(--card,var(--panel,#111318));padding:16px 18px;margin:14px 0}" +
+    // the whole of Settings sits in one panel titled "Settings", its cards set apart by a gap
+    ".ag-secroot.ag-secpanel{border:1px solid var(--line,#2c3038)!important;border-radius:14px!important;padding:22px 22px 6px!important;background:rgba(127,127,127,.05);box-sizing:border-box}" +
+    ".ag-secroot .ag-sectitle{font-size:26px!important;font-weight:800!important;color:var(--gold,#e3b341)!important;margin:0 0 20px!important;padding:0!important;line-height:1.2;text-transform:none;letter-spacing:0}" +
+    ".ag-secroot>.card,.ag-secroot>.ag-seccard,.ag-secroot>section,.ag-secroot>div:not(.card):not(.ag-seccard)>.card,.ag-secroot>#ag-danger{margin:0 0 24px!important}" +
+    "@media (max-width:560px){.ag-secroot.ag-secpanel{padding:14px 12px 2px!important}.ag-secroot>.card,.ag-secroot>.ag-seccard,.ag-secroot>section,.ag-secroot>div:not(.card):not(.ag-seccard)>.card,.ag-secroot>#ag-danger{margin:0 0 16px!important}}" +
+    "html:not(.ag-sec-off) .ag-sec-folded{display:none!important}.ag-sec-empty{display:none!important}";
+  var folded = {}; try { folded = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
+  var save = function () { try { localStorage.setItem(KEY, JSON.stringify(folded)); } catch (e) {} };
+  var keyOf = function (h) { return String(h.getAttribute("data-agen") || h.getAttribute("data-agsec") || h.textContent || "").replace(/\s+/g, " ").trim().toLowerCase(); };
+  function root() { var own = document.querySelector("[data-ag-secroot]"); if (own) return own; var u = document.getElementById("ag-upd"); return u && u.parentNode && u.parentNode !== document.body ? u.parentNode : null; }
+  // a bold word in the middle of a sentence is not a title: a title has no text right before or after it
+  var alone = function (e) { if (e.matches(".sec,h3.set-h") || /^H[234]$/.test(e.tagName)) return true; var a = e.previousSibling, b = e.nextSibling; return !(a && a.nodeType === 3 && a.nodeValue.trim()) && !(b && b.nodeType === 3 && b.nodeValue.trim()) && !e.closest("label,button,a,p"); };
+  var isHead = function (e) { return e && e.nodeType === 1 && e.matches(HEAD) && alone(e); };
+  var emptied = [];
+  var gone = function (c) { return c.classList.contains("ag-sec-empty") || c.tagName === "SCRIPT" || c.tagName === "STYLE"; };
+  function hideEmptied(r) { emptied.forEach(function (p) { if (p && p !== r && p.parentNode && ![].some.call(p.childNodes, function (c) { return c.nodeType === 1 ? !gone(c) : c.nodeType === 3 && c.nodeValue.trim(); })) p.classList.add("ag-sec-empty"); }); }
+  // what a title folds: what follows it up to the next title (or the end of its card)
+  function body(h) {
+    var out = [], e = h.nextElementSibling;
+    while (e && !isHead(e) && !(e.querySelector && [].some.call(e.querySelectorAll(HEAD), alone))) { out.push(e); e = e.nextElementSibling; }
+    return out;
+  }
+  function paint(h) {
+    var f = !!folded[keyOf(h)]; h.setAttribute("aria-expanded", f ? "false" : "true");
+    body(h).forEach(function (b) { b.classList.toggle("ag-sec-folded", f); });
+  }
+  function toggle(h) { var k = keyOf(h); if (folded[k]) delete folded[k]; else folded[k] = 1; save(); paint(h); }
+  var busy = false;
+  function run() {
+    var r = root(); if (!r) return;
+    busy = true;
+    try {
+      document.documentElement.classList.toggle("ag-sec-off", !!window.agSetupOpen);   // the start setup shows every group open
+      r.classList.add("ag-secroot");
+      // the outer panel and its "Settings" title (an app that already draws them keeps its own)
+      if (!r.hasAttribute("data-ag-secp")) {
+        r.setAttribute("data-ag-secp", "");
+        var cs = getComputedStyle(r); if (!(parseFloat(cs.borderTopWidth) > 0) && !r.hasAttribute("data-ag-nosecpanel")) r.classList.add("ag-secpanel");          // data-ag-nosecpanel: a page that is more than Settings
+      }
+      var own = r.hasAttribute("data-ag-nosecpanel") || [].some.call(r.querySelectorAll(":scope>h1,:scope>h2,:scope>*>h1,:scope>*>h2"), function (c) { return !c.classList.contains("ag-sectitle") && !c.closest(".card,.ag-seccard," + KIT) && !c.hidden && c.style.display !== "none"; });
+      var tt = r.querySelector(":scope>.ag-sectitle");
+      if (!own && !tt) { tt = document.createElement("h2"); tt.className = "ag-sectitle"; tt.setAttribute("data-ag-nosetup", ""); tt.textContent = "Settings"; r.insertBefore(tt, r.firstChild); }
+      else if (own && tt) tt.remove();
+      // the tray switches and the folder lines an app shows without a title of their own get a "Window" card
+      var tr = document.getElementById("trayRow");
+      if (tr && r.contains(tr) && !tr.closest("#ag-wincard")) {
+        var th = null, x = tr.previousElementSibling; while (x && !th) { if (isHead(x)) th = x; x = x.previousElementSibling; }
+        var inWin = (th && /^(window|fenêtre)$/i.test(keyOf(th))) || (tr.firstElementChild && tr.firstElementChild.classList.contains("card"));
+        if (!inWin) {
+          var host = tr; while (host.parentNode && host.parentNode !== r) host = host.parentNode;
+          var wc = document.getElementById("ag-wincard"); if (wc) wc.remove();
+          wc = document.createElement("div"); wc.id = "ag-wincard"; wc.className = "card ag-seccard"; wc.innerHTML = '<div class="sec" style="margin-top:0">Window</div>';
+          emptied.push(tr.parentNode);
+          wc.appendChild(tr); ["agFolderRow", "agAppDirRow"].forEach(function (id) { var e = document.getElementById(id); if (e) wc.appendChild(e); });
+          r.insertBefore(wc, host.parentNode === r ? host.nextSibling : null);
+        }
+      }
+      var hs = [].slice.call(r.querySelectorAll(HEAD)).filter(function (h) { return alone(h) && !h.closest("#ag-danger") && !h.closest(".ag-sec-empty"); });
+      // the same group twice (the app's own "Updates" and the Updates card): one group, in the card
+      var first = {};
+      hs.forEach(function (h) { var k = keyOf(h); if (!k) return; if (!first[k] || (h.closest(KIT) && !first[k].closest(KIT))) first[k] = h; });
+      hs.forEach(function (h) {
+        var k = keyOf(h), keep = first[k]; if (!keep || keep === h) return;
+        var into = keep, last = body(keep); last = last.length ? last[last.length - 1] : keep;
+        var mine = body(h), card = h.parentNode;
+        mine.forEach(function (b) { last.parentNode.insertBefore(b, last.nextSibling); last = b; });
+        h.classList.add("ag-sec-empty"); h.setAttribute("data-ag-merged", "");
+        if (card && card !== r && ![].some.call(card.children, function (c) { return !c.classList.contains("ag-sec-empty"); })) card.classList.add("ag-sec-empty");
+        void into;
+      });
+      // a line the app marks as an update setting (data-ag-upd-row) sits in the Updates card, below its buttons
+      var upd = document.getElementById("ag-upd"); if (upd) [].forEach.call(document.querySelectorAll("[data-ag-upd-row]"), function (e) { if (!upd.contains(e)) { emptied.push(e.parentNode); e.style.marginTop = "8px"; upd.appendChild(e); } });
+      // one card per group, like aGoldenHub: a group in a plain list gets a card of its own, and a second group inside
+      // a card moves to a card of its own just below it (same kind of card)
+      var cardClass = ""; [].some.call(r.children, function (c) { if (c.classList.contains("card") && !c.classList.contains("ag-seccard") && !c.matches(KIT + ",#ag-danger")) { cardClass = "card"; return true; } return false; });
+      if (!cardClass) [].forEach.call(r.querySelectorAll(KIT), function (c) { if (c.parentNode === r) c.classList.add("ag-seccard"); });
+      hs.forEach(function (h) {
+        if (h.classList.contains("ag-sec-empty") || h.closest(KIT)) return;
+        var p = h.parentNode, items = [h].concat(body(h)), box;
+        if (p === r) {
+          box = document.createElement("div"); box.className = "ag-seccard" + (cardClass ? " " + cardClass : "");
+          r.insertBefore(box, h); items.forEach(function (e) { box.appendChild(e); });
+        } else if (p.parentNode === r && p.firstElementChild !== h) {
+          box = document.createElement(p.tagName); box.className = p.className; box.classList.add("ag-secsplit");
+          emptied.push(p); r.insertBefore(box, p.nextSibling); items.forEach(function (e) { box.appendChild(e); });
+        }
+      });
+      hideEmptied(r);
+      hs.forEach(function (h) {
+        if (h.classList.contains("ag-sec-empty")) return;
+        if (!h.classList.contains("ag-sech")) {
+          h.classList.add("ag-sech"); h.setAttribute("role", "button"); h.tabIndex = 0;
+          h.addEventListener("click", function (e) { if (e.target.closest("a,button,input,select,label")) return; toggle(h); });
+          h.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(h); } });
+        }
+        // a title in the middle of a card or list gets a line above it
+        var p = h.previousElementSibling; while (p && (p.offsetParent === null && !p.classList.contains("ag-sec-folded"))) p = p.previousElementSibling;
+        h.classList.toggle("ag-sec-mid", !!p);
+        paint(h);
+      });
+    } finally { setTimeout(function () { busy = false; }, 0); }
+  }
+  function go() {
+    var st = document.createElement("style"); st.id = "ag-sections-css"; st.textContent = css; document.head.appendChild(st);
+    run();
+    var t = 0; new MutationObserver(function () { if (busy || t) return; t = setTimeout(function () { t = 0; run(); }, 250); }).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener("ag-setup-screen", function () { setTimeout(run, 0); });
+    // a safety net for cards drawn while this block was busy: anything not dressed yet gets its turn
+    var needs = function () { var r = root(); if (!r) return false;
+      if (!r.querySelector(":scope>.card:not(.ag-seccard):not(#ag-upd):not(#ag-hubcard):not(#ag-setup-card):not(#ag-lang-card)") && r.querySelector(":scope>#ag-upd:not(.ag-seccard),:scope>#ag-hubcard:not(.ag-seccard),:scope>#ag-setup-card:not(.ag-seccard)")) return true;
+      return [].some.call(r.querySelectorAll(HEAD), function (h) { return !h.classList.contains("ag-sech") && !h.classList.contains("ag-sec-empty") && !h.closest("#ag-danger,.ag-sec-empty") && alone(h); }); };
+    setInterval(function () { var off = !!window.agSetupOpen; if (document.documentElement.classList.contains("ag-sec-off") !== off || (!busy && needs())) run(); }, 500);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+})();
+</script>
+<!-- hub bar: a slim bar at the bottom of the app that goes through the other aGolden apps (icon, name, one line)
+     with a "Get aGoldenHub" button that opens aGoldenHub's page, and the same in a card in Settings (with the switch that
+     shows or hides the bar). Not in aGoldenHub itself. data-agbar="settings" on this script: only the Settings card. -->
+<script id="ag-hubbar">
+(function () {
+  var HUB = "https://github.com/SirGoldenTaco/agoldenhub-public", HUBICON = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFQwiGw8AAADZqU7nuFp3WSVxVSPovGAQDQn1x2YsIxJGNhppUymQczm1k0p/fwDEmUZiTCXgrUyRbCyjfTjMmDs9MBiHajN/AACmgTyxjUbxwV7kqUT/0WxdRh5XRSJVVQBmTCHTm0HfslngqEP1uUZVAABhSR98Yi+EYimBYCibfkK+izfZoT7Xo0H/fwDnpz///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANQubeAAAAQHRSTlP+/wD//5ym//7///3///8C//j/bv8t//8C////Hf/n/wPdKf8iGQPi/56k/zcpJwIgAQAAAAAAAAAAAAAAAAAAuQZNFQAAAbdJREFUeNqllYmSoyAQhrtBHWzUBB2TyTX3nnPs7vu/3DZgEI2ardq/KhHwo7sF/AXB+iMWtbJ/4BufTTqj5sOTYC9ffmjCGZH+eRSPFlyJ5ydUMCuFpmUION5TNNyHigbNUdwxmOEENkAxY1C0Wk1AA1jplmtsqKslDhsK9BdqGEz9KL1VTnvNJBS+UxXd3LQH96fc6SQJweSdTkahL/IMosxvvHKNUIZOOQ/eXAWTGPSdZBrs5EGvKTD5P3C7DG7zF9d8uQB5iQ8eO5RIqKXvHeQGRhEBdGEK1gMfQUIqnAwBwih12F7mmOw3fhHkny0nnI9hauP04M4/YLHb7wr0mYcPc37o0kahyrWryxphnUivhB+Uul6yHkcEDKDUANsw6/vFgscgVgHcX0ase5DW57bscsegjCL+KwhlSF2qHoQRuOE1jWcNQbhNZG1lV4RXtbYl17VRMEoNtL11Kjd+n3acYqfPL3vqDEDF73rwAdpQGHMG8KwXrAx6S/nKJnWVtCZ1J45GLZPq/lWsrJG232Ae5Tv379ZIBfvu70zTHEg6exW/gtm3TZpNKm3aYPbd9+HK5+MvENYcLGtLvkcAAAAASUVORK5CYII=", APPS = [{"n":"aGoldenTimer","en":"Timers and coin flips","fr":"Minuteries et pile ou face","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUbFQ0iGw8AAAAuJRPot1d3WSVxVSMQDQnXqVBJORv2x2VrVCmJazOvikJYRiPFm0p/fwC7k0bhrk2ifjrzwVyRbCyYeDk+MBdiSyLMmDt7YjDdsFbrvmFYQx5/AACcfkCwhzxOPiDkqURVVQBmTCHTm0HgqEP1uUb/0WtVAABhSR+EYimBYCi+izfZoT7Xo0H/fwDnpz///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACyXdFoAAAAQHRSTlP+/wD//5ym/v/9////////Av////9u///yLf////MC////HQPdKSIZ/wPinqQ3KScCIAEAAAAAAAAAAAAAAAAAmWro7QAAAjBJREFUeNqFlYeWqjAQhidMNBUikWrXu7u31/d/uDsBZIOiO4cTwuTLFMoPJGT/kqe2CgP0k9/l4oGVv3oSwunzd4XsgaH6cUk+BXCVvL4wAQ9NsKYlCCjeS+R+DxU5m0tyIHDJpthk0ruXBCatElMOswynpFAt1VjiNC04rR1M02NJ4ILdlCe1ljeFskUEjksoJUaXQ5EjOPjRHHPO86MJZQIM5C0IzFLeL90hLRNnBbMgKMJ27mjt0e2oo4zvsCcjsOO2epee+8tzqjWX+RxITWhuqJfOAAzfyXoocgqmmmcBY92BkHGdzoDk5xsBhECaEs9AbDjtvAdTnTPMKBhYC9hN8xByClKF28IIpSk5VBUNmVbCFNu+mwgUDafSoTLAqIaMgakAaskbcQtuCkd1Geo7PJluwtAVmzvQFjkL4DblZOk2gCwv7FxEFlqXRBErQ8NsLqLhEjtQcqXCSCBKbm5AoOdMS6AobVFVBZ0UhG3q7qWgHtYUw45G8dfU1R0Ycu8FVuvBKhT7kLkn44jMcYeYjoZIjuu3EINCSZ/j+EUKzL0cP9AOHJeM985c4xvnvRm3TUAQjfQ+t5lSmc29l8270MSpA1mf6H57KT3d8VMdCdKiE4BYoZQ9OSndyapYpzoBeFUxKARgXWM4R84gKV9JpJ6I3rXEAxySSyOek2L/lqyCkLbf4DFKK/ufQUgT0t2/S4WPQFTLt+TPKPZtuVjO2qJsR7Ef/g8f/D7+AxlNHwdW8+5RAAAAAElFTkSuQmCC"},{"n":"aGoldenFinder","en":"Finds the biggest, sharpest copy of a picture","fr":"Trouve la copie la plus grande et nette d'une image","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFQwiGxAAAAAPDAhsVistJBN3WSVxVSTTp0/5yGSYdzn+1W1jTSTstlJ/fwCmhkNINxo9MRmshjyGajNYRSL3wlyOaivJlTzDmkpVVQB8YzGdfkC8lUjirk1dRh5gSR9lTCHYoT3cp0Trq0TssUPrvmD/43Z/AAB/f3+BYSiBYCiegEKgfTu6iDbXnEHbpz3fsVbsrT/hpUP//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADatgj8AAAAQHRSTlP+/gD+//+cpv/////8/wL//P//////biz/A//////o494lIRoa//8CAp2i//84Jx3/HCIBAAAAAAAAAAAAAAAAVrdrfQAAAe5JREFUeNqFlYmaqyAMhUGIgkrFunabfebeWe467/9uk+BKrZ3TftbibyAhHlmA+twF17ShA+tO7utwRfXvjmT08/hqga8I7Ns/Ihkemjsu2KoETxuE2CZ4uptG57Gm0fRPsGG7IOLnyDnOIwSDB+vmFZ3GG8YBumYbXGMN7ibZKe9JlvcDLiTUCIZ0KmSiE9RLO4Dqhf7rRFJMHvYgF1KrjCQHsMwO74dMaSm4W+QUMROzvFlZyP2+sFnig5xAL3FQidZJcfgW5Pz4bPQ+XoJ6AMGJ5Uo/XwSHiBOnjolcTM3y1uULMy7nqihbLOw8a9qZ2YY7DutcCgrig3IbD7IdR1WaNnuYuqwqPUhZpYCB3xVjMtUxJcl0/1cB2JFbgLroF8kpHAe+BlYxLgjog+AZ54OFqwPvwGXnjk2BIPYgwh44FMwHeWYsyG6NPZdmsABjURilWgXtBIqPqmvcCUyrwiKHkjOQxSZ1xZhFNNv+IZHqKlgac3IB1cm0fB1krNiOKhmlS4DwwN45PB/BzXf9cVxG9Cj8bg3pZEoHhs4ALjoUuB5JSzebM4B7e9nKzi2FTOqK6XWKgh9oe4+34jopbh7IzdBIb9k6ildufgU/yZp3wVNkYQ0EG/1HZDD7pg6jiwrrZjT7/v3wzevjCx/qHcfe9G6ZAAAAAElFTkSuQmCC"},{"n":"aGoldenConverter","en":"Converts any file into another type","fr":"Convertit n'importe quel fichier dans un autre format","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUbFg0iGw8AAAArIhJ3WSVxVSMRDQnWqE/puFd/fwCFaTP4x2NZRiNJOBqZeTtxWSuRbCxhSyPMmDvrvmD3xF6oh0N/AADInEehfTrcslrkqURdRh5VVQBmTCF+ZjTTm0HgqEP1uUb/0WpVAABhSR+EYimBYCi+izeigD+3kknZoT7Xo0H/fwDnpz///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADeLQRkAAAAQHRSTlP+/wD/nKb9//8C////+v//bvIt////Av///x3nA93/KSIZ/wPinqQ3//8pJwIgAQAAAAAAAAAAAAAAAAAAAAAADv+YagAAAbxJREFUeNqF1YmSoyAQBuCGVpqAt3GSyeycuzN77/s/3nZjxnhAQlVISj4bgvoLmts/fbXtpIPxx+8mS7Tm1yhBvl7fS1SJhuXHSX8RuNPPj8pAshnVdoyA6z3ODl9KzQ62J33HMFcRtqAqZ6i70sTdRZqy4zU2uHawkdgwzNTa1QgrqbIZ/BwzrkeFS8mLnOA08uTvEVazx+CT7+1QtdPsKYi9t/3bm6ca4nCaqbD9fTWQ98Os5Bpyj1D0vEZ01g+QglDwyhBaQtkj68fZYxXpJ28M1wy984RxCMWehIQPd7QvIA6drwCnBj+8S8CKR8ZyUjCct4UgcC9wnFjgPgXPIwrHPyHnRa8M7zXNHh0kW8QgKMCDdUZmLUPhgVQcyiZTa6RWKBX89jYL8mjJ8dX5nPRy4y4gT66O1h4qRxRqzh6vJWQJ9cFay5AQ5g/sCnIVg4U7Etl64Ua4yAUl0XCw9So6tjBsE9VGRaBapw22myjKQgBcSahzUoQAeC5vQ4mUrxxSN6WE1J0+tea6NA8veidB2n2DNOWRh+8SpJpz929eYgpimb/oP1PYd02WR1vWdFPYn98PN14f/wGn4xM0vmAQlAAAAABJRU5ErkJggg=="},{"n":"aGoldenGIF","en":"Smooth, small GIFs from videos and links","fr":"Des GIF fluides et légers à partir de vidéos et de liens","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUbFg0iGw8AAAB3WSVxVSMwJhTquVgQDQmsiELywV1/fwDTp09HNxq7lUjDmkr1xGE9MBl7YjCZeDqRbCzesljMmDtyWiykgT1/AABiSSDkqURdRh5VVQBmTCGhfz3Tm0HgqEP1uUZVAABXRSNhSR+EYimBYCiLbja+izfZoT7Xo0H/fwDnpz//02j//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADni5ImAAAAQHRSTlP+/wCcpv///f//Av/7////////bv8t//8C4h3nA93/KSIZA//inqT/NyknAiD/AQAAAAAAAAAAAAAAAAAAAAAAyh4ntwAAAZJJREFUeNqdlel2gyAQhWfQAQ2oTaxma5bue9//8TqIVaMQz+n9EQW/DMMwXkGwfsRVLewPuJuPMgqofHck2Mv9syEMiMzLTtxZcCFOB1QQlMJtxRBwvMNgug81mNzuxIbBGD3YBYoxg6Iyys/1pDIV51hSiOtJKhmMMMh1JEYD0F+dLskODNXx3+DFYRBdA9tsyFPwi6WBbqyISbIn3ww59ghEqOUtS2qDmBUJYOLGOY4j6lQWRZF+r4DyIkFM7Dgt9BjEPM3qJesRKXOgtsN6spm8WLkzJ8xSCxYZ+jbDEXlRVxkHSp1nuQH0gbyqfAVqQZmmqR9UgNrGzeTa7lqvj0fygDKr66WWHLcFk2Z+UvBcWnUgMOhvilo3suknTMPahvW1GZATtE3hbn1n3ff5X48MGiO++ioM/j6JGOAcCOOlJ5gX9MuzGb+ixgDUHKYaAziZedBaygOblJpPcQMbsduq66Tan8XCGmn1BGGUn+zfrJEK9t2v2FAIJBOfxWdn9lUZxV5FZdWZfft9mPl8/AKmlRRdDlSHjQAAAABJRU5ErkJggg=="},{"n":"aGoldenSpecs","en":"A full spec report of your device","fr":"Un rapport complet sur votre appareil","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFQwAAAAiGw/ntlYOCwdWRCExJhN3WSVxVSNHNxvVp01tVyv0xWS5k0h/fwBiTCSti0WYdzjHm0eRbCzeslimgTvMmDvovWH91G49MRl9YzF/AACEZzFMPSBZRB7kqUTir07wwF5VVQBmTCHTm0HgqEP1uUZVAABhSR+EYimBYCiegkS+izfZoT7Xo0H/fwDnpz///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACBYrxbAAAAQHRSTlP+AP///v//nKb9/////wL4////bv//Lf////8C///vHf//A90pIhkD4p6k/zcpJwIgAQAAAAAAAAAAAAAAAAAA/JCBSwAAAjJJREFUeNqFlYl24yAMRbEEcgATr3H2bdrOvv7/z41EUhsnTftOHHJeroUQWFYZ61/2rubypS4/frf5A7W/LqSS4fM3S/BAZL8fs08CzrPnJ9DqoTSUPUOK4z2NbhprdMtjtmVwBmkAEDoOiTdjMOvtOC9YULRWypIiO7La9pxjS8O02qy8rpZAxQ/tV/sxLLUM5jCAyjMYCqKi0ruVUUOekCegpF8KuIzgJoIwJDmA0fSrDYWltUVFdeHVQCagWMbhEju+roPbv5IJqLVWrriRY/8mIhhfeiwqk6gqOjYNJCAoKwGwMOnWGTZY62nE0vtNh0btLdgoUubcbbwv4S5HcmcDGOwZWZyfKRxI6hOQqqoKyBG9IR9llMEusE0TcN1JGJQcQYLIZaLl6KaORNYx2NQUWA2nZtCtiW7rSFcwRLAKJoKW7Sm4lllk1Vqm1voytRN3OjXVdb2QiL5MFuMWbNNdecChVVjZuAZsBLwvD3CMncMDn21eVpSAO7bhPkeOqNMtfCtHxZtWOlykh2KBzrAd75oeswZPmOiE4VL5CSgPqA3OuYY/TRxcsMPjFcHkaHn0sHBc+ho2mJ65KciPK5aaQXK19miTLpBOfVmogHAFkxLksQHosSOg0XWjyO10eRpBHRvAc3onyTniAeIwaSlfuEm90/ReU9yqbXYs9fukPrxkc2mk/Vf1GOV/Dj+lkWbcd//OLD0Cyc5esj9Ds+/bfPam8rYfmv31/fDB6+M/OowfjAb6GfAAAAAASUVORK5CYII="},{"n":"aGoldenCapture","en":"Screenshots and screen recordings","fr":"Captures et enregistrements d'écran","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFQ0jGw8AAAArIhJ3WSVxVSPotlXUqlQQDQjGmUX2x2VwWCqFaTN/fwBINxmOczu3kkh8YC2RbCyxjEL/1W3MmDtZRyRiSyL1wl1/AADcsVk9MRhbRR7kqUTgrU1VVQBmTCGWekCshTvTm0Hdt2DgqEP1uUZVAABhSR+EYimBYCi+izfZoT7Xo0H/fwDnpz/lu2H//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADmmAT8AAAAQHRSTlP+/wD/nKb///7/////Avv///9u//8t/+3/Av//7x3/A93//yn/IhkD4p6kNyknAiD/AQAAAAAAAAAAAAAAAAAAQNCxewAAAe5JREFUeNqFlYmWoyAQRQvLQAEGjUtMZ5tep3v2mf//uSlATdoleefEUHrPgyqhhIT1L7mptb9AHPwq0wWVPyMJ/u/rN4diQei+n5IvHlwnL4+CYFEk2oYhYL/Hq9sXq6ub7Sl5YHAlptRnVqwYTBpH9xzJNbzGEjsEWWIg+zgISwbTGDy9Kq9tR8I2hK95NEkHEP8aU9emzimC9FT72OxFt8gB3Jsiy/NsqCf6SBs1AZXJaJwMZfMgoGBD7H8CIV8AOyfEztmDOAKFqjfxqS2UKmwEs3rsyOXIQx5YmJ1hFT4CzLlcI0egYFgYKZWS0lTBkmC8xi5Tu5PKItq93Fm4vMopWEhp6YBkpaxugaikQqcU8kDjLAhX4F4d7oFQSdmSO1xNDfOg5ZS3AltO3C6AfXkkT6r50pdnAm4zBF9izturilHmxqDQO0thY9tK68qGrU52p8cgarmh8aagTOo432cQhp3YD+ZBS0B0OVw8HjnGc6bPz3azsf0xBPTR83kCCqXOPlteaAjZTPp9NJkaMh3kun0FxxhnsZBpaADUvZrLge8bQvdiKDSAF3ejlV21lHduUndJ36QeklNLt0k6viVr30ibD1hG+cnxh2+kCffdPyuHSyC61Vvye2j2TZmuZpWWzdDsu+/Dnc/Hf1OdGXMlscxCAAAAAElFTkSuQmCC"},{"n":"aGoldenNoise","en":"Long brown, pink or white noise files that loop","fr":"De longs fichiers de bruit brun, rose ou blanc en boucle","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUbFg0iGw8AAAB3WSVxVSNxWSsyJxQPDAiVdjnEm0q6lEisiELPpU98Yi+HajJ/fwBiTCVJOBqngz2RbCxYRSLMmDt/AADdsVjkqUQ9MBhdRh5VVQBmTCGgfjzTm0HgqEP1uUbkuFxVAABhSR+EYimBYCi+izfZoT7Xo0H/fwDnpz///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAhse+AAAAQHRSTlP+/wCcpv///v////////8C+Pv/bv8tAv8d/+cD3f8pIhn/A+KepDcpJwIgAQAAAAAAAAAAAAAAAAAAAAAAAAAAPtcSJwAAAbhJREFUeNqF1Yl2qyAQBuABhWGTgEuT7u1d2ru8//t1UI/GCnFOTpKDXwCB/AKn+s9v1im9wfTlT1cVqvucJKSPt19RskLJ+PvCHxM88ZcnhlAsZGEgBNTf01Xz2tVVY7jwO4I1y7ANZTVBPkTMu1ViHGiOnSy5VcqOYMWKbpGsuoL51VkmucDt4smtzEJCYDyyuakAgYEyAEYBExJycGK9TRAJInsX9KtZ7qA4M1RWBKOkdAGlSEN8gyC1ROFiUJbKm8YJFt/lHuL9uRdCe62sopdptDDCZaDqnXCNboyy7QSpTxfsdyjPwgndaE/weYZaaOF20I3QJEhD+1tQJ9isUNyG9gDSzVCrIOjbK7i/GUDpaHlo6ARbb2lxxuXZ7fW44EHH4NtngoZ6YzELaRchOEDfhtD6e6n7cQszkDYhKga+RbR0zFwP6794C6et9C2A9fMxK8F0gqQEbJvx4K4XRrgNhhEQhs1AGQibjCjPsVDVGAB4xHAMgJd4DFOk/KCQOpQppO74JeBtiQ+v/JSCdPgJZUpXHj5SkHLK3X91lCUoY/3K/y5hP3RVna2qG5awn58PB4+PL8KEF78nW4aZAAAAAElFTkSuQmCC"},{"n":"aGoldenMeme","en":"Memes from popular templates or your own pictures","fr":"Des mèmes à partir de modèles connus ou de vos images","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFQwjGw8AAAAQDAiGaTJrVit3WSXvuVNxVSORczgvJRP/1W1jTCNGNhp/fwD8y2PYqU6fgEL5xFtaRyKRbCzMmDt+Yi1YQx5/AACkhUTmu2LkqUQ7MBhVVQBmTCGafkHTm0HKn0rgqEP1uUb/4HJVAABhSR+EYimBYCi+izfZoT7Xo0HbsFb/fwDnpz///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACtB0UfAAAAQHRSTlP+/wD+//+c/6b////7/AL//////24t//MC//8d/wPd/yn/Ihn/A+KepDcpJ/8CIAEAAAAAAAAAAAAAAAAAAAAAaO89+QAAAa5JREFUeNqNlQl7gyAMhhMQ0VRaNo9eu+97///fLYDt1ILb9/RBhLckrcknCNa3mNXSDRAm702eUPMWSHCX+2dDmBCZl724dOBS3FyhhKQkVi1DwOddDZZ/jxosVnuxYbDAKTOlsWBQtKaPKyPqd0zLOTYUbkhFRAGlhsHcny/r3SKiXe1JzI8g7Vbb8kTb1Y76JAOIUi228iRLkNuFkjgBM0BzfTbQtUHIImAJUD4M83twK1EQKRuJMAXi+OFhFFxxjkhEfqB+CtkqDvKWMUDkRn+XAgnUh1WIyloFsyeCMrUDa6MA50Pzh0P7ySyIo8KMgeeZdDsXhz/xIoQ+T4Gke7nwKKcgHECETmtrte58bA9CFORffGvtrQrzFAjSdx0/Ez+BGFjpjKu3G9ZExzWb6cqX+Bjk7+uBOEYCBBo3wvTE0Fu6jLVCqesxCGRt2WUTdaW1oZmL33ZdWx2RXYfGzr0ByGAAdXWi+rDnDODmn5byyCY1Y3rQp7iBjdhXcp6U6zuxdEbaPkEa5Z31qzNSwb77VRhKgWSKO/F5NPu2yYuo8qY9mn3/fvjj9fEDKmIeKVriYfgAAAAASUVORK5CYII="},{"n":"aGoldenReaction","en":"Finds the perfect reaction GIF or picture","fr":"Trouve le GIF ou l'image de réaction parfaite","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUbFg8jHBJvUyItJBQAAAD//3LtuFJIOR3/4lVvVymnhkHEmkhaSCT/9Vb9zWWGaDCVdDU8MBnTpUywiDwMCwr1wVqmei/irElhTCX/AAB/fwBaRB5hSR58Yi7nqD3/0mhVVQCacSy3kUXpqkL//wB+XSadcy2jfTf/fwD///9LPSB/AACYbyqQayqvgjLDkj3ds1jssEL//43//6oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABHUgPVAAAAQHRSTlP+/9b/AAr+/hL////+D/////////3/iP//AQL9+f8u/wOv/y4Bvo3/AgL/ApW5g/r/KgkDAAAAAAAAAAAAAAAA+gdz7wAAAetJREFUeNqNlIlyozAQREeMkAISIAuDAV+xs9kkm+z9//+2I3GY2IC3q1wW8NQzQ4kGTnqkXzij7jEHzmvOf5fPwZzKJ86/eJC//dghzAp3Zegdm/Ak17CgNZ6SpoZHXi5zjix5A/ywG3PsohG5PVDpEuGu8CuBz8NVZOKxMnkhgzcIg26t7fGYjnVM99DXD8IBxF9pXOmxMpFGg2MygOZoqOt+Lr+oUstuQKYKCasokugGlrSgP3fvBrQCMbZKrQjAMy1oRzwFKrFi6OTAbuHAtnjwMAYBc1v5d63t2W2YBWWRxoAMwaRFBfMgQ6M0I5BJlXtHMQMyR/n2/OxLIHEMWDfTMsi+ZbrjFkEmbSF0VzqfBDe+R9iLTBgP4uTU2IORMCJrHWGvphxtWxrPhZUe1MZEOA8yrNqpMkHKu+M/An3jvjPw7zwSKqrywrSWA8iot3436zZW1Lm1eOVIB0Ko7CKd03Do61ydcMAXcVHxYgR9B9IqvAHBnetBervZGGOJZrfg52+5UkLYfWR6xz/BVEq41426Qi2E6UAeXKVCnyesHZE6cODfe5HSkj5SnnbrO6TQkkLqlSzvkD+jD/4KdZOclkmQ35P32kVzUm6XonlbJhTibdgfyuB/wr5unK3Twyf5W/SoISv+DwFtIM7J4OulAAAAAElFTkSuQmCC"},{"n":"aGoldenEditor","en":"A video editor with a timeline and an export queue","fr":"Un montage vidéo avec ligne de temps et file d'exports","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFgwAAADmt1B5XCIiGw4yJxIODAj0yWTds1FZSSWPdDbCnUpTQRzEmTmzhi9HOBeJbC48MRjUqUmLaCaqVQC4l0ruwlxnTh1VAACjeyyuhzP/f3///1pwWii6kjn/605pUB55YSz80WpgTylqUCDOoT7gr0XjvGD//2YAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADRwKc4AAAAQHRSTlP+AP+l/v/+/////////1P/////igP//90DeP8CC///Ddf////X////CgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA3u6p+QAAAYVJREFUeNqVlQl2gyAQQAEZUFGIGkxjszTd73/CjoipC0bznwaUn1EcGQlF9vQhbpi47klX0QKV/qVefKH6DThZgMOnRgXFV3o0QpBFhDBHlMieavNAc6rRdE/o9bDioXm44qU1rIugUaym8xBuG8+oQjEanyKJslYlZPz3aCTyDiul9d2wKFqwhbLk4v9wJhaJ46MQyvLEU8zFQkr53u4xRmwPOoqpKBLJWCxrxupCKWAemYiZiI45lzgIA7GeiSRrFbGbiCwjczFmtwv+DMU4KPasRIQm70i5suD7eQOBB96mAgBfYaVcO0zNQHQnu0GlCPgU9uooIvTgPfroEIgIlsUexn4s8HOK3HggM3WfNkyINDx1BFJYsyGG75w4m7XIRh4rnLgLimV/j3EZtxFb5iK+rvdo3yX7AnJOWzPwwCHzmDzPcBwKwC24FPr2chGEb1hcpGncGuSLYr9gMSHTtR6FCkCopFXPlJRNRer0TNnbWkjXS/PBl+bVYn+i96/Cls/HH7C4F0cNTidOAAAAAElFTkSuQmCC"},{"n":"aGoldenDiagnose","en":"Finds out why your games crash","fr":"Trouve pourquoi vos jeux plantent","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFQ0iGw8AAADsulh3WSVxVSQtJBMRDQluVyuFajNGNxqWdzrTp1BVQyH0wV1/fwD/0WmsiELEm0r8y2WOaiu7lEjJlTxVVQA9MRjdsVddRh5gSR9lTCFiSSB4YDGohD3YoT3cp0Trq0TssUN/AAB/f3+BYSiBYCi6iDbXnEHbpz3srT/hpUP//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADs5Wh/AAAAQHRSTlP+/gD/nKb//v///f////8C/////27/LAP//+jj3uP//yUhGhoCAp2iOCcdHCIBAAAAAAAAAAAAAAAAAAAAAAAA1rJMXAAAAcpJREFUeNqNlYd2qzAMhmUEMtiChJmke9zd9v1frzJ2WIHk/udgbPHhIQkBkejrEF3TzjXgOy9NvKHmryfB3d5+GVIbIvP7w5EgTfegNGxKq8dOINhF7w+jdTrXaH38F+3gECVqlZuQKhEwejV6nRtJbTrZY0Nb3EhSI2CsNrkBVfEEVNfAZAQHvwXNyAV46cNVEOCYip6e0kHUm+egAiqx3u/37gqqsSRPjqACcxJ7lmXWZmfJm2x6cjIjcd0e3f1kx7ibtmaazai0rVsFiqCUR0SldacXQ1tnWs2WZsyBCAyidPLCjcRV0uP50garPqgWq8JKi1VwVoW0ANk6IefYEnOFZT+2jGYBYtErhYpTLM3JDwu8ADnvRSCzYgrGD3NeLC2H8WmpIEfkozonot/sCOqsaMknBjGWymcFUFtkeuFw2b6BcPI0+NyU4fTTpDCM/OwjxyGKz4wVXWQPkLhiIbbnz2QKgqY8nSmnIewz0LF6vb8Etz7CAMJ/aLn0puK+AOhbmO4LwIu5DbqS4oqUvr3FH1L23u71dVLfvbpqJoX0HrZReXL3J/rpSvMhek8MbYFkkk9BzsW+a+JkVXHTDcU+/B9u/D6+AWmIGNCRkVXxAAAAAElFTkSuQmCC"},{"n":"aGoldenStorage","en":"What takes room on your drives, and cleaning it up","fr":"Ce qui prend de la place sur vos disques, et le ménage","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUbFw8iHBEAAAAqIxWYbi0NDArMlT2Ncjv0x2jlqkk6MSL/5XztuFiIaDDPmkOJdEHXpEtIOByZcC5rVSxFOSFVRSZpTiOqVQCkdzDCjDiwikP+1XOzhju4lk82LiB8ZznZmz1WQB6qVVWnfDW+iji1gjX/AAD/qlXkvGSdgkY8MR2Bb0C/ijfBizjamUHeu2b4w13aoEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACPN1IeAAAAQHRSTlP+/gD+yf7/////////+v/////I/////wOxef///////yX/A/98pgED/////4CCI///IwAAAAAAAAAAAAAAAAAAZ56bUAAAAjBJREFUeNqNlQt3qyAMx4MRhQ4c1kerta+77q57737/L3cTrFOr3dn/eIDKzxAgSSEg/Ql+lJ+GIPgbBIdqvQzDZbjklhVyH/KvdXXwCDD9bo94U0f73lpcPT2WIOGmJJSPT6sAVsEpG2CC1HYDNDsFKwg+LAw5EEDrkZ0BCfaDlj4d5RBDLM7qc7tH6I3K44nANQ443OVY3ym12XxmAxLXBIZiwC0Wi112JpCe+57EcAR6boEC8+JZERl/+ymGYMshcfwid4QWHdmC2K1M4I44L0Aitx2IA/BikDg/g1Cos8ov5AT0XLHdFkwmRu1/AMWLUcrQAOIvE09B4V3k+cw4ZzJA2BtTX05oDhS5JuX0hTVsUcwsvfN7hiyKMu5rY+ycj0IUde3J9nkhD4pZEGJjGriEq4BG66SLtiuw1ImOfQBRE2unS5gBvUkimwJpX0XDH31HxXVQiAedOB01TaRdoh/EfFD4sLWJixJS5JwVfZgNQU4W8i2NI6e1i+KUfBXdZkYWJYtawDRF8EN+cQ3KPL6/6HW/f+3GNpdjUGabu1ltfC73ICr1bOMrWWspJXAIylw5ORH77RQv3oMph/1YlAznXCYqHYNmOyk6qfnKZGK+wTVKButpnSoykDWD0heAyo900uVfL7KEifZ2KgIPlm3RLUcTJRHdOB+e/cdl761kL2w0K8s7KN+47HEh9YchZuTvsS2kXHYrmyLHzpSjQEltNSr24Q2Niv1v/j7+A9GNJQxNu0XbAAAAAElFTkSuQmCC"}], SHOW_DEFAULT = false;
+  var KEY = "ag-hubbar", ME = (document.querySelector("script[data-agname]") || { getAttribute: function () { return ""; } }).getAttribute("data-agname") || document.title || "";
+  var ONLY_CARD = (document.getElementById("ag-hubbar") || {}).getAttribute && document.getElementById("ag-hubbar").getAttribute("data-agbar") === "settings";
+  APPS = APPS.filter(function (a) { return ME.toLowerCase().indexOf(a.n.toLowerCase()) !== 0; });      // not the app you're in
+  var FR = /^fr/i.test(document.documentElement.lang || "");
+  var T = FR ? { get: "Obtenir aGoldenHub", more: "Autres apps aGolden", hide: "Cacher la barre (Paramètres pour la remettre)", h: "aGoldenHub",
+                 why: "aGoldenHub garde toutes vos apps aGolden au même endroit : installer, versions et mises à jour.", sw: "Montrer la barre aGoldenHub en bas de l'app", swWhy: "Elle passe d'une app aGolden à l'autre, avec le bouton pour obtenir aGoldenHub." }
+               : { get: "Get aGoldenHub", more: "More aGolden apps", hide: "Hide the bar (Settings brings it back)", h: "aGoldenHub",
+                 why: "aGoldenHub keeps all your aGolden apps in one place: installing, versions and updates.", sw: "Show the aGoldenHub bar at the bottom of the app", swWhy: "It goes through the other aGolden apps, with the button to get aGoldenHub." };
+  // the bar: shown until you hide it (your own copies), or hidden until you turn it on (public copies: every option starts off)
+  function shown() { if (ONLY_CARD) return false; try { var v = localStorage.getItem(KEY); return v === null ? SHOW_DEFAULT : v !== "0"; } catch (e) { return SHOW_DEFAULT; } }
+  function setShown(on) { try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {} draw(); }
+  /* opens the hub's download page in the browser: Neutralino's own call, else a plain link (Windows apps send new
+     windows to the browser; the phone apps send links that leave the app to the browser) */
+  function openHub() {
+    try { if (window.Neutralino && Neutralino.os && Neutralino.os.open) { Neutralino.os.open(HUB); return; } } catch (e) {}
+    var a = document.createElement("a"); a.href = HUB; a.target = "_blank"; a.rel = "noopener"; a.style.display = "none"; document.body.appendChild(a); a.click(); a.remove();
+  }
+  var css = "#ag-hb{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:flex;align-items:center;gap:10px;height:44px;box-sizing:border-box;padding:0 10px 0 12px;padding-bottom:env(safe-area-inset-bottom);" +
+    "background:var(--panel,var(--card,#1c1f25));border-top:1px solid var(--line,#2c3038);color:var(--text,var(--fg,#e8e6df));font-size:13px;line-height:1.2;box-shadow:0 -4px 14px rgba(0,0,0,.25)}" +
+    "#ag-hb .agh-more{flex:0 0 auto;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--gold,#e3b341);white-space:nowrap}" +
+    ".agh-roll{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;transition:opacity .35s}" +
+    ".agh-roll.out{opacity:0}.agh-roll img{width:24px;height:24px;flex:0 0 auto;border-radius:4px}" +
+    ".agh-roll b{flex:0 0 auto;font-weight:700;white-space:nowrap}.agh-roll span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim,#9a9aa0)}" +
+    ".agh-get{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;margin:0!important;padding:6px 10px!important;border-radius:3px!important;border:1px solid var(--gold,#e3b341)!important;background:rgba(227,179,65,.14)!important;color:var(--gold,#e3b341)!important;font:inherit!important;font-weight:700!important;cursor:pointer;white-space:nowrap;width:auto!important;min-height:0!important}" +
+    ".agh-get img{width:18px;height:18px}.agh-get:hover{background:rgba(227,179,65,.26)!important}" +
+    "#ag-hb .agh-x{flex:0 0 auto;margin:0!important;padding:4px 6px!important;border:0!important;background:transparent!important;color:var(--dim,#9a9aa0)!important;font-size:15px!important;cursor:pointer;width:auto!important;min-height:0!important}" +
+    "html.ag-hb-on body{padding-bottom:44px!important;padding-bottom:calc(44px + env(safe-area-inset-bottom))!important;box-sizing:border-box}" +
+    "@media (max-width:520px){#ag-hb .agh-more{display:none}.agh-roll span{display:none}}" +
+    "@media (max-width:360px){.agh-get .agh-t{display:none}}" +
+    "@media (prefers-reduced-motion:reduce){.agh-roll{transition:none}}" +
+    "#ag-hubcard .agh-sw{display:flex;align-items:center;gap:12px;padding:2px 0 10px;cursor:pointer}#ag-hubcard .agh-st{flex:1 1 auto;min-width:0;font-size:15px}#ag-hubcard .agh-st small{display:block;opacity:.7;font-size:12.5px;margin-top:2px}" +
+    "#ag-hubcard .agh-tg{position:relative;display:block;width:46px;height:26px;flex:0 0 auto}#ag-hubcard .agh-tg input{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}" +
+    "#ag-hubcard .agh-tg i{position:absolute;inset:0;border-radius:999px;background:var(--line,#2c3038);transition:background .15s;pointer-events:none}#ag-hubcard .agh-tg i::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--dim,#9aa1ad);transition:transform .15s,background .15s}" +
+    "#ag-hubcard .agh-tg input:checked+i{background:rgba(227,179,65,.35)}#ag-hubcard .agh-tg input:checked+i::after{transform:translateX(20px);background:var(--gold,#e3b341)}" +
+    "#ag-hubcard .agh-box{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:6px 0 10px;border-left:2px solid var(--gold,#e3b341);background:rgba(227,179,65,.06)}";
+  var rolls = [], at = Math.floor(Math.random() * APPS.length), timer = 0;
+  function rollEl() { var r = document.createElement("div"); r.className = "agh-roll"; r.innerHTML = "<img alt=''><b></b><span></span>"; rolls.push(r); fill(r); return r; }
+  function fill(r) { var a = APPS[at % APPS.length]; if (!a) return; r.querySelector("img").src = a.i; r.querySelector("b").textContent = a.n; r.querySelector("span").textContent = FR ? a.fr : a.en; r.title = a.n + " · " + (FR ? a.fr : a.en); }
+  function next() {
+    rolls = rolls.filter(function (r) { return r.isConnected; }); if (!rolls.length || document.hidden) return;
+    rolls.forEach(function (r) { r.classList.add("out"); });
+    setTimeout(function () { at = (at + 1) % APPS.length; rolls.forEach(function (r) { fill(r); r.classList.remove("out"); }); }, 350);
+  }
+  function getBtn() { var b = document.createElement("button"); b.type = "button"; b.className = "agh-get"; b.innerHTML = "<img alt=''><span class='agh-t'></span>"; b.querySelector("img").src = HUBICON; b.querySelector(".agh-t").textContent = T.get; b.title = T.get + " (" + HUB.replace(/^https:\/\//, "") + ")"; b.onclick = openHub; return b; }
+  function bar() {
+    var b = document.createElement("div"); b.id = "ag-hb";
+    var more = document.createElement("span"); more.className = "agh-more"; more.textContent = T.more;
+    var x = document.createElement("button"); x.type = "button"; x.className = "agh-x"; x.textContent = "✕"; x.title = T.hide; x.setAttribute("aria-label", T.hide); x.onclick = function () { setShown(false); };
+    b.append(more, rollEl(), getBtn(), x); return b;
+  }
+  function card() {
+    var c = document.createElement("div"); c.className = "card"; c.id = "ag-hubcard";
+    var h = document.createElement("div"); h.className = "sec"; h.style.marginTop = "0"; h.textContent = T.h;
+    var why = document.createElement("div"); why.style.cssText = "font-size:13px;opacity:.85;margin-bottom:4px"; why.textContent = T.why;
+    var box = document.createElement("div"); box.className = "agh-box"; box.append(rollEl());
+    var g = getBtn(); g.style.marginBottom = "10px";
+    var sw = document.createElement("label"); sw.className = "agh-sw";
+    sw.innerHTML = "<span class='agh-st'></span><span class='agh-tg'><input type='checkbox' id='ag-hubbar-on'><i></i></span>";
+    sw.querySelector(".agh-st").textContent = T.sw; var sm = document.createElement("small"); sm.textContent = T.swWhy; sw.querySelector(".agh-st").appendChild(sm);
+    var inp = sw.querySelector("input"); inp.checked = shown(); inp.onchange = function () { setShown(inp.checked); };
+    if (ONLY_CARD) sw.style.display = "none";
+    c.append(h, why, box, g, sw); return c;
+  }
+  /* where Settings is (the same search as the Updates card); the card goes right above Updates and Danger zone */
+  function settingsRoot() {
+    var own = document.querySelector("[data-ag-secroot]"); if (own) return own;          // an app that names its own Settings area
+    var u = document.getElementById("ag-upd"); if (u && u.parentNode && u.parentNode !== document.body) return u.parentNode;
+    var d = document.getElementById("ag-danger"); if (d && d.parentNode && d.parentNode !== document.body) return d.parentNode;
+    return null;
+  }
+  /* the app's own bars fixed to the bottom (a phone tab bar…) move up above this bar, so none of their buttons hide under it */
+  function lift(on) {
+    var all = document.body.querySelectorAll("*"), i, e, cs;
+    for (i = 0; i < all.length; i++) {
+      e = all[i]; if (e.id === "ag-hb" || e.closest("#ag-hb")) continue;
+      if (e.hasAttribute("data-aghb-lift")) { if (!on) { e.style.removeProperty("bottom"); e.removeAttribute("data-aghb-lift"); } continue; }
+      if (!on) continue;
+      cs = getComputedStyle(e); if (cs.position !== "fixed" || cs.display === "none") continue;
+      var bt = parseFloat(cs.bottom); if (!(bt >= 0 && bt <= 8) || e.getBoundingClientRect().height > innerHeight * 0.6) continue;
+      e.setAttribute("data-aghb-lift", ""); e.style.setProperty("bottom", (bt + 44) + "px", "important");
+    }
+  }
+  var busy = false;
+  function draw() {
+    busy = true;
+    try {
+      var on = shown(), b = document.getElementById("ag-hb");
+      document.documentElement.classList.toggle("ag-hb-on", on);
+      if (on && !b) document.body.appendChild(bar()); else if (!on && b) b.remove();
+      lift(on);
+      var root = settingsRoot(), c = document.getElementById("ag-hubcard");
+      // while the start setup shows the card on one of its screens, it stays there (the setup puts it back after)
+      if (root && !window.agSetupOpen) {
+        if (!c) c = card();
+        // near the bottom of Settings: below Display and Start setup, right above Updates (Check for updates) and Danger zone
+        var first = document.getElementById("ag-upd") || document.getElementById("ag-danger"); if (first && first.parentNode !== root) first = null;
+        if (c.parentNode !== root || (first ? c.nextElementSibling !== first : root.lastElementChild !== c)) root.insertBefore(c, first);
+        var i = c.querySelector("#ag-hubbar-on"); if (i && i.checked !== on) i.checked = on;
+      }
+    } finally { setTimeout(function () { busy = false; }, 0); }
+  }
+  function go() {
+    if (!APPS.length) return;
+    var st = document.createElement("style"); st.id = "ag-hubbar-css"; st.textContent = css; document.head.appendChild(st);
+    draw(); timer = setInterval(next, 6000);
+    var t = 0; new MutationObserver(function () { if (busy || t) return; t = setTimeout(function () { t = 0; var c = document.getElementById("ag-hubcard"), r = settingsRoot(); if ((r && (!c || c.parentNode !== r)) || (shown() && !document.getElementById("ag-hb"))) draw(); else if (shown()) { busy = true; lift(true); setTimeout(function () { busy = false; }, 0); } }, 300); }).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+})();
+</script>
 </body>
 </html>

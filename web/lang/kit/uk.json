@@ -132,5 +132,12 @@
  "AMOLED is pure black: on a phone screen those pixels switch off.": "AMOLED – це чистий чорний колір: на екрані телефону ці пікселі вимикаються.",
  "Checking for updates…": "Перевірка наявності оновлень…",
  "Couldn't check": "Не вдалося перевірити",
- "Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.": "Натисніть відсоток, щоб повернутися до 100%. На ПК, Ctrl + колесо миші також змінює його."
+ "Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.": "Натисніть відсоток, щоб повернутися до 100%. На ПК, Ctrl + колесо миші також змінює його.",
+ "Search languages (Français, French, fr…)": "Пошук мов (Français, French, fr…)",
+ "No language matches.": "Не знайдено жодної мови.",
+ "Search languages": "Пошук мов",
+ "This copy has no list of the files it came with, so only its .exe is deleted; the rest of its folder stays:": "У цієї копії немає списку файлів, з якими вона поставлялася, тому видаляється лише її .exe; решта її папки залишаються:",
+ "{1} files the app came with, in:": "{1} файлів, які постачалися з додатком, у:",
+ "Only files exactly as they were when it was built (same name, size and SHA-256) are deleted. Folders are removed only if nothing else is left in them.": "Видаляються лише файли, які точно такі ж, як при створенні (така ж назва, розмір і SHA-256). Папки видаляються лише якщо в них нічого не залишилося.",
+ "These stay (changed since it was built):": "Ці залишаються (змінені з моменту створення):"
 }
