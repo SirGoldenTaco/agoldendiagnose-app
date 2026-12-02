@@ -71,7 +71,7 @@ jobs:
           New-Item -ItemType Directory -Force native | Out-Null
           & $csc /nologo /optimize /target:exe /platform:x64 /out:native\agd-helper.exe /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Xml.dll helper\AgdHelper.cs
           if ($LASTEXITCODE -ne 0) { throw "The helper didn't compile." }
-      - name: Build aGoldenDiagnose-windows.zip
+      - name: Build aGoldenDiagnose.exe (and the bridge zip for the folder edition)
         shell: bash
         working-directory: desktop
         env:
@@ -81,15 +81,14 @@ jobs:
           echo '{"token":""}' > update-config.json
           npm pkg set version="${TAG#v}.0"
           npm install
+          # one aGoldenDiagnose.exe that runs from any folder (its helper is inside it, copied out and checked when it runs)
           npm run dist
-          # one folder, aGoldenDiagnose\, with aGoldenDiagnose.exe and its helper side by side, zipped as it is
-          rm -rf zip && mkdir zip && cp -r dist/win-unpacked zip/aGoldenDiagnose
-          test -f zip/aGoldenDiagnose/aGoldenDiagnose.exe && test -f zip/aGoldenDiagnose/agd-helper.exe
-          (cd zip && 7z a -tzip -mx=9 ../aGoldenDiagnose-windows.zip aGoldenDiagnose > /dev/null)
-          # 1.78 only: the same app once more as a single aGoldenDiagnose.exe, so copies of 1.77 and older (which look for
-          # that name) can update; it then offers to move itself to the folder. Remove these lines in the next version.
-          npx electron-builder --win portable --x64 --publish never -c.portable.artifactName=aGoldenDiagnose.exe -c.portable.unpackDirName=aGoldenDiagnose
           cp dist/aGoldenDiagnose.exe aGoldenDiagnose.exe
+          # only for copies of the folder edition (1.78 to 1.118): their updater looks for this zip, with
+          # aGoldenDiagnose\aGoldenDiagnose.exe and agd-helper.exe in it. The .exe in it is the same single .exe as above;
+          # once it runs, it removes what the folder edition was made of (only its own files, exactly as built).
+          rm -rf zip && mkdir -p zip/aGoldenDiagnose && cp aGoldenDiagnose.exe native/agd-helper.exe zip/aGoldenDiagnose/
+          (cd zip && 7z a -tzip -mx=9 ../aGoldenDiagnose-windows.zip aGoldenDiagnose > /dev/null)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows
@@ -212,19 +211,19 @@ jobs:
             fi
             echo "## Download"
             echo
-            echo "- **Windows:** download **aGoldenDiagnose-windows.zip**, unzip it anywhere you like, and run **aGoldenDiagnose.exe** in the \`aGoldenDiagnose\` folder (nothing to install; the app and its helper run from that folder). If Windows says the publisher is unknown, choose More info, then Run anyway."
-            echo "- **Already have 1.77 or older (the single aGoldenDiagnose.exe)?** It updates itself to this version's **aGoldenDiagnose.exe**, a last single-file copy kept here only for that. When it opens, it offers to move itself to the folder (it downloads the zip, checks its SHA-256, unzips it beside itself or in its place, opens it, and the single file is deleted; settings and reports are kept). New downloads: use the zip."
+            echo "- **Windows:** download **aGoldenDiagnose.exe** and run it from any folder you like (nothing to install; you can move it later). Everything it keeps goes in \`C:\\Users\\<you>\\aGolden\\aGoldenDiagnose\` (Settings, Files, and its helper in bin). If Windows says the publisher is unknown, choose More info, then Run anyway."
+            echo "- **aGoldenDiagnose-windows.zip** is only for copies of the folder edition (1.78 to 1.118): they update themselves with it to the single .exe. New downloads: use aGoldenDiagnose.exe."
             echo "- **Linux:** download **aGoldenDiagnose.AppImage**, allow it to run as a program (\`chmod +x aGoldenDiagnose.AppImage\`), and start it. See the README if it needs FUSE 2."
             echo
             echo "All were built by GitHub from this repository's source at commit \`${commit:0:7}\`: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo
             echo "SHA-256:"
-            echo "- \`aGoldenDiagnose-windows.zip\`: \`$sumW\`"
-            echo "- \`agd-helper.exe\` (the helper inside the zip, in the \`aGoldenDiagnose\` folder): \`$sumH\`"
+            echo "- \`aGoldenDiagnose.exe\`: \`$sumS\`"
+            echo "- \`agd-helper.exe\` (the helper inside the app, copied to the bin folder when it runs; also in the zip): \`$sumH\`"
             echo "- \`aGoldenDiagnose.AppImage\`: \`$sumL\`"
-            echo "- \`aGoldenDiagnose.exe\` (the last single-file copy, only for updating 1.77 and older): \`$sumS\`"
+            echo "- \`aGoldenDiagnose-windows.zip\` (only for updating the folder edition, 1.78 to 1.118): \`$sumW\`"
             echo
-            echo "**Check that a download is really from this code:** the zip, the helper inside it, the AppImage and the single aGoldenDiagnose.exe each carry a build attestation signed by GitHub. With the GitHub command-line tool: \`gh attestation verify aGoldenDiagnose-windows.zip -R $GITHUB_REPOSITORY\` (or \`aGoldenDiagnose.AppImage\`, \`agd-helper.exe\` or \`aGoldenDiagnose.exe\`). Attestations: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/attestations"
+            echo "**Check that a download is really from this code:** aGoldenDiagnose.exe, its helper, the AppImage and the zip each carry a build attestation signed by GitHub. With the GitHub command-line tool: \`gh attestation verify aGoldenDiagnose.exe -R $GITHUB_REPOSITORY\` (or \`agd-helper.exe\`, \`aGoldenDiagnose.AppImage\` or \`aGoldenDiagnose-windows.zip\`). Attestations: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/attestations"
             if [ "$VT" = "yes" ]; then
               echo
               echo "**Virus scans** (VirusTotal, about 70 antivirus engines; the results appear a few minutes after release):"
@@ -237,7 +236,7 @@ jobs:
             fi
           } > notes.md
           gh release delete "$TAG" --yes --cleanup-tag -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || true
-          gh release create "$TAG" aGoldenDiagnose-windows.zip aGoldenDiagnose.AppImage aGoldenDiagnose.exe -R "$GITHUB_REPOSITORY" --target "$commit" --title "aGoldenDiagnose ${TAG#v}" --latest --notes-file notes.md
+          gh release create "$TAG" aGoldenDiagnose.exe aGoldenDiagnose.AppImage aGoldenDiagnose-windows.zip -R "$GITHUB_REPOSITORY" --target "$commit" --title "aGoldenDiagnose ${TAG#v}" --latest --notes-file notes.md
           # only the 3 newest downloads are kept; the tags of older versions stay, so their code and the differences stay readable
           gh release list -L 100 --exclude-drafts --json tagName,createdAt -q 'sort_by(.createdAt) | reverse | .[3:] | .[].tagName' -R "$GITHUB_REPOSITORY" |
           while read -r t; do [ -n "$t" ] && gh release delete "$t" --yes -R "$GITHUB_REPOSITORY" || true; done
