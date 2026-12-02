@@ -71,7 +71,7 @@ jobs:
           New-Item -ItemType Directory -Force native | Out-Null
           & $csc /nologo /optimize /target:exe /platform:x64 /out:native\agd-helper.exe /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Xml.dll helper\AgdHelper.cs
           if ($LASTEXITCODE -ne 0) { throw "The helper didn't compile." }
-      - name: Build aGoldenDiagnose.exe (and the bridge zip for the folder edition)
+      - name: Build aGoldenDiagnose.exe
         shell: bash
         working-directory: desktop
         env:
@@ -81,20 +81,26 @@ jobs:
           echo '{"token":""}' > update-config.json
           npm pkg set version="${TAG#v}.0"
           npm install
-          # one aGoldenDiagnose.exe that runs from any folder (its helper is inside it, copied out and checked when it runs)
+          # one aGoldenDiagnose.exe that runs from any folder. Its helper is packed inside it (copied out and checked
+          # when it runs) and is never shipped as a separate file, so no loose agd-helper.exe is ever handed out.
           npm run dist
           cp dist/aGoldenDiagnose.exe aGoldenDiagnose.exe
-          # only for copies of the folder edition (1.78 to 1.118): their updater looks for this zip, with
-          # aGoldenDiagnose\aGoldenDiagnose.exe and agd-helper.exe in it. The .exe in it is the same single .exe as above;
-          # once it runs, it removes what the folder edition was made of (only its own files, exactly as built).
-          rm -rf zip && mkdir -p zip/aGoldenDiagnose && cp aGoldenDiagnose.exe native/agd-helper.exe zip/aGoldenDiagnose/
+          # The real helper that was built and packed inside the .exe: kept only to attest it and list its SHA-256 (so
+          # the copy the app writes to ...\aGolden\aGoldenDiagnose\bin can be checked). It is NOT released on its own.
+          cp native/agd-helper.exe agd-helper.exe
+          # The folder edition (1.78 to 1.118) updates only through a zip whose updater checks that a file named
+          # agd-helper.exe exists. It gets a harmless placeholder (NOT the real helper); the single .exe inside ignores
+          # it, runs its own bundled helper and cleans the old folder on first run.
+          rm -rf zip && mkdir -p zip/aGoldenDiagnose && cp aGoldenDiagnose.exe zip/aGoldenDiagnose/
+          printf 'placeholder: the real helper is packed inside aGoldenDiagnose.exe (copied to ...\\aGolden\\aGoldenDiagnose\\bin when it runs). This file only satisfies the 1.78-1.118 updater check and is deleted on first run.' > zip/aGoldenDiagnose/agd-helper.exe
           (cd zip && 7z a -tzip -mx=9 ../aGoldenDiagnose-windows.zip aGoldenDiagnose > /dev/null)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows
           path: |
-            desktop/aGoldenDiagnose-windows.zip
             desktop/aGoldenDiagnose.exe
+            desktop/aGoldenDiagnose-windows.zip
+            desktop/agd-helper.exe
           if-no-files-found: error
           retention-days: 1
   linux:
@@ -147,24 +153,24 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: out
-      - name: Put the files side by side (and the helper, taken out of the zip, to check and attest it on its own)
+      - name: Put the files side by side
         shell: bash
         run: |
-          cp out/windows/aGoldenDiagnose-windows.zip aGoldenDiagnose-windows.zip
           cp out/windows/aGoldenDiagnose.exe aGoldenDiagnose.exe
+          cp out/windows/aGoldenDiagnose-windows.zip aGoldenDiagnose-windows.zip
+          cp out/windows/agd-helper.exe agd-helper.exe
           cp out/linux/aGoldenDiagnose.AppImage aGoldenDiagnose.AppImage
-          unzip -p aGoldenDiagnose-windows.zip aGoldenDiagnose/agd-helper.exe > agd-helper.exe
-          test -s agd-helper.exe
       # A signed record, kept by GitHub, saying these exact files were built by this workflow from this repository's code.
       # Anyone can check a download with:  gh attestation verify <file> -R SirGoldenTaco/agoldendiagnose-app
+      # agd-helper.exe is attested (so the copy the app writes to bin can be checked) but is NOT released on its own.
       - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
           subject-path: |
-            aGoldenDiagnose-windows.zip
             aGoldenDiagnose.AppImage
-            agd-helper.exe
             aGoldenDiagnose.exe
-      # Optional: a VirusTotal scan of the files, when the repository has a VT_API_KEY secret. Only the public files are sent.
+            aGoldenDiagnose-windows.zip
+            agd-helper.exe
+      # Optional: a VirusTotal scan, when the repository has a VT_API_KEY secret. The exe, the AppImage and the folder-edition zip (never the helper on its own).
       - name: Send the files to VirusTotal
         id: vt
         shell: bash
@@ -173,7 +179,7 @@ jobs:
         run: |
           if [ -z "${VT_API_KEY:-}" ]; then echo "No VirusTotal key on this repository: skipped."; echo "done=no" >> "$GITHUB_OUTPUT"; exit 0; fi
           ok=yes
-          for f in aGoldenDiagnose-windows.zip aGoldenDiagnose.AppImage agd-helper.exe aGoldenDiagnose.exe; do
+          for f in aGoldenDiagnose.AppImage aGoldenDiagnose.exe aGoldenDiagnose-windows.zip; do
             url=$(curl -fsS -H "x-apikey: $VT_API_KEY" https://www.virustotal.com/api/v3/files/upload_url | jq -r .data) || { ok=no; continue; }
             curl -fsS -H "x-apikey: $VT_API_KEY" -F "file=@$f" "$url" > /dev/null && echo "$f sent." || { ok=no; echo "$f couldn't be sent."; }
           done
@@ -186,7 +192,7 @@ jobs:
           COMMIT: ${{ needs.source.outputs.commit }}
           VT: ${{ steps.vt.outputs.done }}
         run: |
-          sumW=$(sha256sum aGoldenDiagnose-windows.zip | cut -d' ' -f1); sumL=$(sha256sum aGoldenDiagnose.AppImage | cut -d' ' -f1); sumH=$(sha256sum agd-helper.exe | cut -d' ' -f1); sumS=$(sha256sum aGoldenDiagnose.exe | cut -d' ' -f1)
+          sumL=$(sha256sum aGoldenDiagnose.AppImage | cut -d' ' -f1); sumS=$(sha256sum aGoldenDiagnose.exe | cut -d' ' -f1); sumW=$(sha256sum aGoldenDiagnose-windows.zip | cut -d' ' -f1); sumH=$(sha256sum agd-helper.exe | cut -d' ' -f1)
           commit="$COMMIT"
           # what changed: this version's part of the changelog, then the files that changed since the release before,
           # taken from the code itself, with a link to the line-by-line differences
@@ -212,27 +218,24 @@ jobs:
             echo "## Download"
             echo
             echo "- **Windows:** download **aGoldenDiagnose.exe** and run it from any folder you like (nothing to install; you can move it later). Everything it keeps goes in \`C:\\Users\\<you>\\aGolden\\aGoldenDiagnose\` (Settings, Files, and its helper in bin). If Windows says the publisher is unknown, choose More info, then Run anyway."
-            echo "- **aGoldenDiagnose-windows.zip** is only for copies of the folder edition (1.78 to 1.118): they update themselves with it to the single .exe. New downloads: use aGoldenDiagnose.exe."
             echo "- **Linux:** download **aGoldenDiagnose.AppImage**, allow it to run as a program (\`chmod +x aGoldenDiagnose.AppImage\`), and start it. See the README if it needs FUSE 2."
+            echo "- **aGoldenDiagnose-windows.zip** is only for copies of the folder edition (1.78 to 1.118) to update themselves to the single .exe; new downloads use **aGoldenDiagnose.exe**."
             echo
             echo "All were built by GitHub from this repository's source at commit \`${commit:0:7}\`: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo
             echo "SHA-256:"
             echo "- \`aGoldenDiagnose.exe\`: \`$sumS\`"
-            echo "- \`agd-helper.exe\` (the helper inside the app, copied to the bin folder when it runs; also in the zip): \`$sumH\`"
             echo "- \`aGoldenDiagnose.AppImage\`: \`$sumL\`"
-            echo "- \`aGoldenDiagnose-windows.zip\` (only for updating the folder edition, 1.78 to 1.118): \`$sumW\`"
+            echo "- \`aGoldenDiagnose-windows.zip\`: \`$sumW\`"
+            echo "- \`agd-helper.exe\`: \`$sumH\` — the background helper, built from \`desktop/helper/AgdHelper.cs\` and **packed inside aGoldenDiagnose.exe** (it is not downloaded on its own). The app copies it to \`...\\aGolden\\aGoldenDiagnose\\bin\` when it runs; this SHA-256 and its attestation let you check that copy. (The folder-edition zip above holds only a harmless placeholder of this name, not the helper.)"
             echo
-            echo "**Check that a download is really from this code:** aGoldenDiagnose.exe, its helper, the AppImage and the zip each carry a build attestation signed by GitHub. With the GitHub command-line tool: \`gh attestation verify aGoldenDiagnose.exe -R $GITHUB_REPOSITORY\` (or \`agd-helper.exe\`, \`aGoldenDiagnose.AppImage\` or \`aGoldenDiagnose-windows.zip\`). Attestations: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/attestations"
+            echo "**Check that a download is really from this code:** aGoldenDiagnose.exe, the AppImage, the zip and the helper each carry a build attestation signed by GitHub. With the GitHub command-line tool: \`gh attestation verify aGoldenDiagnose.exe -R $GITHUB_REPOSITORY\` (or \`aGoldenDiagnose.AppImage\`, \`aGoldenDiagnose-windows.zip\`, \`agd-helper.exe\`). Attestations: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/attestations"
             if [ "$VT" = "yes" ]; then
               echo
               echo "**Virus scans** (VirusTotal, about 70 antivirus engines; the results appear a few minutes after release):"
-              echo "- aGoldenDiagnose-windows.zip: https://www.virustotal.com/gui/file/$sumW"
-              echo "- agd-helper.exe: https://www.virustotal.com/gui/file/$sumH"
-              echo "- aGoldenDiagnose.AppImage: https://www.virustotal.com/gui/file/$sumL"
               echo "- aGoldenDiagnose.exe: https://www.virustotal.com/gui/file/$sumS"
-              echo
-              echo "A few engines flag the helper because of what it looks like (machine learning), not because of anything known: see \"Microsoft Defender or another antivirus may flag its helper\" in the README for what it does. The attestation above shows the files are the ones built from this code."
+              echo "- aGoldenDiagnose.AppImage: https://www.virustotal.com/gui/file/$sumL"
+              echo "- aGoldenDiagnose-windows.zip: https://www.virustotal.com/gui/file/$sumW"
             fi
           } > notes.md
           gh release delete "$TAG" --yes --cleanup-tag -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || true
@@ -261,23 +264,20 @@ jobs:
           body=$(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json body -q .body)
           if echo "$body" | grep -q "virustotal.com"; then echo "$tag already has its scan."; exit 0; fi
           mkdir -p files && cd files
-          gh release download "$tag" -R "$GITHUB_REPOSITORY" -p aGoldenDiagnose-windows.zip -p aGoldenDiagnose.AppImage
-          unzip -p aGoldenDiagnose-windows.zip aGoldenDiagnose/agd-helper.exe > agd-helper.exe
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" -p aGoldenDiagnose.exe -p aGoldenDiagnose.AppImage -p aGoldenDiagnose-windows.zip
           ok=yes
-          for f in aGoldenDiagnose-windows.zip aGoldenDiagnose.AppImage agd-helper.exe; do
+          for f in aGoldenDiagnose.exe aGoldenDiagnose.AppImage aGoldenDiagnose-windows.zip; do
             url=$(curl -fsS -H "x-apikey: $VT_API_KEY" https://www.virustotal.com/api/v3/files/upload_url | jq -r .data) || { ok=no; continue; }
             curl -fsS -H "x-apikey: $VT_API_KEY" -F "file=@$f" "$url" > /dev/null && echo "$f sent." || { ok=no; echo "$f couldn't be sent."; }
           done
           [ "$ok" = "yes" ] || { echo "Not every file could be sent: trying again next hour."; exit 0; }
-          sumW=$(sha256sum aGoldenDiagnose-windows.zip | cut -d' ' -f1); sumL=$(sha256sum aGoldenDiagnose.AppImage | cut -d' ' -f1); sumH=$(sha256sum agd-helper.exe | cut -d' ' -f1)
+          sumL=$(sha256sum aGoldenDiagnose.AppImage | cut -d' ' -f1); sumS=$(sha256sum aGoldenDiagnose.exe | cut -d' ' -f1); sumW=$(sha256sum aGoldenDiagnose-windows.zip | cut -d' ' -f1)
           {
             printf '%s\n\n' "$body"
             echo "**Virus scans** (VirusTotal, about 70 antivirus engines; the results appear a few minutes after the files were sent):"
-            echo "- aGoldenDiagnose-windows.zip: https://www.virustotal.com/gui/file/$sumW"
-            echo "- agd-helper.exe: https://www.virustotal.com/gui/file/$sumH"
+            echo "- aGoldenDiagnose.exe: https://www.virustotal.com/gui/file/$sumS"
             echo "- aGoldenDiagnose.AppImage: https://www.virustotal.com/gui/file/$sumL"
-            echo
-            echo "A few engines flag the helper because of what it looks like (machine learning), not because of anything known: see \"Microsoft Defender or another antivirus may flag its helper\" in the README for what it does. The attestation above shows the files are the ones built from this code."
+            echo "- aGoldenDiagnose-windows.zip: https://www.virustotal.com/gui/file/$sumW"
           } > ../notes.md
           gh release edit "$tag" -R "$GITHUB_REPOSITORY" --notes-file ../notes.md
           echo "$tag: scan links added."

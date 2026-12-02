@@ -191,11 +191,19 @@
      suggested, to whichever AI is set up (Settings → AI); the answer stays under the problem. Without AI it can be
      reported instead: on the public copy as an issue on its GitHub page (the form opens filled in, nothing is sent
      until you post it), on the author's copy into the app's own log. */
+  // an answer's **bold** and `code` shown as such (built from text nodes only: nothing in an answer is run or loaded)
+  function mdLite(box, text) {
+    for (const part of String(text || "").split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/)) {
+      if (/^\*\*[^*\n]+\*\*$/.test(part)) box.appendChild(el("b", null, part.slice(2, -2)));
+      else if (/^`[^`\n]+`$/.test(part)) { const c = el("code", null, part.slice(1, -1)); c.style.cssText = "font-family:ui-monospace,Consolas,monospace;font-size:.92em;padding:1px 5px;border:1px solid var(--line);border-radius:4px;user-select:all"; box.appendChild(c); }
+      else if (part) box.appendChild(document.createTextNode(part));
+    }
+  }
   function askBox(key, title, ctx) {
     const d = el("details", "ask"), hist = store.get("ask:" + key, []) || [];
     d.open = hist.length > 0;
     d.appendChild(el("summary", null, hist.length ? "Questions about it (" + hist.length + ")" : "Something doesn't match, or a question? Ask about it"));
-    for (const h of hist) { const q = el("p", "q"); q.appendChild(el("b", null, "You: ")); q.appendChild(document.createTextNode(h.q)); d.appendChild(q); const a = el("div", "a", h.a); d.appendChild(a); }
+    for (const h of hist) { const q = el("p", "q"); q.appendChild(el("b", null, "You: ")); q.appendChild(document.createTextNode(h.q)); d.appendChild(q); const a = el("div", "a"); mdLite(a, h.a); d.appendChild(a); }
     if (hist.length) { const c = btn("ghost small", "Clear these questions", () => { store.set("ask:" + key, []); const nd = askBox(key, title, ctx); d.replaceWith(nd); }); c.style.marginTop = "6px"; d.appendChild(c); }
     const ta = el("textarea"); ta.rows = 2; ta.placeholder = "For example: there's no “Disabled” in that list, only speeds."; d.appendChild(ta);
     const row = el("div", "row"); row.style.cssText = "gap:8px;margin-top:6px;flex-wrap:wrap";

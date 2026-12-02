@@ -81,6 +81,7 @@ static class W {
 class Watched {
   public int pid; public IntPtr h; public string name, path; public long startMs;
   public long lastCpu100ns; public long lastWall; public IntPtr hwnd; public long hungSince; public long hungTotal;
+  public int winTries; public long winLast; public int winFit;
 }
 
 static class Program {
@@ -90,6 +91,9 @@ static class Program {
   static HashSet<string> watchNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
   static HashSet<string> ignoreNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
   static bool autoGames = true; static int interval = 2000;
+  // games the user asked to keep in a window (by program name), and of those, the ones to stretch borderless over the screen
+  static HashSet<string> winNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+  static HashSet<string> borderNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
   static readonly HashSet<int> seen = new HashSet<int>();          // pids already looked at (reported or not a game)
   static readonly DateTime Epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
   static long Now() { return (long)(DateTime.UtcNow - Epoch).TotalMilliseconds; }
@@ -389,36 +393,77 @@ static class Program {
 
   // ------------------------------------------------------------------ what games need, and Windows settings that matter when they crash
   // Only reads (registry values, whether two runtime files exist, the header of blue-screen dumps when readable).
-  /* Fixes you can undo, for one game (only these three, only in your own part of the registry, HKCU):
-   *   fso  Windows' "fullscreen optimizations" off for the game (AppCompatFlags\Layers: DISABLEDXMAXIMIZEDWINDOWEDMODE)
-   *   gpu  the game always on the high-performance graphics card (DirectX\UserGpuPreferences: GpuPreference=2;)
-   *   dvr  Xbox Game Bar's background recording off (GameConfigStore: GameDVR_Enabled = 0; for every game)
-   * mode get: how it is now; on: change it and answer what was there before; undo: put back what was there before. */
+
+  /* Fixes you can undo (only these, only in your own part of the registry, HKCU):
+   * for one game, in AppCompatFlags\Layers (one word added to that game's line):
+   *   fso    fullscreen optimizations off (DISABLEDXMAXIMIZEDWINDOWEDMODE)     admin  run as administrator (RUNASADMIN)
+   *   dpi    the game does its own high-DPI scaling (HIGHDPIAWARE)             win8 / win7  compatibility mode (WIN8RTM / WIN7RTM)
+   * for one game, in DirectX\UserGpuPreferences (one setting in that game's line):
+   *   gpu    high-performance graphics card (GpuPreference=2)                  autohdr  Auto HDR off (AutoHDREnable=0)
+   *   winopt optimizations for windowed games off (SwapEffectUpgradeEnable=0)
+   * for every game:
+   *   dvr      Game Bar's background recording off (GameConfigStore: GameDVR_Enabled = 0)
+   *   gamebar  Game Bar's captures off (CurrentVersion\GameDVR: AppCaptureEnabled = 0)
+   *   xboxbtn  the controller's Xbox button no longer opens Game Bar (GameBar: UseNexusForGameBarEnabled = 0)
+   *   gamemode Game Mode off (GameBar: AutoGameModeEnabled = 0)
+   *   vrr      variable refresh rate for windowed games off (UserGpuPreferences\DirectXUserGlobalSettings: VRROptimizeEnable=0)
+   *   power    Windows' High performance power plan in use (undo: the plan that was in use before); done by the app
+   *            itself with Windows' own powercfg tool, not here
+   * mode get: how it is now; on: change it and answer what was there before; undo: put back what was there before.
+   * A game's line can hold several of these: turning one on or undoing it changes only its own word or setting. */
   static object RegFix(string fix, string exe, string mode, string prevExists, string prevValue) {
-    string key, name;
-    if (fix == "fso") { key = @"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers"; name = exe; }
-    else if (fix == "gpu") { key = @"Software\Microsoft\DirectX\UserGpuPreferences"; name = exe; }
-    else if (fix == "dvr") { key = @"System\GameConfigStore"; name = "GameDVR_Enabled"; }
-    else return D("ok", false, "error", "unknown fix");
-    if (fix != "dvr" && (string.IsNullOrEmpty(exe) || !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || (mode != "undo" && !File.Exists(exe)))) return D("ok", false, "error", "The game's program isn't there any more.");
+    const string LAYERS = @"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers", GPUPREF = @"Software\Microsoft\DirectX\UserGpuPreferences", GAMEBAR = @"Software\Microsoft\GameBar";
+    string kind, key, name = exe, token = ""; bool perGame = true;
+    switch (fix) {
+      case "fso": kind = "layer"; key = LAYERS; token = "DISABLEDXMAXIMIZEDWINDOWEDMODE"; break;
+      case "admin": kind = "layer"; key = LAYERS; token = "RUNASADMIN"; break;
+      case "dpi": kind = "layer"; key = LAYERS; token = "HIGHDPIAWARE"; break;
+      case "win8": kind = "layer"; key = LAYERS; token = "WIN8RTM"; break;
+      case "win7": kind = "layer"; key = LAYERS; token = "WIN7RTM"; break;
+      case "gpu": kind = "kv"; key = GPUPREF; token = "GpuPreference=2"; break;
+      case "autohdr": kind = "kv"; key = GPUPREF; token = "AutoHDREnable=0"; break;
+      case "winopt": kind = "kv"; key = GPUPREF; token = "SwapEffectUpgradeEnable=0"; break;
+      case "vrr": kind = "kv"; key = GPUPREF; token = "VRROptimizeEnable=0"; name = "DirectXUserGlobalSettings"; perGame = false; break;
+      case "dvr": kind = "dword"; key = @"System\GameConfigStore"; name = "GameDVR_Enabled"; perGame = false; break;
+      case "gamebar": kind = "dword"; key = @"Software\Microsoft\Windows\CurrentVersion\GameDVR"; name = "AppCaptureEnabled"; perGame = false; break;
+      case "xboxbtn": kind = "dword"; key = GAMEBAR; name = "UseNexusForGameBarEnabled"; perGame = false; break;
+      case "gamemode": kind = "dword"; key = GAMEBAR; name = "AutoGameModeEnabled"; perGame = false; break;
+      default: return D("ok", false, "error", "unknown fix");
+    }
+    if (perGame && (string.IsNullOrEmpty(exe) || !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || (mode != "undo" && !File.Exists(exe)))) return D("ok", false, "error", "The game's program isn't there any more.");
+    string kvKey = kind == "kv" ? token.Substring(0, token.IndexOf('=')) : "", kvWant = kind == "kv" ? token.Substring(token.IndexOf('=') + 1) : "";
+    var RX = System.Text.RegularExpressions.RegexOptions.IgnoreCase;
+    Func<string, string> kvOf = (t) => { var m = System.Text.RegularExpressions.Regex.Match(t ?? "", @"(?:^|;)\s*" + kvKey + @"\s*=\s*(\d+)", RX); return m.Success ? m.Groups[1].Value : ""; };
+    Func<string, string> kvCut = (t) => System.Text.RegularExpressions.Regex.Replace(t ?? "", @"(^|;)\s*" + kvKey + @"\s*=\s*\d+\s*;?", "$1", RX).Trim();
+    Func<string, bool> hasWord = (t) => System.Text.RegularExpressions.Regex.IsMatch(t ?? "", @"(^|\s)" + token + @"(\s|$)", RX);
+    Func<string, string> cutWord = (t) => System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(t ?? "", @"(^|\s)" + token + @"(?=\s|$)", "$1", RX), @"\s+", " ").Trim();
     try {
       using (var k = Registry.CurrentUser.CreateSubKey(key)) {
         object cur = k.GetValue(name);
         string curS = cur == null ? "" : Convert.ToString(cur);
         Func<bool> isOn = () => { object v = k.GetValue(name); string t = v == null ? "" : Convert.ToString(v);
-          return fix == "fso" ? t.ToUpperInvariant().Contains("DISABLEDXMAXIMIZEDWINDOWEDMODE") : fix == "gpu" ? t.Replace(" ", "").Contains("GpuPreference=2;") : (v != null && Convert.ToInt64(v) == 0); };
+          return kind == "layer" ? hasWord(t) : kind == "kv" ? kvOf(t) == kvWant : (v != null && Convert.ToInt64(v) == 0); };
         if (mode == "get") return D("ok", true, "on", isOn(), "exists", cur != null, "value", curS);
         if (mode == "on") {
           if (isOn()) return D("ok", true, "on", true, "same", true);
-          if (fix == "fso") { string t = curS.Trim(); if (t.Length == 0) t = "~"; else if (!t.StartsWith("~")) t = "~ " + t; k.SetValue(name, t + " DISABLEDXMAXIMIZEDWINDOWEDMODE", RegistryValueKind.String); }
-          else if (fix == "gpu") { string rest = System.Text.RegularExpressions.Regex.Replace(curS, @"GpuPreference=\d+;", ""); k.SetValue(name, "GpuPreference=2;" + rest, RegistryValueKind.String); }
+          if (kind == "layer") { string t = curS.Trim(); if (t.Length == 0) t = "~"; else if (!t.StartsWith("~")) t = "~ " + t; k.SetValue(name, t + " " + token, RegistryValueKind.String); }
+          else if (kind == "kv") { string rest = kvCut(curS); k.SetValue(name, token + ";" + rest, RegistryValueKind.String); }
           else k.SetValue(name, 0, RegistryValueKind.DWord);
           return D("ok", true, "on", isOn(), "prevExists", cur != null, "prevValue", curS);
         }
         if (mode == "undo") {
-          if (prevExists != "1") { if (k.GetValue(name) != null) k.DeleteValue(name, false); }
-          else if (fix == "dvr") k.SetValue(name, Convert.ToInt32(prevValue == "" ? "1" : prevValue), RegistryValueKind.DWord);
-          else k.SetValue(name, prevValue, RegistryValueKind.String);
+          // only this fix's own word or setting goes back to what it was (prevValue is the line as it was before the fix)
+          if (kind == "layer") {
+            if (hasWord(prevValue)) return D("ok", true, "on", isOn());          // it was already there before: nothing of ours to take out
+            string t = cutWord(curS);
+            if (t == "" || t == "~") { if (cur != null) k.DeleteValue(name, false); } else k.SetValue(name, t, RegistryValueKind.String);
+          } else if (kind == "kv") {
+            string was = kvOf(prevValue), t = kvCut(curS);
+            if (was != "") t = kvKey + "=" + was + ";" + t;
+            if (t == "") { if (cur != null) k.DeleteValue(name, false); } else k.SetValue(name, t, RegistryValueKind.String);
+          } else {
+            int n; if (prevExists != "1" || !int.TryParse(prevValue, out n)) { if (cur != null) k.DeleteValue(name, false); } else k.SetValue(name, n, RegistryValueKind.DWord);
+          }
           return D("ok", true, "on", isOn());
         }
       }

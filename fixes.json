@@ -1,0 +1,159 @@
+{
+ "version": 3,
+ "updated": "2026-12-01",
+ "fixes": [
+  {
+   "id": "overlays",
+   "title": "Close overlays and recording tools, then try again",
+   "text": "Overlays draw inside the game (Discord, Steam, GeForce / Radeon overlays, RivaTuner, MSI Afterburner, Game Bar). Two of them at once, or one that's out of date, is a common cause of crashes at start-up and of freezes when a pop-up shows.",
+   "when": {
+    "kinds": [
+     "overlay",
+     "crash",
+     "hang",
+     "start",
+     "gpu"
+    ]
+   },
+   "fix": "gamebar"
+  },
+  {
+   "id": "verify",
+   "title": "Check the game's files",
+   "text": "A damaged or half-updated file crashes a game at the same place every time. The report's Verify the game's files button asks the launcher to check them.",
+   "when": {
+    "kinds": [
+     "game",
+     "engine",
+     "crash",
+     "start"
+    ]
+   }
+  },
+  {
+   "id": "shader",
+   "title": "Clear the shader caches",
+   "text": "After a graphics driver or game update, old saved shaders can crash a game or make it stutter. The report has a Clear shader caches button; the first start afterwards is slower while they're rebuilt.",
+   "when": {
+    "kinds": [
+     "gpu",
+     "dx",
+     "vram",
+     "crash"
+    ]
+   }
+  },
+  {
+   "id": "driver-clean",
+   "title": "Install the graphics driver cleanly",
+   "text": "If the crashes started after a driver update, install the previous driver; if the driver is old, update it. In both cases choose the installer's clean installation option so settings left by the old driver don't stay behind.",
+   "when": {
+    "kinds": [
+     "gpu",
+     "dx"
+    ]
+   }
+  },
+  {
+   "id": "fso",
+   "title": "Turn off fullscreen optimizations for the game",
+   "text": "Crashes, black screens or stutter when switching windows (Alt+Tab) often stop with it off.",
+   "when": {
+    "kinds": [
+     "gpu",
+     "dx",
+     "hang",
+     "video"
+    ]
+   },
+   "fix": "fso"
+  },
+  {
+   "id": "xmp",
+   "title": "Test without memory overclocking (XMP / EXPO)",
+   "text": "Crashes in a different place every time, in several games, often come from memory that isn't stable at its XMP / EXPO speed. Turn the profile off in the BIOS for a test; if the crashes stop, use a slower profile.",
+   "when": {
+    "kinds": [
+     "pc",
+     "windows",
+     "oom",
+     "crash"
+    ]
+   }
+  },
+  {
+   "id": "pagefile",
+   "title": "Let Windows manage the page file",
+   "text": "With the page file turned off or set very small, a game can run out of memory even when there is free RAM. In System → Advanced system settings → Performance → Advanced → Virtual memory, choose System managed size.",
+   "when": {
+    "kinds": [
+     "oom",
+     "vram"
+    ]
+   },
+   "os": "windows"
+  },
+  {
+   "id": "vcredist",
+   "title": "Install the Microsoft Visual C++ runtimes",
+   "text": "A game that says a .dll such as MSVCP140 or VCRUNTIME140 is missing, or closes at once, usually needs the Visual C++ 2015-2022 runtimes (both x64 and x86). Download them from Microsoft only.",
+   "when": {
+    "kinds": [
+     "runtime",
+     "start"
+    ]
+   },
+   "link": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+   "os": "windows"
+  },
+  {
+   "id": "anticheat",
+   "title": "Repair the anti-cheat",
+   "text": "When the anti-cheat fails to start, the game closes without an error. Its installer is in the game's folder (EasyAntiCheat or BattlEye folder): run it and choose Repair. Tools that hook into games (overlays, RGB and fan software) can also be blocked by it.",
+   "when": {
+    "kinds": [
+     "anticheat",
+     "start"
+    ]
+   }
+  },
+  {
+   "id": "hdr",
+   "title": "Turn off Auto HDR for the game",
+   "text": "Washed-out colours, flicker or a crash at start-up on an HDR screen often come from Auto HDR in a game that wasn't made for it.",
+   "when": {
+    "kinds": [
+     "video",
+     "gpu"
+    ]
+   },
+   "fix": "autohdr",
+   "os": "windows"
+  },
+  {
+   "id": "proton",
+   "title": "Try another Proton version",
+   "text": "In Steam, the game's Properties → Compatibility: force a specific version. Proton Experimental fixes many new games; an older version can fix a game that broke after an update. ProtonDB lists what works for each game.",
+   "when": {
+    "kinds": []
+   },
+   "link": "https://www.protondb.com",
+   "os": "linux"
+  },
+  {
+   "id": "community-patch",
+   "title": "Look for a community patch or fix mod",
+   "text": "For many games, older ones especially, the fix that works is made by players: an unofficial patch, or a small mod that fixes a crash, stutter, ultrawide screens or the frame rate. PCGamingWiki lists them under Essential improvements; Nexus Mods, GitHub and ModDB host them (the report's Fixes from the web card has a search for each). Get a mod only from its own page, read its description first, and don't use mods in online games with anti-cheat.",
+   "when": {
+    "kinds": [
+     "game",
+     "engine",
+     "crash",
+     "start",
+     "video",
+     "mod"
+    ]
+   }
+  }
+ ]
+}

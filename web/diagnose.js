@@ -88,6 +88,7 @@ function drawGames() {
       }
       inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); done(true); } else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(false); } };
     }));
+    if (N.steamfind) acts.appendChild(btn("ghost small", "Choose the game…", () => chooseGame(g, () => refresh()), "The app took it for another game? Choose its name and which game it is on Steam yourself"));
     acts.appendChild(btn("ghost small", g.watch ? "Stop watching" : "Watch", async () => { await N.game({ key: g.key, watch: !g.watch }); refresh(); }));
     acts.appendChild(btn("ghost small", "Remove", async () => { await N.game({ key: g.key, remove: true }); toast(g.name + " moved to Hidden. It isn't watched any more."); refresh(); }));
     c.appendChild(acts); box.appendChild(c);
@@ -295,7 +296,8 @@ async function openReport(id) {
 function drawReport() {
   const { r, a, id } = OPEN, v = $("repView"); v.textContent = "";
   const head = el("div", "row"); head.style.marginBottom = "10px"; { const bk = btn("ghost", "← Back", () => closeReport()); bk.setAttribute("data-back", ""); head.appendChild(bk); }
-  head.appendChild(el("b", null, r.game.name + (r.game.version ? " " + r.game.version : ""))); head.lastChild.style.fontSize = "17px"; head.appendChild(el("span", "kv", when(r.end))); v.appendChild(head);
+  head.appendChild(el("b", null, r.game.name + (r.game.version ? " " + r.game.version : ""))); head.lastChild.style.fontSize = "17px";
+  { const gk = String(r.game.exe || "").toLowerCase(), gg = ((ST && ST.games) || []).find((x) => x.key === gk); if (gg && N.steamfind) head.appendChild(btn("ghost small", "Not the right game?", () => chooseGame(gg, () => refresh().then(() => openReport(id))), "Choose the game's name (and which game it is on Steam) yourself")); } head.appendChild(el("span", "kv", when(r.end))); v.appendChild(head);
   const bad = ["crash", "gpu", "pc"].includes(a.kind), ver = el("div", "verdict" + (bad ? " is-bad" : a.kind === "normal" ? " is-ok" : ""));
   const h = el("h3", null, a.title); ver.appendChild(h); ver.appendChild(el("p", null, a.why));
   const facts = el("div", "facts"); for (const [k, val] of a.facts) { const f = el("div", "fact"); f.appendChild(el("small", null, k)); f.appendChild(el("b", null, val)); facts.appendChild(f); } ver.appendChild(facts);
@@ -328,6 +330,7 @@ function drawReport() {
   acts.appendChild(btn("ghost small", "Delete", async () => { if (!await agConfirm("Delete this report and the files collected with it?\n\nThis can't be undone.")) return; await N.del(id); closeReport(); refresh(); }));
   ver.appendChild(acts); v.appendChild(ver);
   if (N && N.fix && r.platform !== "linux" && r.platform !== "android") v.appendChild(undoFixesCard(id, r));
+  if (N && N.sources) v.appendChild(knownIssuesCard(id, r, a));
   const ai = el("div", "card"); ai.id = "aiCard"; ai.hidden = true; ai.style.marginTop = "10px"; ai.appendChild(el("div", "sec", "Claude's reading")); ai.firstChild.style.marginTop = "0"; const aiText = el("div"); aiText.id = "ai"; ai.appendChild(aiText); v.appendChild(ai);
   const kept = store.get("ai:" + id, ""); if (kept) { ai.hidden = false; aiText.textContent = kept; }
   // Settings → AI → "Explain each report by itself": the first time a report is opened, its explanation is asked for right away
@@ -372,36 +375,164 @@ function drawReport() {
   }
 }
 const SERIES = [["cpu", "Game CPU", "#e3b341", 1, (r) => 100, "%"], ["ram", "Game memory", "#58a6ff", 2, (r) => (r.system && r.system.ramMB) || 0, "MB"], ["gpu", "Game GPU", "#56d364", 3, () => 100, "%"], ["vram", "Game video memory", "#bc8cff", 4, (r) => { const g = ((r.system && r.system.gpus) || []).map((x) => x.vramMB || 0); return Math.max(0, ...g); }, "MB"], ["temp", "Card temperature", "#ff7b72", 8, () => 100, "°C"], ["pcCpu", "Whole PC CPU", "#8b949e", 5, () => 100, "%"]];
+/* "Not the right game?": the app names a game from its program's file details, which can be the name of another edition
+ * (a remaster that kept the old name, say). Here you set the name yourself and, if you want, which game it is on Steam:
+ * type its name and press Search to pick it from Steam's shop (asked only then), or paste its shop link or number.
+ * The name is used for this game's reports and searches; the Steam number only for the look-ups on a report. */
+function chooseGame(g, after) {
+  const ov = el("div"); ov.style.cssText = "position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
+  const b = el("div", "card"); b.style.cssText = "max-width:560px;width:100%;max-height:90vh;overflow:auto;border-color:var(--gold)";
+  const h = el("div", "sec", "Which game is this?"); h.style.marginTop = "0"; b.appendChild(h);
+  b.appendChild(el("div", "kv", "Program: " + g.exe + ". The app took it for “" + g.name + "”."));
+  const lab = (t) => { const l = el("div", "kv", t); l.style.cssText = "margin:10px 0 4px;font-weight:700"; return l; };
+  b.appendChild(lab("Its name"));
+  const row = el("div", "row"); row.style.cssText = "gap:8px"; const nm = el("input"); nm.type = "text"; nm.value = g.name; nm.maxLength = 60; nm.style.flex = "1"; nm.spellcheck = false; row.appendChild(nm);
+  const list = el("div"); list.style.marginTop = "6px";
+  row.appendChild(btn("ghost small", "Search Steam", async () => {
+    list.textContent = ""; list.appendChild(el("div", "kv", "Asking store.steampowered.com…"));
+    const x = await N.steamfind(nm.value.trim()); list.textContent = "";
+    if (!x || !x.ok) { list.appendChild(el("div", "kv", (x && x.error) || "It couldn't be searched.")); return; }
+    if (!x.items.length) { list.appendChild(el("div", "kv", "Steam's shop lists nothing under that name. A game that isn't on Steam needs only its name.")); return; }
+    for (const it of x.items) { const d = el("div", "find s-info"); d.style.cssText = "display:flex;gap:10px;align-items:center"; const t = el("div", "grow"); t.appendChild(el("b", null, it.name)); const sm = el("small", "kv", "Steam number " + it.id); sm.style.display = "block"; t.appendChild(sm); d.appendChild(t);
+      d.appendChild(btn("small", "This one", async () => { nm.value = it.name.slice(0, 60); st.value = it.id; [...list.children].forEach((c) => c.classList.remove("s-ok")); d.classList.add("s-ok"); })); list.appendChild(d); }
+  }, "Sends the name you typed to Steam's shop, and nothing else"));
+  if (N.pcgwfind) row.appendChild(btn("ghost small", "Search PCGamingWiki", async () => {
+    list.textContent = ""; list.appendChild(el("div", "kv", "Asking www.pcgamingwiki.com…"));
+    const x = await N.pcgwfind(nm.value.trim()); list.textContent = "";
+    if (!x || !x.ok) { list.appendChild(el("div", "kv", (x && x.error) || "It couldn't be searched.")); return; }
+    if (!x.items.length) { list.appendChild(el("div", "kv", "PCGamingWiki has no page under that name. Try fewer words, or paste the page's link below.")); return; }
+    for (const it of x.items) { const d = el("div", "find s-info"); d.style.cssText = "display:flex;gap:10px;align-items:center"; const t = el("div", "grow"); t.appendChild(el("b", null, it.name)); const sm = el("small", "kv", "PCGamingWiki page"); sm.style.display = "block"; t.appendChild(sm); d.appendChild(t);
+      d.appendChild(btn("small", "This one", async () => { nm.value = it.name.slice(0, 60); pw.value = it.name; [...list.children].forEach((c) => c.classList.remove("s-ok")); d.classList.add("s-ok"); })); list.appendChild(d); }
+  }, "Sends the name you typed to PCGamingWiki, and nothing else. An original game and its remaster are separate pages there, with different fixes."));
+  row.style.flexWrap = "wrap";
+  b.appendChild(row); b.appendChild(list);
+  b.appendChild(lab("Its PCGamingWiki page or link (optional)"));
+  const pw = el("input"); pw.type = "text"; pw.value = g.pcgw || ""; pw.placeholder = "For example Grand Theft Auto: San Andreas, or the page's link"; pw.style.width = "100%"; pw.spellcheck = false; b.appendChild(pw);
+  b.appendChild(el("div", "kv", "The page the PCGamingWiki button on a report reads. An original and its remaster have different pages and different fixes, and Steam often lists only the newer one. Leave it empty to let the app find the page from the Steam number or the name."));
+  b.appendChild(lab("Its Steam number or shop link (optional)"));
+  const st = el("input"); st.type = "text"; st.value = g.steam || ""; st.placeholder = "For example 123456, or https://store.steampowered.com/app/123456/"; st.style.width = "100%"; st.spellcheck = false; b.appendChild(st);
+  b.appendChild(el("div", "kv", "Used for the Steam patch notes on a report (and to find the PCGamingWiki page when none is chosen above). Leave it empty for a game that isn't on Steam, or to go back to what the app finds by itself."));
+  const acts = el("div", "row"); acts.style.cssText = "gap:8px;justify-content:flex-end;margin-top:14px";
+  const close = () => { ov.remove(); document.removeEventListener("keydown", esc, true); }, esc = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
+  acts.appendChild(btn("ghost", "Cancel", async () => close()));
+  acts.appendChild(btn("", "Save", async () => { const n = nm.value.trim(); if (!n) throw new Error("Give the game a name."); if (st.value.trim() && !/(?:\/app\/|^)\d{1,9}(?:\D|$)/.test(st.value.trim())) throw new Error("That isn't a Steam number or a Steam shop link.");
+    const y = await N.game({ key: g.key, name: n, steam: st.value.trim(), pcgw: pw.value.trim() }); if (!y || !y.ok) throw new Error("It couldn't be saved."); close(); toast("Saved. Its reports and searches now say “" + n + "”."); if (after) after(); }));
+  b.appendChild(acts); ov.appendChild(b); ov.onclick = (e) => { if (e.target === ov) close(); }; document.addEventListener("keydown", esc, true); document.body.appendChild(ov); nm.focus(); nm.select();
+}
 /* Fixes you can undo, for this report's game: each one says what it changes; Turn on changes it, Undo puts back exactly
- * what was there before (kept by the app, even after a restart). Only your own Windows settings (HKCU) are touched. */
+ * what was there before (kept by the app, even after a restart). Only your own Windows settings are touched (HKCU, and
+ * for the power plan Windows' own switch): no administrator, nothing put into the game. */
 const UNDO_FIX = {
   fso: ["Turn off fullscreen optimizations for this game", "Windows' own tweak to fullscreen games. Turning it off for one game often stops crashes, black screens and stutter when switching windows (Alt+Tab)."],
   gpu: ["Always use the high-performance graphics card for this game", "On a PC with two graphics chips (a laptop, or a processor with its own graphics), it stops the game starting on the weaker one, which can crash it or make it very slow."],
-  dvr: ["Turn off Xbox Game Bar's background recording", "Game Bar can keep recording the last minutes of play in the background; that costs performance and can cause stutter. This is for every game, not only this one."],
+  admin: ["Run this game as administrator", "Some older games, and games in a folder Windows protects, fail to save, to start or to update without it. It gives the game full access to your PC, Windows asks every time it starts, and some games or anti-cheats refuse to run that way."],
+  dpi: ["Let this game handle high-DPI scaling itself", "When Windows scales a game's window (a 4K screen set to 150%, say), the picture can be blurry, the wrong size, or the mouse can click beside where it points. This tells Windows to leave the scaling to the game."],
+  autohdr: ["Turn off Auto HDR for this game", "Auto HDR adds HDR to games that don't have it. In some it causes washed-out colours, flicker or crashes at start-up."],
+  winopt: ["Turn off optimizations for windowed games, for this game", "Windows 11 changes how windowed and borderless games draw. It usually helps; in some games it causes stutter, flicker or a black window."],
+  win8: ["Run this game in Windows 8 compatibility mode", "For games made before Windows 10 that don't start or crash at once. Try this before the Windows 7 mode; only one of the two can be on."],
+  win7: ["Run this game in Windows 7 compatibility mode", "For older games that don't start or crash at once and that the Windows 8 mode didn't help. Only one of the two can be on."],
+  dvr: ["Turn off Xbox Game Bar's background recording", "Game Bar can keep recording the last minutes of play in the background; that costs performance and can cause stutter."],
+  gamebar: ["Turn off Xbox Game Bar's captures", "Stops Game Bar taking screenshots and clips at all (Win+Alt+R and the like). Its capture hooks can clash with a game's own overlay or with other recording tools."],
+  xboxbtn: ["Stop the controller's Xbox button opening Game Bar", "Pressing the Xbox button on a controller opens Game Bar over the game, which can take the game out of fullscreen or freeze its input."],
+  gamemode: ["Turn off Game Mode", "Game Mode gives the game priority over other programs. It usually helps or does nothing; on some PCs it causes stutter, or problems for recording and streaming tools running next to the game."],
+  vrr: ["Turn off variable refresh rate for windowed games", "Windows can use G-SYNC / FreeSync for games in a window. On some monitors that causes flicker or changing brightness."],
+  power: ["Use Windows' High performance power plan", "Stops the processor and devices slowing down to save power, which can cause stutter and short freezes. Uses more electricity; many laptops don't have this plan."],
 };
+const FIX_TOKEN = { fso: "fullscreen optimizations", gpu: "high-performance graphics", admin: "administrator", dpi: "DPI scaling", autohdr: "Auto HDR", winopt: "windowed optimizations", win8: "Windows 8 compatibility", win7: "Windows 7 compatibility", dvr: "background recording", gamebar: "Game Bar", xboxbtn: "Xbox button", gamemode: "Game Mode", vrr: "variable refresh", power: "power plan" };
 function undoFixesCard(id, r) {
   const c = el("details", "card"); c.style.marginTop = "10px"; c.open = store.get("fixOpen", false) === true;
   c.addEventListener("toggle", () => { store.set("fixOpen", c.open); if (c.open) fill(); });
   const sm = el("summary", "sec", "Fixes you can undo"); sm.style.cssText = "cursor:pointer;margin:0"; c.appendChild(sm);
   const box = el("div"); box.style.marginTop = "8px"; c.appendChild(box);
+  let Q = "";
   const fill = guard(async () => {
     box.textContent = ""; box.appendChild(el("div", "kv", "Reading how they are now…"));
     const x = await N.fix("list", { id }); box.textContent = "";
     if (!x || !x.ok) { box.appendChild(el("div", "kv", (x && x.error) || "They couldn't be read.")); return; }
     box.appendChild(el("div", "kv", "One at a time, then play again. Undo puts back exactly what was there before. Only your own Windows settings are changed (no administrator)."));
-    for (const f of x.list) {
-      const [title, text] = UNDO_FIX[f.fix] || [f.fix, ""];
-      const d = el("div", "find s-" + (f.on ? "ok" : "info")); d.style.cssText = "display:flex;gap:10px;align-items:center";
-      const t = el("div", "grow"); t.appendChild(el("b", null, title)); t.appendChild(el("span", null, text));
-      t.appendChild(el("small", "kv", f.error ? f.error : f.mine ? "On · changed by aGoldenDiagnose " + when(f.at) : f.on ? "Already on (set outside this app, so there's nothing to undo here)" : "Off"));
-      d.appendChild(t);
-      if (!f.error && f.mine) d.appendChild(btn("ghost small", "Undo", async () => { const y = await N.fix("undo", { id, fix: f.fix }); if (!y || !y.ok) throw new Error((y && y.error) || "It couldn't be undone."); toast("Put back as it was."); fill(); }));
-      else if (!f.error && !f.on) d.appendChild(btn("small", f.fix === "dvr" ? "Turn on (for every game)" : "Turn on", async () => {
-        if (f.fix === "dvr" && !await agConfirm("Turn off Xbox Game Bar's background recording?\n\nThis is for every game, not only this one. Undo here puts it back.")) return; const y = await N.fix("on", { id, fix: f.fix }); if (!y || !y.ok) throw new Error((y && y.error) || "It couldn't be changed."); toast("Done. Start the game again to try it (Undo is here if it doesn't help)."); fill(); }));
-      box.appendChild(d);
-    }
+    const q = el("input"); q.type = "search"; q.placeholder = "Search the fixes"; q.value = Q; q.style.cssText = "width:100%;margin:8px 0 2px"; box.appendChild(q);
+    const listBox = el("div"); box.appendChild(listBox);
+    // the ones this app turned on come first, those after which the problems went down before the others; then the rest
+    const score = (f) => f.mine ? (f.stats && f.stats.before > f.stats.after ? 0 : 1) : f.all ? 3 : 2;
+    const sorted = x.list.slice().sort((a, b) => score(a) - score(b));
+    const paint = () => {
+      listBox.textContent = ""; const s = Q.trim().toLowerCase(); let lastGroup = "";
+      for (const f of sorted) {
+        const [title, text] = UNDO_FIX[f.fix] || [f.fix, ""];
+        if (s && !(title + " " + text).toLowerCase().includes(s)) continue;
+        const group = f.mine ? "Turned on by this app" : f.all ? "For every game" : "For this game only";
+        if (group !== lastGroup) { const h = el("div", "kv", group); h.style.cssText = "margin:12px 0 2px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:12px"; listBox.appendChild(h); lastGroup = group; }
+        const d = el("div", "find s-" + (f.on ? "ok" : "info")); d.style.cssText = "display:flex;gap:10px;align-items:center";
+        const t = el("div", "grow"); t.appendChild(el("b", null, title)); t.appendChild(el("span", null, text));
+        t.appendChild(el("small", "kv", f.error ? f.error : f.mine ? "On · changed by aGoldenDiagnose " + when(f.at) : f.on ? "Already on (set outside this app, so there's nothing to undo here)" : "Off"));
+        if (f.mine && f.stats) { const st = f.stats, verdictText = st.before === 0 && st.after === 0 ? "No problem reports in the 7 days before it or since." : st.after < st.before ? "Problem reports: " + st.before + " in the 7 days before, " + st.after + " in the " + st.days + " day" + (st.days === 1 ? "" : "s") + " since. It seems to help." : st.days < 2 ? "Problem reports: " + st.before + " in the 7 days before, " + st.after + " since (too soon to tell)." : "Problem reports: " + st.before + " in the 7 days before, " + st.after + " in the " + st.days + " days since. No improvement so far: consider Undo.";
+          const sv = el("small", "kv", verdictText + (f.all ? " (every game)" : " (this game)")); if (st.after < st.before) sv.style.color = "var(--ok,#56d364)"; t.appendChild(sv); }
+        t.querySelectorAll("small").forEach((x) => (x.style.display = "block")); d.appendChild(t);
+        if (!f.error && f.mine) d.appendChild(btn("ghost small", "Undo", async () => { const y = await N.fix("undo", { id, fix: f.fix }); if (!y || !y.ok) throw new Error((y && y.error) || "It couldn't be undone."); toast("Put back as it was."); fill(); }));
+        else if (!f.error && !f.on) d.appendChild(btn("small", f.all ? "Turn on (for every game)" : "Turn on", async () => {
+          if (f.all && !await agConfirm(title + "?\n\nThis is for every game, not only this one. Undo here puts it back.")) return;
+          if (f.fix === "admin" && !await agConfirm("Run this game as administrator?\n\nWindows will ask each time it starts. A game running as administrator can change anything on the PC, so only do this for a game you trust. Undo here puts it back.")) return;
+          const y = await N.fix("on", { id, fix: f.fix }); if (!y || !y.ok) throw new Error((y && y.error) || "It couldn't be changed."); toast("Done. Start the game again to try it (Undo is here if it doesn't help)."); fill(); }));
+        listBox.appendChild(d);
+      }
+      if (!listBox.children.length) listBox.appendChild(el("div", "kv", "No fix matches that search."));
+    };
+    q.oninput = () => { Q = q.value; paint(); }; paint();
+    // the launch option that starts this game in a window, for the engines the app can tell from the game's files
+    const launchHint = (box2) => { if (!x.engine) return; const e = el("small", "kv"); e.style.cssText = "display:block;margin-top:8px"; e.appendChild(document.createTextNode("This looks like a " + x.engine.name + " game. To start it in a window, add this launch option" + (x.launcher === "Steam" ? " in Steam (the game's Properties → General → Launch options)" : " in its launcher or shortcut") + ": "));
+      for (const [opt, what] of [[x.engine.option, "window"], [x.engine.borderless, "borderless"]]) { const cd = el("code", null, opt); cd.style.cssText = "font-family:ui-monospace,Consolas,monospace;padding:1px 6px;border:1px solid var(--line);border-radius:4px;user-select:all;margin-right:4px"; e.appendChild(cd); e.appendChild(document.createTextNode("(" + what + ") ")); }
+      box2.appendChild(e); };
+    let winShown = false;
+    if (!winShown && x.engine) { const w = el("div", "find s-info"); w.style.cssText = "display:block;margin-top:14px"; w.appendChild(el("b", null, "Start this game in a window")); launchHint(w); box.appendChild(w); }
   });
   if (c.open) fill();
+  return c;
+}
+/* Known issues and patches: what's written about this game elsewhere, looked up only when you press a button (each
+ * button says which site it asks). Titles with links; the pages open in your browser. Below them, the app's own fix
+ * list: advice that can be added to between versions with "Check for new fixes" (one small file from the app's page). */
+function knownIssuesCard(id, r, a) {
+  const c = el("div", "card"); c.style.marginTop = "10px";
+  const h = el("div", "sec", "Known issues and patches for this game"); h.style.marginTop = "0"; c.appendChild(h);
+  c.appendChild(el("div", "kv", "Each button asks one site about this game (by its Steam number, or its name), only when you press it. Nothing about you or your PC is sent."));
+  const row = el("div", "row"); row.style.cssText = "gap:8px;margin-top:8px;flex-wrap:wrap"; c.appendChild(row);
+  const out = el("div"); out.style.marginTop = "8px"; c.appendChild(out);
+  const linux = r.platform === "linux";
+  const SRC = [["pcgw", "PCGamingWiki: fixes for this game", "pcgamingwiki.com"], ["news", "Steam: patch notes", "api.steampowered.com"]].concat(linux ? [["linux", "Linux: ProtonDB and anti-cheat", "protondb.com, raw.githubusercontent.com"]] : []);
+  const show = (what, x) => {
+    out.textContent = "";
+    if (!x || !x.ok) { out.appendChild(el("div", "kv", (x && x.error) || "It couldn't be looked up.")); return; }
+    if (x.note) out.appendChild(el("div", "kv", x.note));
+    if (what === "pcgw" && x.url) { const p = el("div", "kv"); p.appendChild(document.createTextNode("Page: ")); const l = el("a", null, x.page); l.href = "#"; l.onclick = (e) => { e.preventDefault(); window.native.openUrl(x.url); }; p.appendChild(l); out.appendChild(p); }
+    let q = null, list = el("div");
+    if ((x.items || []).length > 8) { q = el("input"); q.type = "search"; q.placeholder = "Search these titles"; q.style.cssText = "width:100%;margin:6px 0"; out.appendChild(q); }
+    const paint = () => { list.textContent = ""; const s = q ? q.value.trim().toLowerCase() : ""; let g = "";
+      for (const it of x.items || []) { if (s && !String(it.title).toLowerCase().includes(s)) continue;
+        if (it.group && it.group !== g) { g = it.group; const gh = el("div", "kv", g); gh.style.cssText = "margin:10px 0 2px;font-weight:700"; list.appendChild(gh); }
+        const d = el("div", "find s-" + (it.near ? "warn" : "info")); d.style.cssText = "display:flex;gap:10px;align-items:center"; const t = el("div", "grow");
+        t.appendChild(el("b", null, it.title)); if (it.t) t.appendChild(el("small", "kv", new Date(it.t).toLocaleDateString() + (it.feed ? " · " + it.feed : "") + (it.near ? " · in the 3 days before this problem" : "")));
+        d.appendChild(t); if (it.url) d.appendChild(btn("ghost small", "Open", () => window.native.openUrl(it.url))); list.appendChild(d); }
+      if (!list.children.length) list.appendChild(el("div", "kv", (x.items || []).length ? "Nothing matches that search." : "Nothing listed.")); };
+    if (q) q.oninput = paint; paint(); out.appendChild(list);
+    if (what === "news" && (x.items || []).some((i) => i.near)) out.appendChild(el("div", "kv", "A patch or news item came out in the 3 days before this problem. If it started right after an update, check the game's own notes and discussions for the same report."));
+    if (x.credit) { const cr = el("div", "kv", x.credit); cr.style.cssText = "margin-top:6px;font-size:12px;opacity:.8"; out.appendChild(cr); }
+  };
+  for (const [what, label, host] of SRC) row.appendChild(btn("ghost small", label, async (e) => { out.textContent = ""; out.appendChild(el("div", "kv", "Asking " + host + "…")); show(what, await N.sources(id, what)); }, "Asks " + host + " about this game, now"));
+  // the app's fix list
+  const fl = el("div"); fl.style.marginTop = "12px"; c.appendChild(fl);
+  const kind = (a && a.kind) || r.kind || "", mod = String((a && a.module) || (r.verdict && r.verdict.module) || "").toLowerCase(), words = ((r.logHits || []).map((x) => x.text).join("\n") + "\n" + ((a && a.title) || "") + "\n" + ((a && a.why) || "")).toLowerCase();
+  const drawList = (L, note) => {
+    fl.textContent = ""; const head = el("div", "row"); head.style.cssText = "gap:8px;align-items:center;flex-wrap:wrap";
+    const hb = el("b", null, "More things to try"); head.appendChild(hb); head.appendChild(el("span", "kv grow", L.fixes.length ? "Fix list of " + (L.updated || "version " + L.version) + " (" + L.fixes.length + " entries)" : "No fix list downloaded yet."));
+    head.appendChild(btn("ghost small", "Check for new fixes", async () => { const y = await N.fixlist("check"); if (!y || !y.ok) throw new Error((y && y.error) || "It couldn't be checked."); drawList(y.list, y.note || ""); }, "Downloads one small file (fixes.json) from this app's page on GitHub. Nothing is sent."));
+    fl.appendChild(head); if (note) fl.appendChild(el("div", "kv", note));
+    const fit = L.fixes.filter((f) => (!f.os || f.os === (linux ? "linux" : "windows")) && (!f.when.kinds.length || f.when.kinds.includes(kind)) && (!f.when.modules.length || f.when.modules.some((m) => mod.includes(m))) && (!f.when.words.length || f.when.words.some((w) => words.includes(w))));
+    for (const f of fit.slice(0, 12)) { const d = el("div", "find s-info"); d.style.cssText = "display:flex;gap:10px;align-items:center"; const t = el("div", "grow"); t.appendChild(el("b", null, f.title)); t.appendChild(el("span", null, f.text));
+      t.querySelector("span").style.display = "block"; if (f.fix && UNDO_FIX[f.fix]) { const sm2 = el("small", "kv", "The app can do this for you: “" + UNDO_FIX[f.fix][0] + "” under Fixes you can undo."); sm2.style.display = "block"; t.appendChild(sm2); }
+      d.appendChild(t); if (f.link) d.appendChild(btn("ghost small", "Open", () => window.native.openUrl(f.link))); fl.appendChild(d); }
+    if (L.fixes.length && !fit.length) fl.appendChild(el("div", "kv", "Nothing in the list fits this kind of problem."));
+  };
+  N.fixlist("get").then((y) => drawList((y && y.list) || { version: 0, updated: "", fixes: [] }, "")).catch(() => {});
   return c;
 }
 function drawChart() {
@@ -471,6 +602,17 @@ function fixesCard(r, a, id) {
     c.appendChild(row);
   }
   const more = el("div", "row"); more.style.marginTop = "8px"; more.appendChild(link("PCGamingWiki: " + game, "https://www.pcgamingwiki.com/w/index.php?search=" + enc(game), "Known issues and fixes for this game")); c.appendChild(more);
+  /* Fixes that are mods: for many games the working fix is a community patch (an unofficial patch, a crash or
+     stutter fix, an ultrawide or frame-rate fix). These searches look on the sites where such fixes are published. */
+  { const row = el("div", "fixrow"); const t = el("div", "t"); t.appendChild(el("small", null, "Community patches and fix mods")); t.appendChild(el("b", null, game + " fix / patch mod")); row.appendChild(t);
+    const q = '"' + game + '" (fix OR patch OR crash OR "unofficial patch")';
+    row.appendChild(link("Nexus Mods", "https://search.brave.com/search?q=" + enc(q + " site:nexusmods.com"), "Fix and patch mods for this game on Nexus Mods"));
+    row.appendChild(link("GitHub", "https://search.brave.com/search?q=" + enc(q + " site:github.com"), "Community fixes published with their code"));
+    row.appendChild(link("ModDB", "https://search.brave.com/search?q=" + enc(q + " site:moddb.com"), "Patches and fixes on ModDB, mostly for older games"));
+    row.appendChild(link("Steam Workshop / guides", "https://search.brave.com/search?q=" + enc(q + " site:steamcommunity.com (workshop OR guide)"), "Workshop items and guides for this game"));
+    c.appendChild(row);
+    const warn = el("div", "kv", "A mod is someone else's program or files added to your game. Get it only from its own page on these sites (never a re-upload), read its description and comments first, and keep a copy of any file it replaces. In online games with anti-cheat, a mod can get the account banned: use them for single-player games, or check the game's rules.");
+    warn.style.cssText = "margin-top:4px;font-size:12.5px"; c.appendChild(warn); }
   const out = el("div"); out.id = "fixOut"; out.style.marginTop = "10px"; c.appendChild(out);
   const kept = store.get("fix:" + id, null); if (kept && kept.text) drawFixes(out, kept);
   if (hasClaude()) more.appendChild(btn("", kept && kept.text ? "✨ Search again with Claude" : "✨ Find fixes with Claude", () => findFixes(), "Claude searches the web for this game and this error (a few cents from your API balance)"));
@@ -487,7 +629,7 @@ async function findFixes() {
   out.textContent = "Claude is searching the web for this game and this error… (this can take a minute)";
   const sys = r.system || {}, gpu = ((sys.gpus || [])[0] || {}).name || "", terms = fixTerms(r, a).map((x) => x[0]).join(" | ");
   const hits = (r.logHits || []).slice(-12).map((h) => h.text).join("\n").slice(0, 2500);
-  const prompt = "A PC game has a problem and I need fixes that other players or the developer have reported on the web for THIS game and THIS problem.\n\nGame: " + r.game.name + (r.game.version ? " (version " + r.game.version + ")" : "") + (r.game.company ? ", by " + r.game.company : "") + "\nProgram: " + r.game.exe + "\nWhat happened: " + a.title + ". " + a.why + (a.errName ? "\nError: " + a.errName + (a.errCode ? " 0x" + (a.errCode >>> 0).toString(16) : "") : "") + (a.module ? "\nFile it crashed in: " + a.module : "") + (hits ? "\nLines from the game's log:\n" + hits : "") + ((r.crashFiles || []).length ? "\nCrash files left behind: " + r.crashFiles.join(", ") : "") + "\nPC: " + [sys.os, gpu, sys.gpuDriver ? "driver " + sys.gpuDriver : ""].filter(Boolean).join(", ") + "\nSearches to start from: " + terms + "\n\nSearch the web (the game's Steam discussions, Reddit, PCGamingWiki, the developer's or publisher's support pages, patch notes). Then answer in plain text, no markdown symbols: first one sentence saying whether this is a known problem for this game. Then a numbered list of at most 6 fixes, most likely first; for each: what to do in concrete steps, and where it was reported (site name). Only include fixes that pages you found actually describe for this game or this exact error; if you found nothing specific to this game, say so plainly and give the fixes for the error in general instead. Never suggest turning off antivirus or security features, or downloading files from unofficial sites." + (window.agI18n ? agI18n.answerIn() : "");
+  const prompt = "A PC game has a problem and I need fixes that other players or the developer have reported on the web for THIS game and THIS problem. Look first on PCGamingWiki (pcgamingwiki.com), which keeps per-game fixes; then the game's Steam discussions and patch notes, the graphics driver's release notes (known issues for this game), and for ultrawide or multi-monitor problems the Widescreen Gaming Forum (wsgf.org); on Linux also ProtonDB. Also look for fixes that are mods or community patches (an unofficial patch, a crash, stutter, ultrawide or frame-rate fix): on Nexus Mods (nexusmods.com), GitHub, ModDB and the Steam Workshop, and in the Essential improvements section of the PCGamingWiki page. When a fix is a mod, say so plainly, name it and its author, link only its own page on one of those sites (never a re-upload site), say which files it adds or replaces, and warn that in an online game with anti-cheat a mod can get the account banned. Put official patches and settings first and mods after them.\n\nGame: " + r.game.name + (r.game.version ? " (version " + r.game.version + ")" : "") + (r.game.company ? ", by " + r.game.company : "") + "\nProgram: " + r.game.exe + "\nWhat happened: " + a.title + ". " + a.why + (a.errName ? "\nError: " + a.errName + (a.errCode ? " 0x" + (a.errCode >>> 0).toString(16) : "") : "") + (a.module ? "\nFile it crashed in: " + a.module : "") + (hits ? "\nLines from the game's log:\n" + hits : "") + ((r.crashFiles || []).length ? "\nCrash files left behind: " + r.crashFiles.join(", ") : "") + "\nPC: " + [sys.os, gpu, sys.gpuDriver ? "driver " + sys.gpuDriver : ""].filter(Boolean).join(", ") + "\nSearches to start from: " + terms + "\n\nSearch the web (the game's Steam discussions, Reddit, PCGamingWiki, the developer's or publisher's support pages, patch notes). Then answer in plain text, no markdown symbols: first one sentence saying whether this is a known problem for this game. Then a numbered list of at most 6 fixes, most likely first; for each: what to do in concrete steps, and where it was reported (site name). Only include fixes that pages you found actually describe for this game or this exact error; if you found nothing specific to this game, say so plainly and give the fixes for the error in general instead. Never suggest turning off antivirus or security features, or downloading files from unofficial sites." + (window.agI18n ? agI18n.answerIn() : "");
   const tools = [{ type: "web_search_20250305", name: "web_search", max_uses: 5 }];
   const messages = [{ role: "user", content: prompt }]; let blocks = [];
   for (let turn = 0; turn < 4; turn++) {                 // a long search can pause: the paused answer is sent back as it is and it carries on
@@ -528,10 +670,18 @@ window.askAI = async function (prompt) {
     return { ok: true, text: String((lj && lj.message && lj.message.content) || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim() };
   }
   if (!hasClaude()) return { ok: false, error: "none" };
-  const res = await claude({ model: store.get("aiModel", "claude-sonnet-5-5"), max_tokens: 1200, messages: [{ role: "user", content: prompt }] });
-  let j = null; try { j = JSON.parse(res.body); } catch (e) {}
-  if (!res.ok || res.status !== 200) return { ok: false, error: !res.ok ? "Couldn't reach Claude." : res.status === 401 ? (useSrv() ? "Your Sync sign-in has ended: sign in again in Settings > Sync." : "That Claude API key isn't accepted. Check it in Settings.") : (j && j.error && j.error.message) || "Claude answered " + res.status + "." };
-  return { ok: true, text: ((j && j.content) || []).filter((c) => c.type === "text").map((c) => c.text).join("").trim() };
+  // an answer that reaches the length limit isn't shown cut off: it is asked to carry on from where it stopped (twice at most)
+  const messages = [{ role: "user", content: prompt }]; let text = "";
+  for (let turn = 0; turn < 3; turn++) {
+    const res = await claude({ model: store.get("aiModel", "claude-sonnet-5-5"), max_tokens: 4000, messages });
+    let j = null; try { j = JSON.parse(res.body); } catch (e) {}
+    if (!res.ok || res.status !== 200) { if (text) break; return { ok: false, error: !res.ok ? "Couldn't reach Claude." : res.status === 401 ? (useSrv() ? "Your Sync sign-in has ended: sign in again in Settings > Sync." : "That Claude API key isn't accepted. Check it in Settings.") : (j && j.error && j.error.message) || "Claude answered " + res.status + "." }; }
+    const part = ((j && j.content) || []).filter((c) => c.type === "text").map((c) => c.text).join("");
+    text += part;
+    if (j.stop_reason !== "max_tokens" || !part.trim()) break;
+    messages.push({ role: "assistant", content: part }, { role: "user", content: "Your answer was cut off by the length limit. Continue exactly where it stopped, starting with the next word. Don't repeat anything and don't add an introduction." });
+  }
+  return { ok: true, text: text.trim() };
 };
 async function explain() {
   const { r, a, id } = OPEN, local = !!store.get("aiLocal", false); if (!hasClaude() && !local) return;
@@ -550,7 +700,7 @@ async function explain() {
     const text = String((lj && lj.message && lj.message.content) || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim() || "The local AI sent an empty answer.";
     out.textContent = text; store.set("ai:" + id, text); return;
   }
-  const res = await claude({ model: store.get("aiModel", "claude-sonnet-5-5"), max_tokens: 1500, messages: [{ role: "user", content: prompt }] });
+  const res = await claude({ model: store.get("aiModel", "claude-sonnet-5-5"), max_tokens: 4000, messages: [{ role: "user", content: prompt }] });
   let j = null; try { j = JSON.parse(res.body); } catch (e) {}
   if (!res.ok || res.status !== 200) { out.textContent = res.ok ? (res.status === 401 ? (useSrv() ? "Your Sync sign-in has ended: sign in again in Settings > Sync." : "That Claude API key isn't accepted. Check it in Settings.") : /credit balance/i.test((j && j.error && j.error.message) || "") ? "Your Claude API balance is empty (Claude Console > Billing)." : (j && j.error && j.error.message) || "Claude answered with an error (" + res.status + ").") : "Couldn't reach Claude. Check the internet connection."; return; }
   const text = ((j && j.content) || []).filter((c) => c.type === "text").map((c) => c.text).join("").trim() || "Claude sent an empty answer.";
@@ -608,6 +758,7 @@ window.__agBack = () => { if (!$("viewer").hidden) { $("viewBack").click(); retu
     N.on("diag-report-ready", (x) => { if (x && x.name) toast(x.name + ": " + x.title + ". The report is in the Reports tab.", false, 9000); else $("toast").hidden = true; });
     N.on("diag-closed", (x) => { if (x && x.error) toast("The report for " + x.name + " couldn't be built: " + x.error, true, 9000); else toast(((x && x.name) || "The game") + " closed normally: no crash found, so no report was kept.", false, 6000); });
     N.on("diag-open", guard((id) => openReport(id)));
+    N.on("diag-note", (x) => { if (x && x.text) toast(x.text, true, 12000); });
     N.on("diag-log", (l) => alog(l, true));       // what the watcher saw and decided, for the app's log
   }
   await refresh().catch((e) => toast(plain(e), true, 6000));

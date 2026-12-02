@@ -1693,6 +1693,8 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
         } else if (p.parentNode === r && p.firstElementChild !== h) {
           box = document.createElement(p.tagName); box.className = p.className; box.classList.add("ag-secsplit");
           emptied.push(p); r.insertBefore(box, p.nextSibling); items.forEach(function (e) { box.appendChild(e); });
+          // a card the app keeps hidden (a phone-only card on the PC, say) keeps its split-off groups hidden with it
+          (function (from, to) { var sync = function () { to.hidden = from.hidden; }; sync(); try { new MutationObserver(sync).observe(from, { attributes: true, attributeFilter: ["hidden"] }); } catch (e) {} })(p, box);
         }
       });
       hideEmptied(r);
@@ -1724,6 +1726,16 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 })();
 </script>
+<style id="ag-wide">
+html body{max-width:none!important}
+body>main,body>.wrap,body>.app,body>#app,body>.page,body>.container,main>.wrap{max-width:none!important}
+@media (min-width:1100px){
+  .ag-secroot:not([data-ag-nosecpanel]){column-count:2;column-gap:18px}
+  .ag-secroot:not([data-ag-nosecpanel])>*{break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid}
+  .ag-secroot:not([data-ag-nosecpanel])>.ag-sectitle{column-span:all}
+}
+@media (min-width:1900px){.ag-secroot:not([data-ag-nosecpanel]){column-count:3}}
+</style>
 <!-- hub bar: a slim bar at the bottom of the app that goes through the other aGolden apps (icon, name, one line)
      with a "Get aGoldenHub" button that opens aGoldenHub's page, and the same in a card in Settings (with the switch that
      shows or hides the bar). Not in aGoldenHub itself. data-agbar="settings" on this script: only the Settings card. -->

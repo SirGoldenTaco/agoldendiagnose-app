@@ -29,8 +29,8 @@ function okToQuit() {
   if (asking) return false;
   asking = true;
   const parent = win && !win.isDestroyed() && win.isVisible() ? win : null;
-  require("./agdialog").box(parent, { type: "question", title: name, message: tr("Quit {1}?", name), detail: tr("Settings → Ask before quitting turns this question off."), buttons: [tr("Quit"), tr("Cancel")], defaultId: 0, cancelId: 1 })
-    .then((r) => { asking = false; if (r.response === 0) { asked = true; app.quit(); } }).catch(() => { asking = false; });
+  require("./agdialog").box(parent, { type: "question", title: name, message: tr("Quit {1}?", name), detail: tr("Settings → Ask before quitting turns this question off."), checkboxLabel: tr("Don't ask again"), buttons: [tr("Quit"), tr("Cancel")], defaultId: 0, cancelId: 1 })
+    .then((r) => { asking = false; if (r.response === 0) { if (r.checkboxChecked) { ask = false; save(); } asked = true; app.quit(); } }).catch(() => { asking = false; });
   return false;
 }
 function show() { if (!win || win.isDestroyed()) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); }

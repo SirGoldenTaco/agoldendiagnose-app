@@ -129,11 +129,14 @@ function ask(cmd, args, timeout) {
 function pushWatch() {
   const names = Object.values(CFG.games).filter((g) => g.watch !== false).map((g) => g.exe);
   ask("watch", { names, ignore: CFG.ignore.concat(Object.values(CFG.games).filter((g) => g.watch === false).map((g) => g.exe)), auto: CFG.auto ? 1 : 0, interval: CFG.interval });
+  if (typeof pushKeepWin === "function") pushKeepWin();
+}
+function onKeepWin(o) {
 }
 let lastHelperErr = "";          // the same error every few seconds is written to the log once
 function onHelper(o) {
   if (o.re !== undefined) { const p = pending.get(o.re); if (p) { pending.delete(o.re); p(o); } return; }
-  if (o.ev === "found") onFound(o); else if (o.ev === "s") onSample(o); else if (o.ev === "exit") onExit(o); else if (o.ev === "error") { log("helper: " + o.message); const m = String(o.message || ""); if (m !== lastHelperErr) { lastHelperErr = m; alog("the watcher reported: " + m.slice(0, 1500)); } }
+  if (o.ev === "found") onFound(o); else if (o.ev === "s") onSample(o); else if (o.ev === "exit") onExit(o); else if (o.ev === "keepwin") onKeepWin(o); else if (o.ev === "error") { log("helper: " + o.message); const m = String(o.message || ""); if (m !== lastHelperErr) { lastHelperErr = m; alog("the watcher reported: " + m.slice(0, 1500)); } }
 }
 
 /* ---------------------------------------------------------------- sessions (a game being watched right now) */
@@ -439,7 +442,7 @@ function state() {
   const reports = listReports(), byKey = {};
   for (const r of reports) { const k = r.key || keyOf(r.exe); (byKey[k] = byKey[k] || []).push(r); }
   const games = Object.entries(CFG.games).map(([key, g]) => { const s = [...live.values()].find((x) => x.key === key); const rs = byKey[key] || [];
-    return { key, exe: g.exe, name: g.name, path: g.path || "", watch: g.watch !== false, how: g.how || "", lastSeen: g.lastSeen || 0, sessions: g.sessions || 0, reports: rs.length, last: rs[0] ? { id: rs[0].id, kind: rs[0].kind, title: rs[0].title, end: rs[0].end } : null,
+    return { key, exe: g.exe, name: g.name, steam: g.steam || "", pcgw: g.pcgw || "", path: g.path || "", watch: g.watch !== false, how: g.how || "", lastSeen: g.lastSeen || 0, sessions: g.sessions || 0, reports: rs.length, last: rs[0] ? { id: rs[0].id, kind: rs[0].kind, title: rs[0].title, end: rs[0].end } : null,
       running: s ? { pid: s.pid, since: s.start, title: s.title, cpu: s.last ? s.last.cpu : -1, pm: s.last ? s.last.pm : -1, gpu: s.last ? s.last.gpu : -1, vram: s.last ? s.last.vram : -1, gt: s.last ? s.last.gt : -1, hung: s.last ? s.last.hung : 0 } : null };
   }).sort((a, b) => (!!b.running - !!a.running) || (b.lastSeen - a.lastSeen));
   return { ok: process.platform === "win32" || LINUX, helper: helperOk, games, reports: reports.slice(0, 300), settings: { auto: CFG.auto, keepNormal: CFG.keepNormal, keep: CFG.keep, interval: CFG.interval, notify: CFG.notify, startup: CFG.startup }, ignore: CFG.ignore, folder: DATA };
@@ -469,7 +472,20 @@ exports.start = function (o) {
   ipcMain.handle("diag-game", async (_e, a) => {
     const g = CFG.games[a && a.key]; if (!g) return { ok: false };
     if (typeof a.watch === "boolean") { g.watch = a.watch; if (!a.watch) for (const s of [...live.values()]) if (s.key === a.key) { ask("detach", { pid: s.pid }); lose(s); try { fs.rmSync(s.folder, { recursive: true, force: true }); } catch {} } }
-    if (typeof a.name === "string" && a.name.trim()) { g.name = a.name.trim().slice(0, 60); g.named = true; }
+    if (typeof a.name === "string" && a.name.trim() && a.name.trim().slice(0, 60) !== g.name) {
+      g.name = a.name.trim().slice(0, 60); g.named = true;
+      // the reports already made for this program take the new name too (their folders stay where they are), so the
+      // lists, the searches and the look-ups all speak of the same game
+      for (const h of listReports().filter((x) => (x.key || keyOf(x.exe)) === a.key)) { try { const f = folderOf(h.id);
+        for (const [file, fix] of [["head.json", (j) => { j.game = g.name; }], ["report.json", (j) => { if (j.game) j.game.name = g.name; }]]) { const fp = path.join(f, file); const j = JSON.parse(fs.readFileSync(fp, "utf8")); fix(j); fs.writeFileSync(fp, JSON.stringify(j)); } } catch {} }
+      alog("game named by hand: " + g.exe);
+    }
+    // which game it is on Steam, chosen by hand (for a copy that isn't in a Steam library, or one the app took for another
+    // game): used only to look the game up (PCGamingWiki, patch notes, Linux reports), never to start or check anything
+    // which page it is on PCGamingWiki, chosen by hand (an original and its remaster have different pages and different fixes,
+    // and the original is often not on Steam any more): a page title, or the page's link
+    if (typeof a.pcgw === "string") { let t = a.pcgw.trim(); const m = /pcgamingwiki\.com\/wiki\/([^?#]+)/i.exec(t); if (m) { try { t = decodeURIComponent(m[1]); } catch { t = m[1]; } } t = t.replace(/_/g, " ").replace(/[\u0000-\u001f<>\[\]{}|]/g, "").trim().slice(0, 200); if (t) g.pcgw = t; else delete g.pcgw; }
+    if (typeof a.steam === "string") { const n = (/(?:\/app\/|^)(\d{1,9})(?:\D|$)/.exec(a.steam.trim()) || [])[1] || ""; if (n) g.steam = n; else delete g.steam; }
     if (a.remove) { for (const s of [...live.values()]) if (s.key === a.key) { ask("detach", { pid: s.pid }); lose(s); try { fs.rmSync(s.folder, { recursive: true, force: true }); } catch {} } delete CFG.games[a.key]; if (!CFG.ignore.includes(a.key)) CFG.ignore.push(a.key); }
     saveCfg(); pushWatch(); return { ok: true };
   });
@@ -556,6 +572,41 @@ exports.start = function (o) {
   });
   // Fixes you can undo, for the game in a report (the helper changes your own part of the registry, HKCU, and answers
   // what was there before; that is kept in fixes.json so Undo puts it back exactly, even after a restart)
+  const FIX_GAME = ["fso", "gpu", "admin", "dpi", "autohdr", "winopt", "win8", "win7"], FIX_ALL = ["dvr", "gamebar", "xboxbtn", "gamemode", "vrr", "power"], FIXES = FIX_GAME.concat(FIX_ALL);
+  /* Which engine a game is built on, told from the files beside it (nothing is opened or changed), and the launch
+     option that engine understands for starting in a window. Shown as text to paste into the launcher. */
+  function engineOf(exePath) {
+    try {
+      const dir = path.dirname(exePath), base = path.basename(exePath, path.extname(exePath)), up = [dir, path.dirname(dir), path.dirname(path.dirname(dir)), path.dirname(path.dirname(path.dirname(dir)))];
+      const has = (d, n) => { try { return fs.existsSync(path.join(d, n)); } catch { return false; } };
+      if (has(dir, "UnityPlayer.dll") || has(dir, base + "_Data")) return { name: "Unity", option: "-screen-fullscreen 0", borderless: "-popupwindow" };
+      if (/-Win64-Shipping$/i.test(base) || up.some((d) => has(d, "Engine") && (has(path.join(d, "Engine"), "Binaries") || has(path.join(d, "Engine"), "Content")))) return { name: "Unreal Engine", option: "-windowed", borderless: "-windowed -borderless" };
+      if (up.some((d) => { try { return fs.readdirSync(d).some((n) => fs.existsSync(path.join(d, n, "gameinfo.txt"))); } catch { return false; } })) return { name: "Source", option: "-windowed", borderless: "-windowed -noborder" };
+    } catch {}
+    return null;
+  }
+  /* The power plan fix is done here with Windows' own powercfg tool (the plan in use is read, High performance is set,
+     Undo sets the one that was in use before). Nothing else is changed; no administrator. */
+  const HIGH_PERF = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
+  const powercfg = (args) => new Promise((res) => { try { require("child_process").execFile(path.join(process.env.SystemRoot || "C:\\Windows", "System32", "powercfg.exe"), args, { windowsHide: true, timeout: 10000 }, (err, out) => res({ ok: !err, out: String(out || "") })); } catch { res({ ok: false, out: "" }); } });
+  const activePlan = async () => { const r = await powercfg(["/getactivescheme"]); const m = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i.exec(r.out); return m ? m[1].toLowerCase() : ""; };
+  async function powerFix(mode, prevValue) {
+    const cur = await activePlan(), on = cur === HIGH_PERF;
+    if (mode === "get") return cur ? { ok: true, on, exists: true, value: cur } : { ok: false, error: "Windows didn't say which power plan is in use." };
+    if (mode === "on") {
+      if (on) return { ok: true, on: true, same: true };
+      await powercfg(["/setactive", HIGH_PERF]);
+      if ((await activePlan()) !== HIGH_PERF) return { ok: false, error: "This PC has no High performance power plan (many laptops don't), or Windows didn't allow the change." };
+      return { ok: true, on: true, prevExists: !!cur, prevValue: cur };
+    }
+    if (mode === "undo") {
+      if (!/^[0-9a-f-]{36}$/i.test(String(prevValue || ""))) return { ok: false, error: "The plan that was in use before isn't known." };
+      await powercfg(["/setactive", String(prevValue)]);
+      return { ok: true, on: (await activePlan()) === HIGH_PERF };
+    }
+    return { ok: false, error: "unknown mode" };
+  }
+  const regfix = (o) => o.fix === "power" ? powerFix(o.mode, o.prevValue) : ask("regfix", o, 15000);
   ipcMain.handle("diag-fix", async (_e, what, a) => {
     a = a || {};
     if (LINUX) return { ok: false, error: "These fixes are for Windows." };
@@ -564,37 +615,139 @@ exports.start = function (o) {
     const keep = (o) => { try { fs.writeFileSync(FIX_FILE, JSON.stringify(o, null, 1)); } catch {} };
     let r = null; try { r = JSON.parse(fs.readFileSync(path.join(folderOf(String(a.id || "")), "report.json"), "utf8")); } catch {}
     const exe = r && r.game ? String(r.game.path || "") : "";
-    const keyOf = (fix) => fix === "dvr" ? "dvr" : fix + "|" + exe.toLowerCase();
+    const gkey = r && r.game ? keyOf(r.game.exe || "") : "";
+    const keyOf2 = (fix) => FIX_ALL.includes(fix) ? fix : fix + "|" + exe.toLowerCase();
     const K = kept();
     if (what === "list") {
+      /* problems before and after each fix this app turned on: the 7 days before it and the days since (7 at most),
+         from your own reports (this game's for a per-game fix, every game's for the others). Counted here, sent nowhere. */
+      const reps = listReports().filter((x) => x.kind !== "normal"), DAY = 86400000;
+      const stats = (fix, at) => { if (!at) return null; const mine = FIX_ALL.includes(fix) ? reps : reps.filter((x) => (x.key || keyOf(x.exe)) === gkey);
+        const days = Math.max(0.25, Math.min(7, (Date.now() - at) / DAY)); return { before: mine.filter((x) => x.end < at && x.end >= at - 7 * DAY).length, after: mine.filter((x) => x.end >= at && x.end <= at + 7 * DAY).length, days: Math.round(days * 10) / 10 }; };
       const out = [];
-      for (const fix of ["fso", "gpu", "dvr"]) {
-        const g = await ask("regfix", { fix, exe, mode: "get" }, 15000);
-        const mine = K[keyOf(fix)];
-        out.push({ fix, ok: !!(g && g.ok), on: !!(g && g.on), mine: !!(mine && g && g.on), at: mine ? mine.at : 0, error: g && !g.ok ? g.error : "" });
+      for (const fix of FIXES) {
+        const g = await regfix({ fix, exe, mode: "get" });
+        const mine = K[keyOf2(fix)];
+        out.push({ fix, all: FIX_ALL.includes(fix), ok: !!(g && g.ok), on: !!(g && g.on), mine: !!(mine && g && g.on), at: mine ? mine.at : 0, stats: mine && g && g.on ? stats(fix, mine.at) : null, error: g && !g.ok ? g.error : "" });
       }
-      return { ok: true, list: out };
+      const game = CFG.games[gkey] || null;
+      let win = null;
+      return { ok: true, list: out, win, engine: exe ? engineOf(exe) : null, launcher: r && r.game && r.game.steam ? "Steam" : "" };
     }
-    const fix = String(a.fix || ""); if (!["fso", "gpu", "dvr"].includes(fix)) return { ok: false, error: "unknown fix" };
+    const fix = String(a.fix || ""); if (!FIXES.includes(fix)) return { ok: false, error: "unknown fix" };
     if (what === "on") {
-      const x = await ask("regfix", { fix, exe, mode: "on" }, 15000); if (!x || !x.ok) return { ok: false, error: (x && x.error) || "Windows didn't allow the change." };
-      if (!x.same) { K[keyOf(fix)] = { fix, exe, game: r && r.game ? r.game.name : "", at: Date.now(), prevExists: x.prevExists ? "1" : "0", prevValue: String(x.prevValue || "") }; keep(K); }
-      alog("fix on: " + fix + (fix === "dvr" ? "" : " for " + path.basename(exe)));
+      if (fix === "win7" || fix === "win8") { const other = fix === "win7" ? "win8" : "win7", o = await regfix({ fix: other, exe, mode: "get" }); if (o && o.on) return { ok: false, error: "The other compatibility mode is on for this game. Undo it first (or turn it off in the program's Properties → Compatibility)." }; }
+      const x = await regfix({ fix, exe, mode: "on" }); if (!x || !x.ok) return { ok: false, error: (x && x.error) || "Windows didn't allow the change." };
+      if (!x.same) { K[keyOf2(fix)] = { fix, exe, game: r && r.game ? r.game.name : "", at: Date.now(), prevExists: x.prevExists ? "1" : "0", prevValue: String(x.prevValue || "") }; keep(K); }
+      alog("fix on: " + fix + (FIX_ALL.includes(fix) ? "" : " for " + path.basename(exe)));
       return { ok: true, on: !!x.on };
     }
     if (what === "undo") {
-      const m = K[keyOf(fix)]; if (!m) return { ok: false, error: "This change wasn't made by aGoldenDiagnose, so there's nothing of its own to undo." };
-      const x = await ask("regfix", { fix, exe: m.exe, mode: "undo", prevExists: m.prevExists, prevValue: m.prevValue }, 15000);
+      const m = K[keyOf2(fix)]; if (!m) return { ok: false, error: "This change wasn't made by aGoldenDiagnose, so there's nothing of its own to undo." };
+      const x = await regfix({ fix, exe: m.exe, mode: "undo", prevExists: m.prevExists, prevValue: m.prevValue });
       if (!x || !x.ok) return { ok: false, error: (x && x.error) || "Windows didn't allow the change." };
-      delete K[keyOf(fix)]; keep(K); alog("fix undone: " + fix + (fix === "dvr" ? "" : " for " + path.basename(m.exe)));
+      delete K[keyOf2(fix)]; delete K[fix + "|" + exe.toLowerCase()]; keep(K); alog("fix undone: " + fix + (FIX_ALL.includes(fix) ? "" : " for " + path.basename(m.exe)));
       return { ok: true, on: !!x.on };
     }
     return { ok: false, error: "unknown" };
   });
+  /* Known issues and patches for the game of a report, looked up only when you press its button. Each button asks one
+     fixed address about one game (its Steam number, or its name when it isn't a Steam game); nothing about you or your
+     PC goes with it. What comes back is shown as titles with links; the pages themselves open in your browser.
+       pcgw   PCGamingWiki (pcgamingwiki.com): the game's page and the titles of its fix sections
+       news   Steam (api.steampowered.com): the game's latest news and patch notes
+       linux  ProtonDB (protondb.com) and Are We Anti-Cheat Yet (its list on raw.githubusercontent.com): Linux only */
+  const UA = { "User-Agent": "aGoldenDiagnose/" + app.getVersion(), Accept: "application/json" };
+  const getJson = async (url, ms) => { const r = await fetch(url, { headers: UA, redirect: "follow", signal: AbortSignal.timeout(ms || 15000) }); if (!r.ok) throw new Error("answered " + r.status); const t = await r.text(); if (t.length > 6e6) throw new Error("answer too big"); return JSON.parse(t); };
+  const clip = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, n);
+  ipcMain.handle("diag-sources", async (_e, id, what) => {
+    let r = null; try { r = JSON.parse(fs.readFileSync(path.join(folderOf(String(id || "")), "report.json"), "utf8")); } catch {}
+    if (!r || !r.game) return { ok: false, error: "That report is gone." };
+    const mine = CFG.games[keyOf(r.game.exe || "")] || {};          // the name and the Steam number you chose by hand come first
+    const steam = /^\d{1,9}$/.test(String(mine.steam || "")) ? String(mine.steam) : /^\d{1,9}$/.test(String(r.game.steam || "")) ? String(r.game.steam) : "", name = clip(mine.name || r.game.name, 80);
+    try {
+      if (what === "pcgw") {
+        const API = "https://www.pcgamingwiki.com/w/api.php?format=json&"; let page = clip(mine.pcgw, 200);          // the page you chose by hand comes first
+        if (!page && steam) { const j = await getJson(API + "action=cargoquery&tables=Infobox_game&fields=" + encodeURIComponent("Infobox_game._pageName=Page") + "&where=" + encodeURIComponent('Infobox_game.Steam_AppID HOLDS "' + steam + '"') + "&limit=1"); page = clip((((j.cargoquery || [])[0] || {}).title || {}).Page, 200); }
+        if (!page && name) { const j = await getJson(API + "action=query&list=search&srlimit=1&srsearch=" + encodeURIComponent(name)); page = clip(((((j.query || {}).search) || [])[0] || {}).title, 200); }
+        if (!page) return { ok: true, page: "", items: [], note: "PCGamingWiki has no page for this game (or it's listed under another name)." };
+        const url = "https://www.pcgamingwiki.com/wiki/" + encodeURIComponent(page.replace(/ /g, "_")).replace(/%2F/gi, "/").replace(/%3A/gi, ":");
+        const j = await getJson(API + "action=parse&prop=sections&page=" + encodeURIComponent(page));
+        const secs = ((j.parse || {}).sections) || [], items = []; let group = "", lvl = 9;
+        const WANT = /^(essential improvements|issues fixed|issues unresolved|other information|game data)$/i;
+        for (const sx of secs) {
+          const line = clip(String(sx.line || "").replace(/<[^>]+>/g, ""), 160), level = +sx.toclevel || 1;
+          if (level === 1) { group = WANT.test(line) ? line : ""; lvl = 1; continue; }
+          if (group && level === 2 && sx.anchor) items.push({ group, title: line, url: url + "#" + encodeURIComponent(String(sx.anchor)).replace(/%/g, ".").replace(/\.2F/gi, "/").replace(/\.3A/gi, ":").replace(/\.([0-9A-F]{2})/g, "%$1") });
+          if (items.length >= 60) break;
+        }
+        alog("lookup: PCGamingWiki for " + (steam ? "Steam app " + steam : "a game by name") + ", " + items.length + " sections");
+        return { ok: true, page, url, items, credit: "From PCGamingWiki (pcgamingwiki.com), written by its community. Only the titles are shown here; each one opens the wiki." };
+      }
+      if (what === "news") {
+        if (!steam) return { ok: true, items: [], note: "Patch notes are looked up on Steam, and this isn't a Steam game." };
+        const j = await getJson("https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?format=json&count=8&maxlength=1&appid=" + steam);
+        const end = +r.end || Date.now(), items = (((j.appnews || {}).newsitems) || []).slice(0, 8).map((n) => ({ title: clip(n.title, 160), t: (+n.date || 0) * 1000, feed: clip(n.feedlabel, 40), url: /^https:\/\//.test(String(n.url || "")) ? String(n.url).slice(0, 400) : "", near: (+n.date || 0) * 1000 <= end && (+n.date || 0) * 1000 >= end - 3 * 86400000 }));
+        alog("lookup: Steam news for app " + steam + ", " + items.length + " items");
+        return { ok: true, items, url: "https://store.steampowered.com/news/app/" + steam, credit: "From Steam's news feed for this game." };
+      }
+      if (what === "linux") {
+        if (!steam) return { ok: true, items: [], note: "These reports are listed by Steam number, and this isn't a Steam game." };
+        const out = { ok: true, items: [], credit: "From ProtonDB (protondb.com) and Are We Anti-Cheat Yet (areweanticheatyet.com), both written by their communities." };
+        try { const p = await getJson("https://www.protondb.com/api/v1/reports/summaries/" + steam + ".json"); out.items.push({ group: "ProtonDB", title: "Rated " + clip(p.tier, 20) + " from " + (+p.total || 0) + " player reports (confidence: " + clip(p.confidence, 20) + ")" + (p.trendingTier && p.trendingTier !== p.tier ? "; lately " + clip(p.trendingTier, 20) : ""), url: "https://www.protondb.com/app/" + steam }); } catch (e) { out.items.push({ group: "ProtonDB", title: "No rating could be read (" + clip(e.message, 60) + ").", url: "https://www.protondb.com/app/" + steam }); }
+        try { const g = await getJson("https://raw.githubusercontent.com/AreWeAntiCheatYet/AreWeAntiCheatYet/master/games.json", 25000); const hit = (Array.isArray(g) ? g : []).find((x) => x && x.storeIds && String(x.storeIds.steam || "") === steam);
+          if (hit) out.items.push({ group: "Anti-cheat", title: "Anti-cheat on Linux: " + clip(hit.status, 30) + ((hit.anticheats || []).length ? " (" + hit.anticheats.map((x) => clip(x, 30)).slice(0, 4).join(", ") + ")" : ""), url: "https://areweanticheatyet.com/" + (hit.slug ? "game/" + encodeURIComponent(String(hit.slug)) : "") });
+          else out.items.push({ group: "Anti-cheat", title: "Not on the anti-cheat list (it most likely has none).", url: "https://areweanticheatyet.com/" }); } catch (e) { out.items.push({ group: "Anti-cheat", title: "The anti-cheat list couldn't be read (" + clip(e.message, 60) + ").", url: "https://areweanticheatyet.com/" }); }
+        alog("lookup: Linux reports for app " + steam);
+        return out;
+      }
+    } catch (e) { return { ok: false, error: /abort|timeout/i.test(String(e.message)) ? "The site didn't answer in time." : "The site couldn't be read (" + clip(e.message, 80) + ")." }; }
+    return { ok: false, error: "unknown" };
+  });
+  /* "Not the right game?": the pages PCGamingWiki has for a name you type (an original and its remaster are separate pages).
+     Asked only when you press Search (www.pcgamingwiki.com, the words you typed and nothing else). */
+  ipcMain.handle("diag-pcgwfind", async (_e, term) => {
+    const t = clip(term, 80); if (t.length < 2) return { ok: true, items: [] };
+    try { const j = await getJson("https://www.pcgamingwiki.com/w/api.php?format=json&action=opensearch&namespace=0&limit=10&redirects=resolve&search=" + encodeURIComponent(t));
+      let names = (Array.isArray(j) && Array.isArray(j[1]) ? j[1] : []).map((x) => clip(x, 200)).filter(Boolean);
+      if (!names.length) { const k = await getJson("https://www.pcgamingwiki.com/w/api.php?format=json&action=query&list=search&srnamespace=0&srlimit=10&srsearch=" + encodeURIComponent(t)); names = ((((k.query || {}).search) || []).map((x) => clip(x.title, 200))).filter(Boolean); }
+      return { ok: true, items: names.slice(0, 10).map((n) => ({ name: n })) };
+    } catch (e) { return { ok: false, error: "PCGamingWiki couldn't be searched (" + clip(e.message, 60) + "). You can still paste the page's link." }; }
+  });
+  /* "Not the right game?": the games Steam's shop lists for a name you type, to pick the right one from. Asked only when
+     you press Search (store.steampowered.com, the words you typed and nothing else). */
+  ipcMain.handle("diag-steamfind", async (_e, term) => {
+    const t = clip(term, 80); if (t.length < 2) return { ok: true, items: [] };
+    try { const j = await getJson("https://store.steampowered.com/api/storesearch/?cc=us&l=english&term=" + encodeURIComponent(t));
+      return { ok: true, items: (Array.isArray(j.items) ? j.items : []).slice(0, 10).map((x) => ({ id: String(x.id || "").replace(/\D/g, "").slice(0, 9), name: clip(x.name, 100) })).filter((x) => x.id && x.name) };
+    } catch (e) { return { ok: false, error: "Steam's shop couldn't be searched (" + clip(e.message, 60) + "). You can still type the name and the Steam number yourself." }; }
+  });
+  /* The fix list: advice entries that can be added to between app versions. "Check for new fixes" downloads one small
+     file (fixes.json) from the app's own page on GitHub, only when pressed; nothing is sent. The file is data only:
+     texts, links and the name of one of the built-in fixes above. It can't add a setting change the app doesn't have. */
+  const LIST_FILE = path.join(app.getPath("userData"), "fixlist.json"), LIST_URL = "https://raw.githubusercontent.com/SirGoldenTaco/agoldendiagnose-app/main/fixes.json";
+  const cleanList = (j) => { const fixes = [];
+    for (const f of (Array.isArray(j && j.fixes) ? j.fixes : []).slice(0, 300)) { if (!f || typeof f !== "object") continue; const w = f.when && typeof f.when === "object" ? f.when : {}, arr = (v) => (Array.isArray(v) ? v : []).slice(0, 20).map((x) => clip(x, 60).toLowerCase()).filter(Boolean);
+      const e = { id: clip(f.id, 40), title: clip(f.title, 140), text: clip(f.text, 700), fix: FIXES.includes(f.fix) ? f.fix : "", link: /^https:\/\/[a-z0-9.-]+\//i.test(String(f.link || "")) ? String(f.link).slice(0, 300) : "", os: f.os === "linux" || f.os === "windows" ? f.os : "", when: { kinds: arr(w.kinds), modules: arr(w.modules), words: arr(w.words) } };
+      if (e.id && e.title) fixes.push(e); }
+    return { version: +(j && j.version) || 0, updated: clip(j && j.updated, 20), fixes }; };
+  ipcMain.handle("diag-fixlist", async (_e, what) => {
+    const read = () => { try { return cleanList(JSON.parse(fs.readFileSync(LIST_FILE, "utf8"))); } catch { return { version: 0, updated: "", fixes: [] }; } };
+    if (what !== "check") return { ok: true, list: read() };
+    try { const r = await fetch(LIST_URL, { headers: UA, signal: AbortSignal.timeout(15000) });
+      if (r.status === 404) return { ok: true, list: read(), note: "No fix list has been published yet." };
+      if (!r.ok) return { ok: false, error: "GitHub answered " + r.status + "." };
+      const t = await r.text(); if (t.length > 400000) return { ok: false, error: "The list is bigger than it should be; it wasn't used." };
+      const had = read(), got = cleanList(JSON.parse(t));
+      if (got.version < had.version) return { ok: true, list: had, note: "You already have the newest list." };
+      fs.writeFileSync(LIST_FILE, JSON.stringify(got)); alog("fix list: version " + got.version + ", " + got.fixes.length + " entries");
+      return { ok: true, list: got, note: got.version === had.version ? "You already have the newest list (" + got.fixes.length + " entries)." : "Fix list updated: " + got.fixes.length + " entries (" + (got.updated || "version " + got.version) + ")." };
+    } catch (e) { return { ok: false, error: "The list couldn't be downloaded. Check the internet connection." }; }
+  });
   // Reset or Uninstall (Settings → Danger zone): the fixes this app turned on are put back first
   try { require("./danger").onGone(async () => {
     if (LINUX) return; const f = path.join(app.getPath("userData"), "fixes.json"); let K = {}; try { K = JSON.parse(fs.readFileSync(f, "utf8")) || {}; } catch {}
-    for (const m of Object.values(K)) { try { await ask("regfix", { fix: m.fix, exe: m.exe, mode: "undo", prevExists: m.prevExists, prevValue: m.prevValue }, 15000); } catch {} }
+    for (const m of Object.values(K)) { try { if (m.fix === "power") { if (/^[0-9a-f-]{36}$/i.test(String(m.prevValue || ""))) await new Promise((res) => require("child_process").execFile(path.join(process.env.SystemRoot || "C:\\Windows", "System32", "powercfg.exe"), ["/setactive", String(m.prevValue)], { windowsHide: true, timeout: 10000 }, () => res())); } else await ask("regfix", { fix: m.fix, exe: m.exe, mode: "undo", prevExists: m.prevExists, prevValue: m.prevValue }, 15000); } catch {} }
     try { fs.unlinkSync(f); } catch {}
   }); } catch {}
   ipcMain.handle("diag-dumps", async (_e, exe, on) => { const name = path.basename(String(exe)); const r = await ask("localdumps", { exe: name, mode: on === null ? "get" : on ? "on" : "off", dir: DUMP_DIR, elevate: 1 }, 60000); return r; });
