@@ -24,6 +24,10 @@ It is free and open source: the code in this repository is exactly what the down
 | **PC and internet** | **Settings (everything starts off)** |
 | [![The PC tab](screenshots/pc.png)](screenshots/pc.png) | [![The Settings tab](screenshots/settings.png)](screenshots/settings.png) |
 
+| On a report: fixes you can undo, known issues | Choose the game: Search Steam | Choose the game: Search PCGamingWiki |
+|---|---|---|
+| [![Fixes you can undo, the launch option and known issues on a report](screenshots/report-fixes.png)](screenshots/report-fixes.png) | [![Which game is this? after Search Steam](screenshots/chooser-steam.png)](screenshots/chooser-steam.png) | [![Which game is this? after Search PCGamingWiki](screenshots/chooser-pcgamingwiki.png)](screenshots/chooser-pcgamingwiki.png) |
+
 **On Linux** (a Proton game started through the Steam launch option):
 
 [![A crash report on Linux](screenshots/linux.png)](screenshots/linux.png)
