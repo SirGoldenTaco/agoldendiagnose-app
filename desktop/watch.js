@@ -1,6 +1,6 @@
 /* aGoldenDiagnose: watching games and building crash reports.
  *
- * The helper (native\agd-helper.exe) tells this file when a game starts, sends a sample of what it is using every
+ * The reader (win-reader.js on Windows, linux-helper.js on Linux, both run by the app's own exe) tells this file when a game starts, sends a sample of what it is using every
  * couple of seconds, and says when it ends and with which exit code. When a game ends badly this file asks the helper
  * for what Windows wrote down about it (event log), finds the log and dump files written during the session, copies
  * them next to the report, reads them for the lines that matter and saves everything as one report:
@@ -105,14 +105,21 @@ const pending = new Map();
 const linuxHelper = () => { const un = path.join(process.resourcesPath || "", "app.asar.unpacked", "linux-helper.js"); return fs.existsSync(un) ? un : path.join(__dirname, "linux-helper.js"); };
 // Windows: run from C:\Users\<you>\aGolden\aGoldenDiagnose\bin, never from Temp: home.js copies it there out of the app and checks it
 // against its SHA-256 before every start (nothing runs if it doesn't match); the source copy only while developing
-const helperPath = () => { if (LINUX) return linuxHelper(); const p = require("./home").helper(path.join("native", "agd-helper.exe")); if (p) return p; const dev = path.join(__dirname, "native", "agd-helper.exe"); return !require("electron").app.isPackaged && fs.existsSync(dev) ? dev : ""; };
+// Windows: win-reader.js, also run by the app's own exe (no separate program on disk; it asks Windows directly)
+const winReader = () => { const un = path.join(process.resourcesPath || "", "app.asar.unpacked", "win-reader.js"); return fs.existsSync(un) ? un : path.join(__dirname, "win-reader.js"); };
+const helperPath = () => (LINUX ? linuxHelper() : winReader());
 function startHelper() {
+  // the helper program earlier versions ran from <app>\bin isn't used any more: it is deleted, so no copy of it stays on this PC
+  if (!LINUX) { try { const old = require("path").join(require("./home").bin(), "agd-helper.exe"); if (fs.existsSync(old)) fs.unlinkSync(old); } catch {} }
   if (process.platform !== "win32" && !LINUX) return;
-  try { helper = LINUX ? spawn(process.execPath, [helperPath()], { stdio: ["pipe", "pipe", "ignore"], env: Object.assign({}, process.env, { ELECTRON_RUN_AS_NODE: "1" }) }) : spawn(helperPath(), [], { windowsHide: true, stdio: ["pipe", "pipe", "ignore"] }); } catch (e) { log("helper didn't start: " + e.message); alog("the watcher didn't start: " + e.message); helper = null; return; }
+  try { helper = spawn(process.execPath, [helperPath()], { windowsHide: true, stdio: ["pipe", "pipe", "pipe"], env: Object.assign({}, process.env, { ELECTRON_RUN_AS_NODE: "1" }) }); } catch (e) { log("helper didn't start: " + e.message); alog("the watcher didn't start: " + e.message); helper = null; return; }
   helper.stdout.setEncoding("utf8");
   helper.stdout.on("data", (d) => { buf += d; let i; while ((i = buf.indexOf("\n")) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (line) { let o = null; try { o = JSON.parse(line); } catch {} if (o) onHelper(o); } } });
+  // what the watcher says when it fails (the last 1500 characters) goes into the log, so a failure can be read there
+  let errText = ""; helper.stderr.setEncoding("utf8"); helper.stderr.on("data", (d) => { errText = (errText + d).slice(-1500); });
   helper.on("error", (e) => { log("helper error: " + e.message); });
   helper.on("exit", (code) => {
+    if (errText.trim()) { log("watcher said: " + errText.trim()); alog("the watcher said: " + errText.trim().split("\n").slice(-4).join(" | ")); }
     helperOk = false; helper = null; for (const [, p] of pending) p({ ok: false, error: "the watcher stopped" }); pending.clear();
     for (const s of [...live.values()]) lose(s);
     if (!quitting) { log("helper ended (" + code + "), starting it again"); alog("the watcher ended (code " + code + "), starting it again"); setTimeout(startHelper, 3000); }

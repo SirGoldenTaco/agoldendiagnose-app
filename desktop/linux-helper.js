@@ -1,4 +1,4 @@
-// aGoldenDiagnose helper for Linux: the part that talks to the system (the Windows version is helper/AgdHelper.cs).
+// aGoldenDiagnose helper for Linux: the part that talks to the system (the Windows version is win-reader.js).
 //
 // It WATCHES a game from the outside. It never injects anything into the game, never attaches a debugger (no ptrace) and
 // never reads the game's memory: it only reads what Linux publishes about every process in /proc (is it alive, how much

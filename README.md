@@ -81,16 +81,15 @@ Everything starts **switched off** on both systems: every switch in **Settings**
    .exe somewhere else later: it keeps working.
 
 Wherever the .exe is, everything the app keeps goes in one folder, `C:\Users\<you>\aGolden\aGoldenDiagnose`:
-its settings in `Settings`, its reports in `Files` (unless you pick another folder in Settings), and its helper
-(`agd-helper.exe`) in `bin`. The helper is **packed inside `aGoldenDiagnose.exe`** — it is never a separate download —
-and the app copies it into `bin` out of itself and checks it against its SHA-256 before every start; it never runs from
-Temp. (The app itself, like any one-file app built with Electron, unpacks its own program files into
+its settings in `Settings` and its reports in `Files` (unless you pick another folder in Settings). There is no helper
+program: since 2.0 the app asks Windows itself (an earlier version's `bin\agd-helper.exe` is deleted the first time 2.0
+or later starts). (The app itself, like any one-file app built with Electron, unpacks its own program files into
 `%LOCALAPPDATA%\Temp\aGoldenDiagnose` each time it opens; nothing of yours is kept there.)
 
 Updating from an earlier version moves its settings once from `%APPDATA%\aGoldenDiagnose` into that folder (the old
 folder is deleted only after the copy is checked). Your settings and reports are kept. (A copy of the old folder edition,
 1.78 to 1.118, updates itself to the single .exe through `aGoldenDiagnose-windows.zip` on the release page; that zip
-holds the .exe and a harmless placeholder of the helper's name, not the helper, and the single .exe cleans the old
+holds the .exe and a harmless placeholder file named `agd-helper.exe` (a few words of text, not a program), and the single .exe cleans the old
 folder up on first run. A copy that updated with version 1.119 to 1.146 can still have a `resources` folder next to
 the .exe, holding `app.asar` and `elevate.exe`: nothing uses them, delete that folder by hand. New downloads never
 need the zip.)
@@ -99,37 +98,31 @@ Or install it from [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-publ
 
 Windows may show "Windows protected your PC" the first time, because the file has no paid signature. Choose **More info → Run anyway**.
 
-**An antivirus may flag aGoldenDiagnose because of its helper.** aGoldenDiagnose ships as one `aGoldenDiagnose.exe`
-with a small background helper **packed inside it** — the helper is never downloaded or handed out as its own file. When
-the app runs, it writes the helper to `C:\Users\<you>\aGolden\aGoldenDiagnose\bin` and runs it there. A few of the ~70
-engines on VirusTotal judge that helper (and so the exe it rides in) by how it *looks* — a small program that watches
-processes and reads hardware sensors (machine learning) — rather than by any known malware, and may call it a "miner" or
-"Trojan". **Microsoft Defender did not flag it when we checked (December 2026).** It is a false alarm, and here is exactly what the helper is, so you
-can judge for yourself:
+**How it talks to Windows (no helper program).** Everything aGoldenDiagnose needs from Windows is asked by the app
+itself, from its own code, through Windows' own functions (the same ones Task Manager and the Event Viewer use), with the
+small open-source library [koffi](https://koffi.dev) that lets the app call them. No other program is written to disk
+or run for it. That code is [`desktop/win-reader.js`](desktop/win-reader.js), one file you can read; it runs as a second
+copy of the app's own exe, started by the app.
 
 - **What it does:** it watches games from the outside, the way Task Manager does (is it running, how much processor,
   memory and graphics card it uses, is its window answering, how it ended), reads Windows' event log about a crash,
   finds and copies the game's log and crash files into the report, reads temperatures and the network card's state for
   the PC tab, reads what **Check my PC** looks at (drives, memory, Windows Update, Windows Security, the power plan,
-  the network card's settings and its entries in the event log, and for games: whether the Microsoft Visual C++ runtimes and the older DirectX files are installed, the graphics driver's time-out settings, GPU scheduling, Memory integrity, Game Mode and Game Bar's background recording, read from the registry, the stop code at the top of each blue-screen dump in C:\Windows\Minidump when Windows lets it be read, and the install dates of programs, drivers and Windows updates from the last 60 days (Windows' own uninstall list from the registry, and Windows' update list read inside the helper through Windows' management interface: no PowerShell, no wmic, no other program is started for it) to show what changed just before crashes started; Ask about it (Claude) gets only how many, never the names. The report lists programs and updates installed in the last 60 days: check it before you share it.) from Windows' own management data, and opens Windows' own tools (Device Manager and the like) when you press their buttons. Its code is
-  [`desktop/helper/AgdHelper.cs`](desktop/helper/AgdHelper.cs), one file you can read.
+  the network card's settings and its entries in the event log, and for games: whether the Microsoft Visual C++ runtimes and the older DirectX files are installed, the graphics driver's time-out settings, GPU scheduling, Memory integrity, Game Mode and Game Bar's background recording, read from the registry, the stop code at the top of each blue-screen dump in C:\Windows\Minidump when Windows lets it be read, and the install dates of programs, drivers and Windows updates from the last 60 days, to show what changed just before crashes started; Ask about it (Claude) gets only how many, never the names. The report lists programs and updates installed in the last 60 days: check it before you share it.), and opens Windows' own tools (Device Manager and the like) when you press their buttons.
 - **What can make it do anything:** only aGoldenDiagnose. The app starts it and talks to it through its own private
-  pipe (the helper's standard input); no other program can write to that, and the helper opens no network port, no named
-  pipe and no file to take orders from. Started any other way it does nothing, except one thing: turning Windows' crash
-  dumps on or off for one game, which only works as administrator (Windows asks first), and only with a plain game
-  name, "on" or "off", and a folder.
-- **What it never does:** it doesn't inject anything into games or read their memory, starts no PowerShell and no
-  command prompt, downloads nothing and sends nothing anywhere. The only programs it starts are NVIDIA's own
-  `nvidia-smi` (for the graphics card's temperature, if you have one), Windows' tools when you press their buttons, and
+  pipe (its standard input); no other program can write to that, and it opens no network port, no named pipe and no
+  file to take orders from.
+- **What it never does:** it doesn't inject anything into games or read their memory, downloads nothing and sends
+  nothing anywhere. The only programs it starts are NVIDIA's own `nvidia-smi` (for the graphics card's temperature, if
+  you have one), Windows' tools when you press their buttons, Windows PowerShell for the cases listed below, and
   aGoldenDiagnose itself again if **Keep alive** is on (and only a file whose own details say it is aGoldenDiagnose).
-- **Where the app itself still uses PowerShell:** only in the two steps that ask for administrator rights, and only
-  after you press them (Windows asks first every time): **Deep check (as administrator)**, which also reads each drive's
-  own health counters, and the network card's **⚡ … for me** buttons (and their **Undo**), which change one setting.
-  Everything else, including the normal **Check my PC** and the network card pages, is read by the helper.
-- **If Defender quarantined it:** check the download first (below). If it matches, you can restore it in **Windows
-  Security → Virus & threat protection → Protection history**, and report the false alarm to Microsoft at
-  <https://www.microsoft.com/wdsi/filesubmission>. If you'd rather not, don't run the app: without its helper it can't
-  watch games.
+- **Where Windows PowerShell is used** (Windows' own, hidden, never in the background on a timer): when you press
+  **Check my PC**, open the network card's page, or a report checks what games need (to read Windows' management data:
+  drives' health, memory, Windows updates, Windows Security, the network card's settings); in the two steps that ask for
+  administrator rights, only after you press them (Windows asks first every time): **Deep check (as administrator)** and
+  the network card's **⚡ … for me** buttons (and their **Undo**); and when you turn Windows' crash dumps on or off for one
+  game, which writes Windows' own setting through Windows' `reg.exe`, as administrator (Windows asks first), with only a
+  plain game name and a folder.
 
 **Linux (64-bit)**
 
@@ -155,7 +148,7 @@ Windows' own prompt asks first, every time):
 | | |
 |---|---|
 | **Reads** | The list of running programs (to notice a watched game starting and closing), the log and crash-dump files in the folders of the games you watch, the Windows event log, and hardware readings (processor, memory, graphics card, drives and their temperature sensors, network adapters, and the network adapter's driver and power-saving settings after an internet drop, all read-only). |
-| **Writes** | Everything in one folder, `C:\Users\<you>\aGolden\aGoldenDiagnose`: its reports and logs in `Files` (or `Documents\aGolden\aGoldenDiagnose\Files` or `Documents\aGoldenDiagnose`, if an earlier version already kept them there: nothing is moved by itself), its settings in `Settings` (moved there once from `%APPDATA%\aGoldenDiagnose`), its helper in `bin`, your Claude key (if you add one) encrypted for your Windows account (DPAPI) in `Settings\vault.json`, never in plain text, and a report you export as a .zip, or an outage report you save as a .txt, in `Exports` beside the reports (or `Downloads\aGoldenDiagnose` while that one still holds files). When you press **Update** or **Force update**, it downloads the new version and replaces its own .exe with it. While **Watch my PC** is on, it also keeps its last two minutes of readings (processor, graphics card and memory use and temperatures, and up to 5 busiest program names) in `last-readings.json` in its settings folder, so a sudden shutdown can be explained after the restart; turning **Watch my PC** off deletes that file. Nothing else. |
+| **Writes** | Everything in one folder, `C:\Users\<you>\aGolden\aGoldenDiagnose`: its reports and logs in `Files` (or `Documents\aGolden\aGoldenDiagnose\Files` or `Documents\aGoldenDiagnose`, if an earlier version already kept them there: nothing is moved by itself), its settings in `Settings` (moved there once from `%APPDATA%\aGoldenDiagnose`), your Claude key (if you add one) encrypted for your Windows account (DPAPI) in `Settings\vault.json`, never in plain text, and a report you export as a .zip, or an outage report you save as a .txt, in `Exports` beside the reports (or `Downloads\aGoldenDiagnose` while that one still holds files). When you press **Update** or **Force update**, it downloads the new version and replaces its own .exe with it. While **Watch my PC** is on, it also keeps its last two minutes of readings (processor, graphics card and memory use and temperatures, and up to 5 busiest program names) in `last-readings.json` in its settings folder, so a sudden shutdown can be explained after the restart; turning **Watch my PC** off deletes that file. Nothing else. |
 | **A note from aGoldenHub** | Only if you use [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public) and click this app there while it is already open, and Windows won't let the Hub raise the window itself (the app sits in the tray): the Hub writes `C:\Users\<you>\aGolden\aGoldenDiagnose\Settings\raise.txt`, holding a time stamp and nothing else. The app looks for that file about twice a second, deletes it and brings its window to the front. If the app hasn't taken it after about a second, the Hub deletes it itself; the app also deletes a leftover one when it starts. Nothing is read from the note and nothing goes online. `quit.txt` works the same way: aGoldenHub leaves it before it updates or closes the app, and a second copy of this app leaves it when you choose **Force close it and open this one**; the open copy deletes it and quits the normal way. |
 | **Changes to Windows** | None, unless you press **Turn on** on one of the **Fixes you can undo** (below), or turn on **Start with Windows** or **Keep alive**, which add the app to the programs that start when you sign in (the normal Windows way, no scheduled task or service). Turning them off removes it again. With **Keep alive** on, the app and its small helper also start each other again if one of them is ended. The **Crash dumps…** button on a game, if you use it, asks Windows (once, with an administrator prompt) to keep a small crash dump for that one game; pressing it again turns that off. The **… for me** buttons under an internet drop, if you press one (twice) and agree to Windows' administrator prompt, change that one setting of your network card to one of the choices the card itself lists; **Undo** under **What you changed** puts it back. The **Windows shortcuts** on the PC tab only open Windows' own tools (like Device Manager); they change nothing by themselves. |
 | **Administrator rights** | Not needed. Only the optional **Deep check (as administrator)** and **Crash dumps…** buttons ask for them, once each time, and only when you press them. |
@@ -215,15 +208,14 @@ It goes online only for these, and only when the matching feature is used:
 
 Nothing here is hidden or scrambled: the files in the downloads are these files, as they are. You can open the .exe with 7-Zip, or run the AppImage with `--appimage-extract`, and compare.
 
-- **The code** is in `desktop/` (the app itself), `web/` (the screens), `desktop/helper/AgdHelper.cs` (the small Windows helper that reads the process list, the event log and the hardware; see "Microsoft Defender or another antivirus may flag its helper" above) and `desktop/linux-helper.js` (the same helper for Linux).
+- **The code** is in `desktop/` (the app itself), `web/` (the screens), `desktop/win-reader.js` (the part that asks Windows for the process list, the event log and the hardware; see "How it talks to Windows" above) and `desktop/linux-helper.js` (the same for Linux).
 - **Check a download's SHA-256.** The release notes list the SHA-256 of each file (GitHub shows it too, next to each file on the release page). On Windows, in PowerShell:
 
   ```
   Get-FileHash .\aGoldenDiagnose.exe -Algorithm SHA256
   ```
 
-  On Linux: `sha256sum aGoldenDiagnose.AppImage`. The two must be the same. The helper is packed inside the .exe (never a
-  separate download); it is built in the same run from `desktop/helper/AgdHelper.cs`.
+  On Linux: `sha256sum aGoldenDiagnose.AppImage`. The two must be the same.
 - **The downloads are built here, in the open.** Each release is made by GitHub's own machines from the code in this repository: see the **Actions** tab. The release notes give the SHA-256 of each file and a link to the run that built it. Each release is first made as a **draft**: its files are scanned and tested, and only then is it published by hand. The app's Check for updates only ever sees published releases.
 - **Each download carries a signed attestation.** GitHub signs a record saying exactly which build run, from which commit of this repository, made each file. With the [GitHub command-line tool](https://cli.github.com) you can check a download yourself:
 
@@ -234,17 +226,16 @@ Nothing here is hidden or scrambled: the files in the downloads are these files,
   (or `aGoldenDiagnose.AppImage`). If the file was changed in any way after it was built here, the check fails.
 - **Virus scans:** when the release notes list VirusTotal links, `aGoldenDiagnose.exe`, the AppImage and `aGoldenDiagnose-windows.zip` were sent there right after they were built, and the links show what about 70 antivirus engines think of them.
 - **No log server, no hidden upload.** The app's own log stays on your PC. The only places it connects to are listed above, under "What it sends over the internet".
-- **Build it yourself on Windows,** with Node.js 22 and the .NET Framework compiler:
+- **Build it yourself on Windows,** with Node.js 22:
 
   ```
   cd desktop
-  csc /optimize /platform:x64 /out:native\agd-helper.exe /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Xml.dll /r:System.Core.dll /r:System.Management.dll helper\AgdHelper.cs
   xcopy /E /I ..\web web
   npm install
   npm run dist
   ```
 
-  The result is the folder `desktop\dist\win-unpacked` (`aGoldenDiagnose.exe`, with `agd-helper.exe` beside it).
+  The result is `desktop\dist\aGoldenDiagnose.exe`.
 - **Build it yourself on Linux,** with Node.js 22:
 
   ```
@@ -259,7 +250,7 @@ Nothing here is hidden or scrambled: the files in the downloads are these files,
 
 ## Removing it
 
-**Windows:** the simplest way is **Settings → Danger zone → Uninstall**: it puts the **Fixes you can undo** back, takes the app out of starting with Windows and the Start menu, deletes its settings and its helper in `C:\Users\<you>\aGolden\aGoldenDiagnose`, and then tells you where `aGoldenDiagnose.exe` is so you can delete it. Your reports (its `Files` folder) stay unless you tick **Also delete my saved files** in the pop-up; a folder you picked yourself for the reports always stays. By hand: turn the fixes off first (**Undo** on a report, or remove the values listed under **Fixes you can undo** above), turn off **Start with Windows** and **Keep alive** if they're on, quit it (right-click its icon next to the clock → Quit), then delete `aGoldenDiagnose.exe` and `C:\Users\<you>\aGolden\aGoldenDiagnose` (or uninstall it from [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public)).
+**Windows:** the simplest way is **Settings → Danger zone → Uninstall**: it puts the **Fixes you can undo** back, takes the app out of starting with Windows and the Start menu, deletes its settings in `C:\Users\<you>\aGolden\aGoldenDiagnose`, and then tells you where `aGoldenDiagnose.exe` is so you can delete it. Your reports (its `Files` folder) stay unless you tick **Also delete my saved files** in the pop-up; a folder you picked yourself for the reports always stays. By hand: turn the fixes off first (**Undo** on a report, or remove the values listed under **Fixes you can undo** above), turn off **Start with Windows** and **Keep alive** if they're on, quit it (right-click its icon next to the clock → Quit), then delete `aGoldenDiagnose.exe` and `C:\Users\<you>\aGolden\aGoldenDiagnose` (or uninstall it from [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public)).
 
 **Linux:** **Settings → Danger zone → Uninstall** deletes its settings in `~/aGolden/aGoldenDiagnose` and its autostart and menu entries, and tells you where the AppImage is; your reports stay unless you tick the box. By hand: turn off **Start when I sign in**, **Keep alive** and **Show in the applications menu** if you had turned them on, remove the launch option from your games in Steam if you used it, quit it from its tray icon, delete the AppImage and `~/aGolden/aGoldenDiagnose` (and `~/.local/share/aGoldenDiagnose/agd-run.sh`, if it's still there from an older version).
 

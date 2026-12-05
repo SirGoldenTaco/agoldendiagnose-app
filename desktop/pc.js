@@ -173,7 +173,7 @@ async function tempTick() {
 /* ---------------------------------------------------------------- after a drop: what was the network card doing?
  * Reads (nothing is changed): the card in use and its driver, its power-saving settings, and what Windows wrote in its
  * System log around the drop, plus how often the cable link went down in the last 7 days. Then turns that into what to try. */
-// (read by the helper program: its "netdiag" question, in helper/AgdHelper.cs)
+// (read by win-reader.js: its "netdiag" question)
 const isOnWord = (v) => !/^(off|disabled?|désactivé|aucun|none|0|aus|deaktiviert|desactivado|deshabilitado|disattivato|disabilitato|desativado|desabilitado|uit|uitgeschakeld|wyłączone|wyłączony|выкл\.?|отключено|откл\.?|kapalı|devre dışı|無効|オフ|사용 안 함|끔|禁用|关闭|已禁用|停用|關閉)$/i.test(String(v).trim());
 // a setting's state: by its stored value when Windows gives it (0 is off for switches), else by its words in any of the common languages
 const isOn = (v, x) => (x && x.rv !== undefined && x.rv !== "" && /^\d+$/.test(x.rv) && x.vals && x.vals.length <= 3 ? x.rv !== "0" : isOnWord(v));

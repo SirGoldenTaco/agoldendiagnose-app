@@ -4,7 +4,7 @@ Every version of aGoldenDiagnose, and everything that changed in it. Nothing is 
 lists the files that changed and links to the exact line-by-line differences, which GitHub produces from the code itself,
 so this list can always be checked against what really changed.
 
-## 2.0–2.5 - 2026-12-05
+## 2.0–2.11 - 2026-12-05
 
 **Version 2.0: a new look for the Games, Reports, PC and Settings tabs, an update screen, and "Show AI features" (off at first).**
 
@@ -35,6 +35,7 @@ so this list can always be checked against what really changed.
 - **Every text is translated in all 15 languages.** About 100 lines that still showed in English in another language are translated now: the fixes you can undo and their explanations, the crash history, the report's boxes (Things to try, The proof, Fixes you can undo), the game's readings, the community and mod links, the monitoring-tool and temperature settings, and the lines made of several parts (dates, "played…", counts). Lines that put a plural ending on a number now read naturally in every language. `web/lang/*.json`, `web/index.html`.
 - **Dates and numbers follow the language you picked in the app** ("2 déc.", "16 946" in French), not only Windows' own language. `web/index.html`.
 
+- **No helper program any more.** Until now aGoldenDiagnose carried a small helper program (`agd-helper.exe`) that it wrote to its `bin` folder and ran, to ask Windows about games, the event log and the hardware. A few antivirus engines that judge programs by how they look called that helper a "miner" (a false alarm). The app now asks Windows itself, from its own code, through Windows' own functions (with the small open-source library koffi, version 2.15.6: its Windows file scanned 0/69 on VirusTotal, where 2.16.4's had 1 flag), so no other program is written to disk or run for it. An earlier version's `bin\agd-helper.exe` is deleted the first time this version starts. **Check my PC**, the network card's page and the check of what games need now read Windows' management data through Windows PowerShell (hidden, only when you open or press them); turning crash dumps on or off for a game writes Windows' setting with Windows' own `reg.exe` as administrator (Windows asks first). Everything works as before. Each build now also starts the built app's reader and asks it everything the app asks it; the build stops if it fails to answer (this check only reads). `desktop/win-reader.js` (new), `desktop/reader-check.js` (new), `desktop/helper/AgdHelper.cs` (removed), `desktop/watch.js`, `desktop/package.json`, `README.md`, `workflow/build.yml`.
 - **Releases are now made as drafts first:** the files are built by GitHub, scanned and tested, and only then published by hand. A release that already exists (a draft under test or a published one) is never rebuilt or replaced, and the app's Check for updates only sees published releases. Nothing changes in the app. `workflow/build.yml`, `README.md`.
 
 **Also in 2.0: readings from a monitoring tool, temperatures in °C, °F or K, one layout for every page, a searchable Settings, and the owner-only parts removed for good.**
