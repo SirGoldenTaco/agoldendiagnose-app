@@ -36,7 +36,8 @@ jobs:
           asset=$(echo "$rel" | jq -r '.assets[] | select(.name == "aGoldenDiagnose-source.tgz") | .url' | head -n 1)
           if [ -z "$tag" ] || [ "$tag" = "null" ]; then echo "No version found."; exit 1; fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          if gh release view "$tag" -R "$GITHUB_REPOSITORY" --json body -q '.body' 2>/dev/null | grep -qi "built by GitHub from this repository"; then echo "Version $tag is already released."; echo "fresh=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # a release for this version already exists (a draft waiting to be scanned and tested, or published): leave it alone
+          if gh release list -L 100 --json tagName -q '.[].tagName' -R "$GITHUB_REPOSITORY" | grep -qxF "$tag"; then echo "Version $tag already has a release (draft or published): nothing to do."; echo "fresh=no" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ -z "$asset" ]; then echo "Version $tag has no source to publish yet."; echo "fresh=no" >> "$GITHUB_OUTPUT"; exit 0; fi
           curl -fsSL -H "Authorization: Bearer $SOURCE_TOKEN" -H "Accept: application/octet-stream" -o "$RUNNER_TEMP/source.tgz" "$asset"
           # everything except this workflow is replaced by the new source
@@ -78,7 +79,6 @@ jobs:
           TAG: ${{ needs.source.outputs.tag }}
         run: |
           rm -rf web && cp -r ../web web
-          echo '{"token":""}' > update-config.json
           npm pkg set version="${TAG#v}.0"
           npm install
           # one aGoldenDiagnose.exe that runs from any folder. Its helper is packed inside it (copied out and checked
@@ -125,7 +125,6 @@ jobs:
           TAG: ${{ needs.source.outputs.tag }}
         run: |
           rm -rf web && cp -r ../web web
-          echo '{"token":""}' > update-config.json
           mkdir -p native
           npm pkg set version="${TAG#v}.0"
           npm install
@@ -238,15 +237,19 @@ jobs:
               echo "- aGoldenDiagnose-windows.zip: https://www.virustotal.com/gui/file/$sumW"
             fi
           } > notes.md
-          gh release delete "$TAG" --yes --cleanup-tag -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || true
-          gh release create "$TAG" aGoldenDiagnose.exe aGoldenDiagnose.AppImage aGoldenDiagnose-windows.zip -R "$GITHUB_REPOSITORY" --target "$commit" --title "aGoldenDiagnose ${TAG#v}" --latest --notes-file notes.md
-          # only the 3 newest downloads are kept; the tags of older versions stay, so their code and the differences stay readable
+          # never touch a release that exists (a draft under test, or a published one): checked again right before making it
+          if gh release list -L 100 --json tagName -q '.[].tagName' -R "$GITHUB_REPOSITORY" | grep -qxF "$TAG"; then echo "$TAG already has a release (draft or published): left as it is."; exit 0; fi
+          # a leftover tag with no release (a run stopped half-way) is cleared, then the release is made as a DRAFT:
+          # it is scanned and tested first, and published by hand as Latest
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" >/dev/null 2>&1 || true; fi
+          gh release create "$TAG" aGoldenDiagnose.exe aGoldenDiagnose.AppImage aGoldenDiagnose-windows.zip -R "$GITHUB_REPOSITORY" --target "$commit" --title "aGoldenDiagnose ${TAG#v}" --draft --notes-file notes.md
+          # only the 3 newest PUBLISHED downloads are kept (drafts are never counted or deleted); the tags of older versions stay
           gh release list -L 100 --exclude-drafts --json tagName,createdAt -q 'sort_by(.createdAt) | reverse | .[3:] | .[].tagName' -R "$GITHUB_REPOSITORY" |
           while read -r t; do [ -n "$t" ] && gh release delete "$t" --yes -R "$GITHUB_REPOSITORY" || true; done
   # A release made before the VirusTotal key existed (or when sending failed) gets its scan afterwards: the same two files,
   # downloaded from the release, are sent and the links are added to the release notes.
   scan:
-    name: Virus scan of the newest release, if it has none yet
+    name: Virus scan of the newest published release, if it has none yet (drafts are left alone)
     needs: source
     if: needs.source.outputs.fresh == 'no'
     runs-on: ubuntu-latest
