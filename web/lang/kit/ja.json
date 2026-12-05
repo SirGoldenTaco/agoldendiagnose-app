@@ -137,5 +137,13 @@
  "This copy has no list of the files it came with, so only its .exe is deleted; the rest of its folder stays:": "このコピーには、付属ファイルのリストがないため、.exeのみが削除され、残りのフォルダはそのまま残ります：",
  "{1} files the app came with, in:": "アプリに付属のファイル：{1}個、場所：",
  "Only files exactly as they were when it was built (same name, size and SHA-256) are deleted. Folders are removed only if nothing else is left in them.": "ビルド時と全く同じ（名前、サイズ、SHA-256）ファイルのみが削除されます。フォルダは、他に何も残っていない場合にのみ削除されます。",
- "These stay (changed since it was built):": "変更されたため、これらは残ります："
+ "These stay (changed since it was built):": "変更されたため、これらは残ります：",
+ "Collapse all": "すべて折りたたむ",
+ "Expand all": "すべて展開",
+ "Folds every group of settings down to its title": "設定のグループをすべてタイトルだけに折りたたみます",
+ "Move the {1} files already saved{2} to the new folder?": "保存済みのファイル（{1} 件）{2}を新しいフォルダーに移動しますか？",
+ "Moved {1} item{2} to the new folder.": "新しいフォルダーに移動しました：{1} 件。",
+ "No setting has those words.": "その言葉を含む設定はありません。",
+ "Opens every group of settings": "設定のグループをすべて開きます",
+ "Search the settings": "設定を検索"
 }

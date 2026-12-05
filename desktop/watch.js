@@ -89,7 +89,9 @@ function recentInside(d, start) {
 }
 let CFG = { games: {}, ignore: [], auto: false, keepNormal: false, keep: 25, interval: 2000, notify: false, startup: false };
 try { CFG = Object.assign(CFG, JSON.parse(fs.readFileSync(CFG_FILE, "utf8"))); } catch {}
-const saveCfg = (quiet) => { try { fs.mkdirSync(path.dirname(CFG_FILE), { recursive: true }); fs.writeFileSync(CFG_FILE, JSON.stringify(CFG, null, 1)); } catch {} if (quiet !== true) syncSoon(); };
+const saveCfg = (quiet) => {
+  try { fs.mkdirSync(path.dirname(CFG_FILE), { recursive: true }); fs.writeFileSync(CFG_FILE, JSON.stringify(CFG, null, 1)); } catch {}
+};
 let getWin = () => null, log = () => {};
 const tell = (ch, ...a) => { const w = getWin(); if (w && !w.isDestroyed()) w.webContents.send(ch, ...a); };
 const safe = (s) => String(s || "game").replace(/[<>:"/\\|?*\x00-\x1f]/g, "").replace(/[. ]+$/, "").trim().slice(0, 60) || "game";
@@ -146,73 +148,6 @@ const keyOf = (exe) => String(exe || "").toLowerCase();
  * logger, so a missed crash can be looked into afterwards. Only these lines, never file contents. */
 const alog = (line) => tell("diag-log", String(line));
 
-/* ---------------------------------------------------------------- sync (your own server)
- * The games list and the hidden list are kept on the server under "agd:" keys, so they
- * are the same on every PC. Each sync compares three things: what this PC had at the last sync, what it has now, and
- * what the server has. What was added or removed here since then is kept and sent up; the rest follows the server.
- * Reports never leave the PC. */
-const SYNC_DEFAULT = "";
-const SYNC_FILE = path.join(app.getPath("userData"), "sync.json");
-let SY = { server: SYNC_DEFAULT, user: "", token: "", device: "", cursor: 0, at: 0, error: "", base: null };
-function loadSync() {
-  try { SY = Object.assign(SY, JSON.parse(fs.readFileSync(SYNC_FILE, "utf8"))); } catch {}
-  if (SY.token && safeStorage.isEncryptionAvailable()) { try { SY.token = safeStorage.decryptString(Buffer.from(SY.token, "base64")); } catch { SY.token = ""; } }
-  if (!SY.device) { SY.device = "agd-" + crypto.randomBytes(6).toString("hex"); saveSync(); }
-}
-function saveSync() {
-  const out = Object.assign({}, SY);
-  // never written in plain text: without the system's encryption (a Linux with no keyring) it's kept for this run only
-  if (out.token) out.token = safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(out.token).toString("base64") : "";
-  try { fs.mkdirSync(path.dirname(SYNC_FILE), { recursive: true }); fs.writeFileSync(SYNC_FILE, JSON.stringify(out)); } catch {}
-}
-async function sapi(method, p, body) {
-  let r;
-  try { r = await fetch(SY.server.replace(/\/+$/, "") + p, { method, headers: Object.assign({ "Content-Type": "application/json" }, SY.token ? { Authorization: "Bearer " + SY.token } : {}), body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15000) }); }
-  catch { throw new Error("Couldn't reach your server."); }
-  let j = {}; try { j = await r.json(); } catch {}
-  if (r.status === 401 && p !== "/login") { SY.token = ""; saveSync(); }
-  if (!r.ok) throw new Error(j.error || "Your server answered " + r.status + ".");
-  return j;
-}
-const slim = (g) => ({ exe: g.exe, name: g.name, watch: g.watch !== false, how: g.how || "you", named: !!g.named });
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-/** The three-way merge. Returns the lists both sides should end up with. */
-function mergeLists(base, cur, remote, known) {      // known: the server already has "base" (false the first time on this PC)
-  const rH = Array.isArray(remote.hidden) ? remote.hidden.filter((k) => typeof k === "string") : base.hidden, rG = remote.games && typeof remote.games === "object" ? remote.games : base.games;
-  const added = cur.hidden.filter((k) => !base.hidden.includes(k)), removed = base.hidden.filter((k) => !cur.hidden.includes(k));
-  const hidden = [...new Set(rH.filter((k) => !removed.includes(k)).concat(added))].sort();
-  const games = Object.assign({}, rG);
-  for (const k of new Set(Object.keys(cur.games).concat(Object.keys(base.games)))) if (!same(cur.games[k], base.games[k])) { if (cur.games[k]) games[k] = cur.games[k]; else delete games[k]; }
-  // a program is either hidden or a game: what was done on this PC since the last sync decides, otherwise hidden wins
-  for (const k of hidden.slice()) if (games[k]) { if (!added.includes(k) && cur.games[k] && !same(cur.games[k], base.games[k])) hidden.splice(hidden.indexOf(k), 1); else delete games[k]; }
-  return { hidden, games, sendHidden: !same(hidden, Array.isArray(remote.hidden) ? remote.hidden : known ? base.hidden : null), sendGames: !same(games, remote.games || (known ? base.games : null)) };
-}
-let syncTimer = null, syncing = false, syncAgain = false;
-function syncSoon() { if (!SY.token) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(), 2000); }
-async function syncNow() {
-  if (!SY.token) return;
-  if (syncing) { syncAgain = true; return; }
-  syncing = true;
-  try {
-    const first = !SY.at || !SY.base;
-    const got = await sapi("GET", "/sync?since=" + (first ? 0 : SY.cursor));
-    const remote = {};
-    for (const c of got.changes || []) if (first || c.dev !== SY.device) { if (c.k === "agd:hidden") remote.hidden = c.v; else if (c.k === "agd:games") remote.games = c.v; }
-    SY.cursor = got.cursor || SY.cursor;
-    const base = SY.base || { hidden: [], games: {} }, cur = { hidden: CFG.ignore.slice(), games: {} };
-    for (const [k, g] of Object.entries(CFG.games)) cur.games[k] = slim(g);
-    const m = mergeLists(base, cur, remote, !first);
-    // this PC follows the merged lists
-    for (const k of Object.keys(CFG.games)) if (!m.games[k]) { for (const s of [...live.values()]) if (s.key === k) { ask("detach", { pid: s.pid }); lose(s); } delete CFG.games[k]; }
-    for (const [k, g] of Object.entries(m.games)) CFG.games[k] = Object.assign({ added: Date.now() }, CFG.games[k] || {}, g);
-    CFG.ignore = m.hidden.slice();
-    const send = []; if (m.sendHidden) send.push({ k: "agd:hidden", v: m.hidden }); if (m.sendGames) send.push({ k: "agd:games", v: m.games });
-    if (send.length) { const r = await sapi("POST", "/sync", { device: SY.device, changes: send }); SY.cursor = r.cursor || SY.cursor; }
-    SY.base = { hidden: m.hidden, games: m.games }; SY.at = Date.now(); SY.error = "";
-    if (!same(cur, { hidden: m.hidden, games: m.games })) { saveCfg(true); pushWatch(); tell("diag-update"); }
-  } catch (e) { SY.error = e.message; }
-  finally { syncing = false; saveSync(); if (syncAgain) { syncAgain = false; setTimeout(() => syncNow(), 500); } }
-}
 function gameRoot(exePath) {     // the game's own folder: up from Binaries\Win64 and the like
   let dir = path.dirname(exePath); const m = /^(.*[\\/]steamapps[\\/]common[\\/][^\\/]+)/i.exec(exePath); if (m) return m[1];
   for (let i = 0; i < 4; i++) { const b = path.basename(dir).toLowerCase(); if (/^(binaries|win64|win32|winGDK|wingdk|linux|bin|bin64|bin32|x64|x86|x86_64|shipping|retail|release|game|engine|system|launcher|client)$/.test(b)) dir = path.dirname(dir); else break; }
@@ -417,7 +352,10 @@ async function finish(s, exit, end) {
   const a = A.analyze(report);
   report.verdict = { kind: a.kind, title: a.title, why: a.why, module: a.module, errName: a.errName };
   alog(`${s.exe} read as "${a.kind}" (${a.title}); files ${files.filter((f) => f.name).length}, dumps ${dumps.length}, log lines ${logHits.length}, folders searched ${sc && sc.result ? sc.result.dirs : "?"}, tokens ${tokens.join(",")}`);
-  if (a.kind === "normal" && !CFG.keepNormal && !lost) { try { fs.rmSync(s.folder, { recursive: true, force: true }); } catch {} g.lastOk = end; g.sessions = (g.sessions || 0) + 1; saveCfg(); tell("diag-update"); tell("diag-closed", { name: g.name }); return; }
+  if (a.kind === "normal" && !CFG.keepNormal && !lost) { try { fs.rmSync(s.folder, { recursive: true, force: true }); } catch {} g.lastOk = end; g.sessions = (g.sessions || 0) + 1;
+    // a line for the Games tab ("what happened with this game"): when it was played, nothing else; the newest 30 are kept
+    g.hist = (g.hist || []).concat([{ s: s.start, e: end }]).slice(-30);
+    saveCfg(); tell("diag-update"); tell("diag-closed", { name: g.name }); return; }
   fs.mkdirSync(s.folder, { recursive: true });
   fs.writeFileSync(path.join(s.folder, "report.json"), JSON.stringify(report));
   fs.writeFileSync(path.join(s.folder, "head.json"), JSON.stringify({ id: report.id, game: g.name, exe: s.exe, key: s.key, start: s.start, end, kind: a.kind, title: a.title, why: a.why.slice(0, 300), module: a.module || "", gpu: (mainGpu(report.system) || {}).name || "", drv: (mainGpu(report.system) || {}).driver || "", osb: (report.system || {}).osBuild || (report.system || {}).osVersion || "", files: files.filter((f) => f.name).length }));
@@ -442,7 +380,7 @@ function state() {
   const reports = listReports(), byKey = {};
   for (const r of reports) { const k = r.key || keyOf(r.exe); (byKey[k] = byKey[k] || []).push(r); }
   const games = Object.entries(CFG.games).map(([key, g]) => { const s = [...live.values()].find((x) => x.key === key); const rs = byKey[key] || [];
-    return { key, exe: g.exe, name: g.name, steam: g.steam || "", pcgw: g.pcgw || "", path: g.path || "", watch: g.watch !== false, how: g.how || "", lastSeen: g.lastSeen || 0, sessions: g.sessions || 0, reports: rs.length, last: rs[0] ? { id: rs[0].id, kind: rs[0].kind, title: rs[0].title, end: rs[0].end } : null,
+    return { key, exe: g.exe, name: g.name, steam: g.steam || "", pcgw: g.pcgw || "", path: g.path || "", watch: g.watch !== false, how: g.how || "", lastSeen: g.lastSeen || 0, sessions: g.sessions || 0, hist: Array.isArray(g.hist) ? g.hist.slice(-30) : [], reports: rs.length, last: rs[0] ? { id: rs[0].id, kind: rs[0].kind, title: rs[0].title, end: rs[0].end } : null,
       running: s ? { pid: s.pid, since: s.start, title: s.title, cpu: s.last ? s.last.cpu : -1, pm: s.last ? s.last.pm : -1, gpu: s.last ? s.last.gpu : -1, vram: s.last ? s.last.vram : -1, gt: s.last ? s.last.gt : -1, hung: s.last ? s.last.hung : 0 } : null };
   }).sort((a, b) => (!!b.running - !!a.running) || (b.lastSeen - a.lastSeen));
   return { ok: process.platform === "win32" || LINUX, helper: helperOk, games, reports: reports.slice(0, 300), settings: { auto: CFG.auto, keepNormal: CFG.keepNormal, keep: CFG.keep, interval: CFG.interval, notify: CFG.notify, startup: CFG.startup }, ignore: CFG.ignore, folder: DATA };
@@ -450,7 +388,6 @@ function state() {
 function applyStartup() { try { AUTOSTART.set(app, !!CFG.startup || !!(CFG.pc && CFG.pc.keepAlive)); } catch {} }
 let quitting = false;
 exports.start = function (o) {
-  loadSync(); setTimeout(() => syncNow(), 4000); setInterval(() => syncNow(), 10 * 60 * 1000);       // the lists follow the account: at start, after each change, and every ten minutes
   getWin = o.getWin; log = o.log || (() => {});
   try { fs.mkdirSync(DATA, { recursive: true }); } catch {}
   app.on("before-quit", () => { quitting = true; try { if (helper) helper.stdin.write('{"cmd":"quit"}\n'); } catch {} });
@@ -471,6 +408,7 @@ exports.start = function (o) {
   });
   ipcMain.handle("diag-game", async (_e, a) => {
     const g = CFG.games[a && a.key]; if (!g) return { ok: false };
+    if (a.histClear) delete g.hist;
     if (typeof a.watch === "boolean") { g.watch = a.watch; if (!a.watch) for (const s of [...live.values()]) if (s.key === a.key) { ask("detach", { pid: s.pid }); lose(s); try { fs.rmSync(s.folder, { recursive: true, force: true }); } catch {} } }
     if (typeof a.name === "string" && a.name.trim() && a.name.trim().slice(0, 60) !== g.name) {
       g.name = a.name.trim().slice(0, 60); g.named = true;
@@ -494,17 +432,6 @@ exports.start = function (o) {
     for (const s of [...live.values()]) if (s.key === key) { ask("detach", { pid: s.pid }); lose(s); try { fs.rmSync(s.folder, { recursive: true, force: true }); } catch {} }
     delete CFG.games[key]; if (!CFG.ignore.includes(key)) CFG.ignore.push(key);
     saveCfg(); pushWatch(); return { ok: true };
-  });
-  ipcMain.handle("diag-sync", async (_e, what, a) => {
-    try {
-      if (what === "login") {
-        a = a || {}; SY.server = /^https?:\/\//.test(String(a.server || "")) ? String(a.server).trim() : SYNC_DEFAULT; SY.token = ""; SY.at = 0; SY.cursor = 0; SY.base = null;
-        const r = await sapi("POST", "/login", { user: a.user, pass: a.pass, device: SY.device, deviceName: "aGoldenDiagnose on " + os.hostname() });
-        SY.token = r.token; SY.user = r.user || a.user; saveSync(); await syncNow(); if (SY.error) return { ok: false, error: SY.error };
-      } else if (what === "logout") { try { await sapi("POST", "/logout"); } catch {} SY.token = ""; SY.at = 0; SY.base = null; SY.error = ""; saveSync(); }
-      else if (what === "now") { await syncNow(); if (SY.error) return { ok: false, error: SY.error }; }
-      return { ok: true, signedIn: !!SY.token, user: SY.user, server: SY.server, at: SY.at, error: SY.error };
-    } catch (e) { return { ok: false, error: e.message, signedIn: !!SY.token, user: SY.user, server: SY.server, at: SY.at }; }
   });
   ipcMain.handle("diag-unignore", (_e, key) => { CFG.ignore = CFG.ignore.filter((x) => x !== key); saveCfg(); pushWatch(); return { ok: true }; });
   ipcMain.handle("diag-settings", (_e, v) => { for (const k of ["auto", "keepNormal", "notify", "startup"]) if (typeof v[k] === "boolean") CFG[k] = v[k]; if (v.keep) CFG.keep = Math.max(3, Math.min(200, v.keep | 0)); if (v.interval) CFG.interval = Math.max(1000, Math.min(10000, v.interval | 0)); saveCfg(); pushWatch(); applyStartup(); return state().settings; });
@@ -642,6 +569,19 @@ exports.start = function (o) {
       alog("fix on: " + fix + (FIX_ALL.includes(fix) ? "" : " for " + path.basename(exe)));
       return { ok: true, on: !!x.on };
     }
+    // "Turn off" for a fix that is on but wasn't turned on from here (set in Windows, by another program, or by a version
+    // of this app that kept no note): what was there before isn't known, so Windows' usual setting goes back (the value
+    // or the word is removed; the power plan goes to Balanced). One this app turned on is undone the exact way instead.
+    if (what === "off") {
+      if (K[keyOf2(fix)]) what = "undo";
+      else {
+        const x = await regfix({ fix, exe, mode: "undo", prevExists: "0", prevValue: fix === "power" ? "381b4222-f694-41f0-9685-ff5bb260df2e" : "" });
+        if (!x || !x.ok) return { ok: false, error: (x && x.error) || "Windows didn't allow the change." };
+        if (x.on) return { ok: false, error: "It is still on: something else sets it (a policy, or another program)." };
+        alog("fix turned off (not set from here): " + fix + (FIX_ALL.includes(fix) ? "" : " for " + path.basename(exe)));
+        return { ok: true, on: false };
+      }
+    }
     if (what === "undo") {
       const m = K[keyOf2(fix)]; if (!m) return { ok: false, error: "This change wasn't made by aGoldenDiagnose, so there's nothing of its own to undo." };
       const x = await regfix({ fix, exe: m.exe, mode: "undo", prevExists: m.prevExists, prevValue: m.prevValue });
@@ -751,18 +691,6 @@ exports.start = function (o) {
     try { fs.unlinkSync(f); } catch {}
   }); } catch {}
   ipcMain.handle("diag-dumps", async (_e, exe, on) => { const name = path.basename(String(exe)); const r = await ask("localdumps", { exe: name, mode: on === null ? "get" : on ? "on" : "off", dir: DUMP_DIR, elevate: 1 }, 60000); return r; });
-  // Settings > AI: Claude through the user's own sync server (its AI gateway holds the key and the budget).
-  // Only when signed in to it; the shared copy has no server set, so there it's whatever the user sets up themselves.
-  ipcMain.handle("diag-ai", async (_e, what, request) => {
-    const can = !!(SY.server && SY.token);
-    if (what === "can") return { can, shared: SHARED };
-    if (!can) return { ok: false, error: "not-signed-in" };
-    try {
-      const r = await fetch(SY.server.replace(/\/+$/, "") + "/ai/messages", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + SY.token },
-        body: JSON.stringify({ app: "agoldendiagnose", request }), signal: AbortSignal.timeout(300000) });
-      return { ok: true, status: r.status, body: await r.text() };
-    } catch (e) { return { ok: false, error: String(e.message || e) }; }
-  });
   // Settings > AI: only ever to Anthropic's API, or to a local AI model (Ollama) on this same PC
   ipcMain.handle("http-post", async (_e, url, headers, body) => {
     if (!/^https:\/\/api\.anthropic\.com\//.test(String(url)) && !/^http:\/\/(127\.0\.0\.1|localhost):\d{2,5}\/api\/chat$/.test(String(url))) return { ok: false, error: "not-allowed" };

@@ -139,5 +139,11 @@
  "This copy has no list of the files it came with, so only its .exe is deleted; the rest of its folder stays:": "Esta copia no tiene una lista de los archivos con los que vino, así que solo se elimina su .exe; el resto de su carpeta permanece:",
  "{1} files the app came with, in:": "{1} archivos con los que vino la aplicación, en:",
  "Only files exactly as they were when it was built (same name, size and SHA-256) are deleted. Folders are removed only if nothing else is left in them.": "Solo se eliminan los archivos exactamente como eran cuando se creó (mismo nombre, tamaño y SHA-256). Las carpetas se eliminan solo si no queda nada más en ellas.",
- "These stay (changed since it was built):": "Estos permanecen (cambiados desde su creación):"
+ "These stay (changed since it was built):": "Estos permanecen (cambiados desde su creación):",
+ "Collapse all": "Contraer todo",
+ "Expand all": "Expandir todo",
+ "Folds every group of settings down to its title": "Pliega cada grupo de ajustes hasta su título",
+ "No setting has those words.": "Ningún ajuste tiene esas palabras.",
+ "Opens every group of settings": "Abre cada grupo de ajustes",
+ "Search the settings": "Buscar en los ajustes"
 }

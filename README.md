@@ -20,17 +20,15 @@ It is free and open source: the code in this repository is exactly what the down
 
 | Your games | A crash report |
 |---|---|
-| [![The Games tab](screenshots/games.png)](screenshots/games.png) | [![A crash report](screenshots/report.png)](screenshots/report.png) |
-| **PC and internet** | **Settings (everything starts off)** |
-| [![The PC tab](screenshots/pc.png)](screenshots/pc.png) | [![The Settings tab](screenshots/settings.png)](screenshots/settings.png) |
+| [![The Games tab](screenshots/games.png)](screenshots/games.png) | [![A crash report: what happened, what to try, fixes you can undo, the proof](screenshots/report.png)](screenshots/report.png) |
+| **All reports: crash history, patterns, the list** | **PC and internet (with "Watch my PC" and "Watch my internet" turned on)** |
+| [![All reports](screenshots/reports-all.png)](screenshots/reports-all.png) | [![The PC tab](screenshots/pc.png)](screenshots/pc.png) |
+| **Settings (everything starts off)** | **Check for updates** |
+| [![The Settings tab](screenshots/settings.png)](screenshots/settings.png) | [![The update screen](screenshots/update.png)](screenshots/update.png) |
 
-| On a report: fixes you can undo, known issues | Choose the game: Search Steam | Choose the game: Search PCGamingWiki |
-|---|---|---|
-| [![Fixes you can undo, the launch option and known issues on a report](screenshots/report-fixes.png)](screenshots/report-fixes.png) | [![Which game is this? after Search Steam](screenshots/chooser-steam.png)](screenshots/chooser-steam.png) | [![Which game is this? after Search PCGamingWiki](screenshots/chooser-pcgamingwiki.png)](screenshots/chooser-pcgamingwiki.png) |
-
-**On Linux** (a Proton game started through the Steam launch option):
-
-[![A crash report on Linux](screenshots/linux.png)](screenshots/linux.png)
+| Choose the game: Search Steam | Choose the game: Search PCGamingWiki |
+|---|---|
+| [![Which game is this? after Search Steam](screenshots/chooser-steam.png)](screenshots/chooser-steam.png) | [![Which game is this? after Search PCGamingWiki](screenshots/chooser-pcgamingwiki.png)](screenshots/chooser-pcgamingwiki.png) |
 
 The games and the PCs in these pictures are made up for the example.
 
@@ -53,6 +51,7 @@ The games and the PCs in these pictures are made up for the example.
 - **Internet drops looked into.** After a drop, the app reads the network card's name, driver and settings and says what to try. A **… for me** button changes one setting of the card for you (Windows asks first), and **Undo** puts it back. The **outage report** lists every drop with its time and length, ready to send to your provider.
 - **What you changed.** Note what you changed yourself (for example "new Cat 6 cable"), next to the changes the app made for you, with the drops per day before and after each one, so you can see whether it helped.
 - **Explain with AI (optional).** A report or a problem can be explained by Claude with your own API key, or by a local AI model on your PC. **Ask about it** takes a question about one problem on the PC tab. **Explain each report by itself** explains a new crash report the first time you open it. All of these are off until you set them up.
+- **AI stays out of sight until you want it.** Settings → AI → **Show AI features** starts off: until you turn it on, nothing about AI shows anywhere in the app (no Explain or Ask buttons, no AI settings), every AI setting is off, and nothing is ever sent to an AI. Turning it off again turns its AI settings off too.
 - **Long lists stay tidy.** Every list that can get long has a search box, and anything that piles up can be dismissed, hidden or archived.
 - **Updates you choose.** **Check for updates** sits at the top. The app never checks by itself unless you turn on **Settings → Check for updates when the app opens** (off by default). When a new version is out, the button turns into **Update to v…**. **Settings → Updates** also has **Force update**, which installs the newest version again even when it's the one you have (handy when an update got stuck). **Settings → Updates → Install right away when I press Check for updates** (off by default): on, a check you start goes straight to the **Agree and update** screen for the version it found; off, it only shows what it found and waits for **Update to v…**.
 - **Your look.** Dark, Light or AMOLED theme, text size, and minimize or close to the tray.
@@ -92,7 +91,9 @@ Updating from an earlier version moves its settings once from `%APPDATA%\aGolden
 folder is deleted only after the copy is checked). Your settings and reports are kept. (A copy of the old folder edition,
 1.78 to 1.118, updates itself to the single .exe through `aGoldenDiagnose-windows.zip` on the release page; that zip
 holds the .exe and a harmless placeholder of the helper's name, not the helper, and the single .exe cleans the old
-folder up on first run. New downloads never need the zip.)
+folder up on first run. A copy that updated with version 1.119 to 1.146 can still have a `resources` folder next to
+the .exe, holding `app.asar` and `elevate.exe`: nothing uses them, delete that folder by hand. New downloads never
+need the zip.)
 
 Or install it from [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public), which installs and updates the aGolden apps on Windows (it puts aGoldenDiagnose.exe in `C:\Users\<you>\aGolden\aGoldenDiagnose`; your settings and reports are kept). It only shows what it found when you press **Check for updates**, and installs nothing until you press **Update**.
 
@@ -155,6 +156,7 @@ Windows' own prompt asks first, every time):
 |---|---|
 | **Reads** | The list of running programs (to notice a watched game starting and closing), the log and crash-dump files in the folders of the games you watch, the Windows event log, and hardware readings (processor, memory, graphics card, drives and their temperature sensors, network adapters, and the network adapter's driver and power-saving settings after an internet drop, all read-only). |
 | **Writes** | Everything in one folder, `C:\Users\<you>\aGolden\aGoldenDiagnose`: its reports and logs in `Files` (or `Documents\aGolden\aGoldenDiagnose\Files` or `Documents\aGoldenDiagnose`, if an earlier version already kept them there: nothing is moved by itself), its settings in `Settings` (moved there once from `%APPDATA%\aGoldenDiagnose`), its helper in `bin`, your Claude key (if you add one) encrypted for your Windows account (DPAPI) in `Settings\vault.json`, never in plain text, and a report you export as a .zip, or an outage report you save as a .txt, in `Exports` beside the reports (or `Downloads\aGoldenDiagnose` while that one still holds files). When you press **Update** or **Force update**, it downloads the new version and replaces its own .exe with it. While **Watch my PC** is on, it also keeps its last two minutes of readings (processor, graphics card and memory use and temperatures, and up to 5 busiest program names) in `last-readings.json` in its settings folder, so a sudden shutdown can be explained after the restart; turning **Watch my PC** off deletes that file. Nothing else. |
+| **A note from aGoldenHub** | Only if you use [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public) and click this app there while it is already open, and Windows won't let the Hub raise the window itself (the app sits in the tray): the Hub writes `C:\Users\<you>\aGolden\aGoldenDiagnose\Settings\raise.txt`, holding a time stamp and nothing else. The app looks for that file about twice a second, deletes it and brings its window to the front. If the app hasn't taken it after about a second, the Hub deletes it itself; the app also deletes a leftover one when it starts. Nothing is read from the note and nothing goes online. `quit.txt` works the same way: aGoldenHub leaves it before it updates or closes the app, and a second copy of this app leaves it when you choose **Force close it and open this one**; the open copy deletes it and quits the normal way. |
 | **Changes to Windows** | None, unless you press **Turn on** on one of the **Fixes you can undo** (below), or turn on **Start with Windows** or **Keep alive**, which add the app to the programs that start when you sign in (the normal Windows way, no scheduled task or service). Turning them off removes it again. With **Keep alive** on, the app and its small helper also start each other again if one of them is ended. The **Crash dumps…** button on a game, if you use it, asks Windows (once, with an administrator prompt) to keep a small crash dump for that one game; pressing it again turns that off. The **… for me** buttons under an internet drop, if you press one (twice) and agree to Windows' administrator prompt, change that one setting of your network card to one of the choices the card itself lists; **Undo** under **What you changed** puts it back. The **Windows shortcuts** on the PC tab only open Windows' own tools (like Device Manager); they change nothing by themselves. |
 | **Administrator rights** | Not needed. Only the optional **Deep check (as administrator)** and **Crash dumps…** buttons ask for them, once each time, and only when you press them. |
 | **Game files** | Never changed. It only reads logs and crash dumps. It doesn't touch a game's memory or its anti-cheat. **Verify the game's files** only asks the game's launcher to check them (the launcher does the checking). Which launcher a game is from is read from the files the launchers keep themselves (Epic's install manifests in `C:\ProgramData\Epic`, a GOG game's `goggame-<id>.info`, `.build.info`, `__Installer`, `uplay_install.state`, the XboxGames / WindowsApps folders). |
@@ -205,6 +207,9 @@ It goes online only for these, and only when the matching feature is used:
 - **Explain with a local AI model** (optional, off by default) sends that one report's text only to an AI model running on your own PC (Ollama, at `127.0.0.1`): nothing leaves the PC.
 - **Ask about it** (on the PC tab, only when you press **✨ Ask**) sends your question, with what the app found and suggested for that one problem (for an internet drop: the network card's name, driver and settings), to the same AI: Claude at `api.anthropic.com` with your key, or the local model on your PC. A long answer from Claude can take up to 3 requests for one question (when an answer reaches the length limit, the app asks it to carry on, at most twice); each request counts on your own key. **Report it** only opens this page's issue form in your browser; nothing is posted until you post it.
 - **Temperatures from LibreHardwareMonitor** (only if you run it): the app reads the processor's, the memory's and the motherboard's temperatures from LibreHardwareMonitor's own web server on your PC (`127.0.0.1:8085`), because Windows can't give them without a driver. Nothing leaves the PC, and nothing is asked for while it isn't running (it looks again every 2 minutes).
+- **Readings from MSI Afterburner** (only with the switch **Use readings from a monitoring tool that is already running** on; it is off by default, and only if you run MSI Afterburner): the app reads the block of readings MSI Afterburner shares on your PC (its shared memory, read-only) and uses it only for a reading it couldn't get itself: the graphics card's load, temperature, video memory and power (this is how AMD and Intel cards get them), and the processor's load and temperature. Its other readings (fan speeds, voltages, clocks, frame rate…) are listed under the tile they belong to, by the tool's own names. Nothing leaves the PC, nothing is started or installed, and MSI Afterburner's settings are not touched. Idea: B.K.
+- **Temperatures in Celsius, Fahrenheit or Kelvin**: Settings → PC and internet → **Show temperatures in** (Celsius by default; a report's temperature graph stays in °C).
+- **Where a reading comes from** is written beside it: click the Processor, Memory or Graphics card tile on the PC tab, and each value ends with its source (Windows, the graphics driver's own tool, LibreHardwareMonitor or MSI Afterburner). A **Sources** list under them shows every source that has a value right now; with two or more, you click the one the tile should show (kept in the app's settings; **Default** undoes it).
 
 ## Checking it yourself
 
@@ -219,7 +224,7 @@ Nothing here is hidden or scrambled: the files in the downloads are these files,
 
   On Linux: `sha256sum aGoldenDiagnose.AppImage`. The two must be the same. The helper is packed inside the .exe (never a
   separate download); it is built in the same run from `desktop/helper/AgdHelper.cs`.
-- **The downloads are built here, in the open.** Each release is made by GitHub's own machines from the code in this repository: see the **Actions** tab. The release notes give the SHA-256 of each file and a link to the run that built it.
+- **The downloads are built here, in the open.** Each release is made by GitHub's own machines from the code in this repository: see the **Actions** tab. The release notes give the SHA-256 of each file and a link to the run that built it. Each release is first made as a **draft**: its files are scanned and tested, and only then is it published by hand. The app's Check for updates only ever sees published releases.
 - **Each download carries a signed attestation.** GitHub signs a record saying exactly which build run, from which commit of this repository, made each file. With the [GitHub command-line tool](https://cli.github.com) you can check a download yourself:
 
   ```
@@ -235,7 +240,6 @@ Nothing here is hidden or scrambled: the files in the downloads are these files,
   cd desktop
   csc /optimize /platform:x64 /out:native\agd-helper.exe /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Xml.dll /r:System.Core.dll /r:System.Management.dll helper\AgdHelper.cs
   xcopy /E /I ..\web web
-  echo {"token":""}> update-config.json
   npm install
   npm run dist
   ```
@@ -246,7 +250,6 @@ Nothing here is hidden or scrambled: the files in the downloads are these files,
   ```
   cd desktop
   cp -r ../web web
-  echo '{"token":""}' > update-config.json
   mkdir -p native
   npm install
   npm run dist:linux
@@ -264,7 +267,7 @@ Nothing here is hidden or scrambled: the files in the downloads are these files,
 
 - **No sync in this copy.** This copy has no sync and no way to sign in to a sync server. Versions up to 1.118 showed a **Use Claude through my sync server** switch in Settings by mistake; it never did anything here (nothing was sent), and this page wrongly described sync until 1 December 2026.
 - Windows 10 and 11, 64-bit. Linux, 64-bit, with systemd (most distributions) for the system-log readings.
-- Graphics-card temperature and power readings need an NVIDIA card on Windows; on Linux they also work on AMD cards. The rest works on any.
+- Graphics-card temperature and power readings need an NVIDIA card on Windows, or MSI Afterburner running with the switch for it on (any card); on Linux they also work on AMD cards. The rest works on any.
 - Hiding your names when exporting replaces your user name, your home folder's name and your PC's name wherever they appear (names shorter than 3 letters are left alone, since they would match ordinary words). Other things a game writes in its own logs, like an in-game player name, stay as they are: look through the .zip before sending it if that matters to you.
 - The tray icon on Linux needs a desktop that shows tray icons (KDE, Cinnamon, Xfce do; GNOME needs the AppIndicator extension).
 - **Steam Deck:** use it in Desktop Mode. In Game Mode there's no tray and no window to switch to; the Steam launch option still records each run, and the report is made the next time you open the app in Desktop Mode.

@@ -139,5 +139,11 @@
  "This copy has no list of the files it came with, so only its .exe is deleted; the rest of its folder stays:": "Deze kopie heeft geen lijst met de bijbehorende bestanden, dus alleen de .exe wordt verwijderd; de rest van de map blijft:",
  "{1} files the app came with, in:": "{1} bestanden die bij de app hoorden, in:",
  "Only files exactly as they were when it was built (same name, size and SHA-256) are deleted. Folders are removed only if nothing else is left in them.": "Alleen bestanden die exact hetzelfde zijn als toen ze gebouwd werden (dezelfde naam, grootte en SHA-256) worden verwijderd. Mappen worden alleen verwijderd als er niets anders in zit.",
- "These stay (changed since it was built):": "Deze blijven behouden (gewijzigd sinds de bouw):"
+ "These stay (changed since it was built):": "Deze blijven behouden (gewijzigd sinds de bouw):",
+ "Collapse all": "Alles inklappen",
+ "Expand all": "Alles uitklappen",
+ "Folds every group of settings down to its title": "Klapt elke groep instellingen in tot de titel",
+ "No setting has those words.": "Geen instelling bevat die woorden.",
+ "Opens every group of settings": "Opent elke groep instellingen",
+ "Search the settings": "In de instellingen zoeken"
 }

@@ -32,7 +32,7 @@ function clip(s, n) {
 }
 
 let X = null;                    // what watch.js hands over: ask, tell, alog, cfg(), save(), helperOk(), games(), DATA
-const DEF = { on: false, net: false, notify: false, keepAlive: false, askQuit: false, ramPct: 92, gpuTemp: 87 };
+const DEF = { on: false, net: false, notify: false, keepAlive: false, askQuit: false, ramPct: 92, gpuTemp: 87, monitor: false };          // monitor: fill a missing reading from a monitoring tool that is already running
 const S = () => { const c = X.cfg(); c.pc = Object.assign({}, DEF, c.pc || {}); return c.pc; };
 const FILE = () => path.join(app.getPath("userData"), "pc-incidents.json");
 const LOGDIR = () => path.join(X.DATA, "_PC", "log");
@@ -109,6 +109,20 @@ function outagesBetween(from, to) {
  * the memory's temperature without installing a driver, so the app reads them from LibreHardwareMonitor (free, open
  * source) when it runs with its web server on (Options → Remote Web Server → Run): only from 127.0.0.1:8085, this PC.
  * On Linux they all come from the kernel's own sensors (/sys/class/hwmon). */
+// The user's choice of source per reading (Settings key "pick": { gpuTemp: "MSI Afterburner", … }), made on the PC tab when
+// more than one source has a value. A choice whose source has no value right now is ignored (the default is shown).
+function pickSrc(p) {
+  const pick = S().pick || {}, alt = p.alt || {}; p.src = p.src || {};
+  for (const k of ["cpu", "gpu", "vramMB", "gpuTemp", "gpuPower"]) { const a = (alt[k] || []).find((x) => x.s === pick[k]); if (a) { p[k] = a.v; p.src[k] = a.s; } }
+}
+const cpuTAll = () => [TEMP.cpu > 0 ? { s: TEMP.src || "Windows", v: TEMP.cpu } : null, cur.pc && cur.pc.monCpuTemp > 0 ? { s: cur.pc.monSrc, v: cur.pc.monCpuTemp } : null].filter(Boolean);
+const cpuTPick = () => cpuTAll().find((x) => x.s === (S().pick || {}).cpuTemp) || cpuTAll()[0] || null;
+// temperatures are kept in °C and written in the unit chosen in Settings (tempUnit: "C", "F" or "K")
+const tU = (c) => { const u = S().tempUnit; globalThis.AG_TU = u || "C";          // the report sentences (web/analyze.js, also run here) read the same choice
+  return u === "F" ? Math.round(c * 9 / 5 + 32) + " °F" : u === "K" ? Math.round(c + 273.15) + " K" : Math.round(c) + " °C"; };
+// the processor temperature to use: this app's own source first; when it has none, the running monitoring tool's (if its switch is on)
+const cpuT = () => (cpuTPick() ? cpuTPick().v : -1);
+const cpuTSrc = () => (cpuTPick() ? cpuTPick().s : "");
 const TEMP = { cpu: -1, cpuLabel: "", ram: -1, board: -1, boardLabel: "", src: "", drives: [], acpi: [], at: 0 };
 let lhmAt = 0, tempN = 0;
 const pickT = (list, prefer) => { if (!list.length) return null; for (const re of prefer) { const f = list.find(([n]) => re.test(n)); if (f) return f; } return list.reduce((a, b) => (b[1] > a[1] ? b : a)); };
@@ -261,18 +275,19 @@ function calm(key, on, need) { const k = key + ":calm"; hold[k] = on ? (hold[k] 
 let pcN = 0, lastMbps = 0;
 async function pcTick() {
   if (!S().on || !X.helperOk()) return;
-  const r = await X.ask("pc", { top: pcN++ % 3 === 0 || Object.keys(hold).some((k) => hold[k] > 0 && !k.endsWith(":calm")) ? 1 : 0 }, 8000);
+  const r = await X.ask("pc", { top: pcN++ % 3 === 0 || Object.keys(hold).some((k) => hold[k] > 0 && !k.endsWith(":calm")) ? 1 : 0, mon: S().monitor ? 1 : 0 }, 8000);
   if (!r || !r.ok || !r.pc) { if (!pcTick.bad) { pcTick.bad = true; X.alog("pc readings: the watcher returned no reading (" + ((r && r.error) || (r && r.ok ? "no pc field" : "no answer")) + ")"); } return; }
   if (pcTick.bad) { pcTick.bad = false; X.alog("pc readings: working again"); }
   const p = r.pc, prev = cur.pc;
+  pickSrc(p);
   tempTick().catch(() => {});
-  if (TEMP.cpu > 0 && held("cputemp", TEMP.cpu >= 90, 4)) incident("cputemp", TEMP.cpu >= 95 ? "bad" : "warn", "The processor is very hot (" + Math.round(TEMP.cpu) + " °C)", "Processors slow themselves down near their limit (about 95 °C for most current ones, 89 °C for some X3D chips), which shows as stutter. Check the cooler is seated and its fans spin, clean the dust, and check the case airflow.");
-  for (const d of TEMP.drives || []) { const lim = d.warn > 0 ? d.warn : 70; if (d.c >= lim && DB.daily["dtemp:" + d.n] !== dayOf(Date.now())) { DB.daily["dtemp:" + d.n] = dayOf(Date.now()); incident("disktemp", "warn", "Drive " + (d.model || d.n) + " is hot (" + d.c + " °C)", "Its own limit for a warning is " + lim + " °C. Drives slow themselves down when hot. Give it airflow (an NVMe drive under the graphics card often needs its heatsink)."); } }
+  if (cpuT() > 0 && held("cputemp", cpuT() >= 90, 4)) incident("cputemp", cpuT() >= 95 ? "bad" : "warn", "The processor is very hot (" + tU(cpuT()) + ")", "Processors slow themselves down near their limit (about " + tU(95) + " for most current ones, " + tU(89) + " for some X3D chips), which shows as stutter. Check the cooler is seated and its fans spin, clean the dust, and check the case airflow.");
+  for (const d of TEMP.drives || []) { const lim = d.warn > 0 ? d.warn : 70; if (d.c >= lim && DB.daily["dtemp:" + d.n] !== dayOf(Date.now())) { DB.daily["dtemp:" + d.n] = dayOf(Date.now()); incident("disktemp", "warn", "Drive " + (d.model || d.n) + " is hot (" + tU(d.c) + ")", "Its own limit for a warning is " + tU(lim) + ". Drives slow themselves down when hot. Give it airflow (an NVMe drive under the graphics card often needs its heatsink)."); } }
   if (!p.topCpu && prev) { p.topCpu = prev.topCpu; p.topMem = prev.topMem; p.procs = prev.procs; }
   if (prev && p.t > prev.t && p.rx >= prev.rx && p.tx >= prev.tx) { const dt = (p.t - prev.t) / 1000; cur.rate = { rx: (p.rx - prev.rx) / dt, tx: (p.tx - prev.tx) / dt }; }
   cur.pc = p;
   const ram = p.ramTotal ? Math.round((1 - p.ramFree / p.ramTotal) * 1000) / 10 : -1, commit = p.commitTotal ? Math.round((1 - p.commitFree / p.commitTotal) * 1000) / 10 : -1;
-  pcS.push({ t: p.t, cpu: p.cpu, ram, gpu: p.gpu, gt: p.gpuTemp, ct: TEMP.cpu, vram: p.vramMB, rx: cur.rate.rx, tx: cur.rate.tx }); if (pcS.length > 180) pcS.shift();
+  pcS.push({ t: p.t, cpu: p.cpu, ram, gpu: p.gpu, gt: p.gpuTemp, ct: cpuT(), vram: p.vramMB, rx: cur.rate.rx, tx: cur.rate.tx }); if (pcS.length > 180) pcS.shift();
   if (pcN % 3 === 0) keepLast(false);
   const s = S(), topM = () => (p.topMem || []).slice(0, 4).map((x) => x.name + " " + GB(x.mem)).join(", "), topC = () => (p.topCpu || []).slice(0, 4).map((x) => x.name + " " + x.cpu + "%").join(", ");
 
@@ -282,7 +297,7 @@ async function pcTick() {
   if (openOf("commit") && calm("commit", commit >= 0 && commit < 88, 12)) closeIncident(openOf("commit"));
   if (held("cpu", p.cpu >= 96, 36)) incident("cpu", "warn", "The processor has been at 100% for 3 minutes", "Using the most: " + topC() + ".", { open: true });
   if (openOf("cpu") && calm("cpu", p.cpu >= 0 && p.cpu < 80, 12)) closeIncident(openOf("cpu"));
-  if (held("gt", p.gpuTemp >= s.gpuTemp, 6)) incident("gputemp", p.gpuTemp >= 95 ? "bad" : "warn", "The graphics card is very hot (" + Math.round(p.gpuTemp) + " °C)", "Above " + s.gpuTemp + " °C for 30 seconds. Check that its fans spin and that the case gets fresh air; dust is the usual cause.", { open: true });
+  if (held("gt", p.gpuTemp >= s.gpuTemp, 6)) incident("gputemp", p.gpuTemp >= 95 ? "bad" : "warn", "The graphics card is very hot (" + tU(p.gpuTemp) + ")", "Above " + tU(s.gpuTemp) + " for 30 seconds. Check that its fans spin and that the case gets fresh air; dust is the usual cause.", { open: true });
   if (openOf("gputemp") && calm("gt", p.gpuTemp >= 0 && p.gpuTemp < s.gpuTemp - 8, 12)) closeIncident(openOf("gputemp"));
 
   // drives: nearly full (once a day per drive)
@@ -368,7 +383,7 @@ function powerFacts(i, e) {
   const last = PREV && !PREV.closed && PREV.t < e.t && e.t - PREV.t < 12 * 3600000 && !powerFacts.used && PREV.s.length ? PREV.s[PREV.s.length - 1] : null;
   if (!last) { add("aGoldenDiagnose wasn't running just before, so it has no readings from then."); return; }
   powerFacts.used = true;                 // these readings belong to the newest sudden shutdown only
-  const pct = (v) => (v >= 0 ? Math.round(v) + "%" : "?"), deg = (v) => (v > 0 ? " at " + Math.round(v) + " °C" : "");
+  const pct = (v) => (v >= 0 ? Math.round(v) + "%" : "?"), deg = (v) => (v > 0 ? " at " + tU(v) + "" : "");
   const parts = ["processor " + pct(last.cpu) + deg(last.ct), "graphics card " + pct(last.gpu) + deg(last.gt), "memory " + pct(last.ram)];
   add("The app's last readings before the PC went off (" + new Date(PREV.t).toLocaleString() + "): " + parts.join(", ") + ".");
   const hot = last.ct >= 90 || last.gt >= S().gpuTemp, busy = last.cpu >= 85 || last.gpu >= 85;
@@ -403,9 +418,9 @@ function live() {
   const p = cur.pc, n = cur.net;
   return {
     on: S().on, netOn: S().net, helper: X.helperOk(), t: Date.now(),
-    pc: p ? { cpu: p.cpu, cores: p.cores, ramTotal: p.ramTotal, ramFree: p.ramFree, commitTotal: p.commitTotal, commitFree: p.commitFree, gpu: p.gpu, vramMB: p.vramMB, vramTotalMB: p.vramTotalMB, gpuFan: p.gpuFan, gpuName: p.gpuName, gpuTemp: p.gpuTemp, gpuPower: p.gpuPower, drives: p.drives, nets: p.nets, upMs: p.upMs, procs: p.procs, topCpu: p.topCpu, topMem: p.topMem, rx: cur.rate.rx, tx: cur.rate.tx } : null,
+    pc: p ? { cpu: p.cpu, cores: p.cores, ramTotal: p.ramTotal, ramFree: p.ramFree, commitTotal: p.commitTotal, commitFree: p.commitFree, gpu: p.gpu, vramMB: p.vramMB, vramTotalMB: p.vramTotalMB, gpuFan: p.gpuFan, gpuName: p.gpuName, gpuTemp: p.gpuTemp, gpuPower: p.gpuPower, monSrc: p.monSrc || "", monUsed: p.monUsed || [], src: p.src || {}, alt: Object.assign({}, p.alt || {}, { cpuTemp: cpuTAll() }), pick: S().pick || {}, monAll: p.monAll || [], monGpu: p.monGpu || "", drives: p.drives, nets: p.nets, upMs: p.upMs, procs: p.procs, topCpu: p.topCpu, topMem: p.topMem, rx: cur.rate.rx, tx: cur.rate.tx } : null,
     net: n ? { state: n.state || netState, link: n.link, adapter: n.adapter, wifi: n.wifi, mbps: n.mbps, gateway: n.gateway, gatewayMs: n.gatewayMs, dns: n.dns, dnsMs: n.dnsMs, pings: n.pings, best: n.best, loss: n.loss } : null,
-    temps: { cpu: TEMP.cpu, cpuLabel: TEMP.cpuLabel, ram: TEMP.ram, board: TEMP.board, boardLabel: TEMP.boardLabel, src: TEMP.src, drives: TEMP.drives, acpi: TEMP.acpi },
+    temps: { cpu: cpuT(), cpuLabel: TEMP.cpu > 0 && cpuTSrc() === (TEMP.src || "Windows") ? TEMP.cpuLabel : "", cpuSrc: cpuTSrc(), ram: TEMP.ram, board: TEMP.board, boardLabel: TEMP.boardLabel, src: TEMP.src, drives: TEMP.drives, acpi: TEMP.acpi },
     chart: { pc: pcS.slice(-120).map((s) => [s.t, s.cpu, s.ram, s.gpu, s.gt, s.rx]), net: netS.slice(-120).map((s) => [s.t, s.in, s.gw]) },
   };
 }
@@ -585,7 +600,7 @@ async function check(opts) {
   checking = (async () => {
     const now = Date.now(), items = [], add = (sev, area, title, text, tip, steps) => items.push({ sev, area, title, text: text || "", tip: tip || "", steps: steps || null, key: area + ":" + String(title).replace(/[0-9.,:]+/g, "#").replace(/\s+/g, " ").slice(0, 80) });
     const psP = LINUX ? linuxHealth(admin) : admin ? powershellElevated(HEALTH_PS, 60000).then((r) => (r && r.ok ? r : X.ask("health", {}, 60000))) : X.ask("health", {}, 60000);
-    const [pcR, netR, evR, sysR, psR] = await Promise.all([X.ask("pc", { top: 1 }, 10000), S().net ? X.ask("net", { hosts: NET_HOSTS, name: "example.com" }, 8000) : null, X.ask("events", { from: now - 30 * 86400000, to: now }, 60000), X.ask("sysinfo", {}, 15000), psP]);
+    const [pcR, netR, evR, sysR, psR] = await Promise.all([X.ask("pc", { top: 1, mon: S().monitor ? 1 : 0 }, 10000), S().net ? X.ask("net", { hosts: NET_HOSTS, name: "example.com" }, 8000) : null, X.ask("events", { from: now - 30 * 86400000, to: now }, 60000), X.ask("sysinfo", {}, 15000), psP]);
     const gcR = LINUX ? null : await X.ask("gamecheck", {}, 20000).catch(() => null), gc = gcR && gcR.ok ? gcR.data : null;
     const p = pcR && pcR.ok ? pcR.pc : cur.pc, n = netR && netR.ok ? netR.net : cur.net, ps = psR && psR.ok ? psR.data : {}, sys = sysR && sysR.ok ? sysR.info : {}, wasElevated = !!(psR && psR.elevated);
     if (!LINUX && (!psR || !psR.ok)) X.alog("pc check: the health read failed: " + ((psR && psR.error) || "?"));
@@ -623,7 +638,7 @@ async function check(opts) {
     for (const d of (p && p.drives) || []) { const pct = d.total ? d.free / d.total : 1; add(pct < 0.05 ? "bad" : pct < 0.12 ? "warn" : "ok", "Drives", "Drive " + d.name + (d.label ? " (" + d.label + ")" : "") + ": " + GB(d.free) + " free of " + GB(d.total), "", pct < 0.12 ? "Free some room: solid-state drives slow down a lot when nearly full, and Windows needs space on C: for updates." : ""); }
     for (const d of arr(ps.disks)) {
       const bad = d.health && !/healthy|sain/i.test(d.health), wear = typeof d.wear === "number" ? d.wear : null, errs = (d.readErr || 0) + (d.writeErr || 0);
-      const facts = [d.media && d.media !== "Unspecified" ? d.media : "", d.bus, d.size ? GB(d.size) : "", wear !== null ? "wear " + wear + "%" : "", typeof d.temp === "number" && d.temp > 0 ? d.temp + " °C" : "", d.hours ? Math.round(d.hours / 24) + " days powered on" : ""].filter(Boolean).join(" · ");
+      const facts = [d.media && d.media !== "Unspecified" ? d.media : "", d.bus, d.size ? GB(d.size) : "", wear !== null ? "wear " + wear + "%" : "", typeof d.temp === "number" && d.temp > 0 ? tU(d.temp) + "" : "", d.hours ? Math.round(d.hours / 24) + " days powered on" : ""].filter(Boolean).join(" · ");
       add(bad || errs > 0 ? "bad" : wear !== null && wear >= 80 ? "warn" : typeof d.temp === "number" && d.temp >= 70 ? "warn" : "ok", "Drives", (d.name || "Drive") + ": " + (bad ? "Windows reports its health as " + d.health : errs > 0 ? errs + " uncorrected read/write errors" : "healthy"), facts, bad || errs > 0 ? "Back up this drive now and plan to replace it." : wear !== null && wear >= 80 ? "This SSD has used most of its rated life. Keep backups." : typeof d.temp === "number" && d.temp >= 70 ? "This drive runs hot; an NVMe heatsink or more airflow helps." : "");
     }
     if (!arr(ps.disks).length) add("info", "Drives", "Drive health couldn't be read", "", LINUX ? (ps.smart && ps.smart.missing === "smartctl" ? "The deep check reads it with smartctl, which isn't installed: install the smartmontools package, then press “Deep check” again." : ps.smart && ps.smart.missing === "pkexec" ? "The deep check needs pkexec (polkit) to ask for your password, and it isn't on this system." : ps.smart && ps.smart.declined ? "The password prompt was closed, so the drives' own health wasn't read." : "A drive's own health (wear, temperature, errors) needs administrator rights on Linux. “Deep check (asks for your password)” reads it with smartctl.") : wasElevated ? "Windows didn't report the drives' own health counters on this PC." : "A drive's own health (wear, temperature, errors) is kept behind administrator rights. Use “Deep check (as administrator)” to read it.");
@@ -634,7 +649,7 @@ async function check(opts) {
     if (g) {
       let age = -1; const m = /(\d{1,2})-(\d{1,2})-(\d{4})/.exec(g.driverDate || ""); if (m) age = (now - new Date(+m[3], +m[1] - 1, +m[2]).getTime()) / 86400000;
       add(age > 365 ? "warn" : "ok", "Graphics", g.name + ", driver " + (g.driver || "?") + (age >= 0 ? " (" + (age > 60 ? Math.round(age / 30) + " months old" : Math.round(age) + " days old") + ")" : ""), "", age > 365 ? "The graphics driver is over a year old. New games often need a newer one." : "");
-      if (p && p.gpuTemp > 0) add(p.gpuTemp >= 87 ? "warn" : "ok", "Graphics", "Graphics card temperature: " + Math.round(p.gpuTemp) + " °C right now", "", p.gpuTemp >= 87 ? "Hot. Clean the dust from its fans and check the case airflow." : "");
+      if (p && p.gpuTemp > 0) add(p.gpuTemp >= 87 ? "warn" : "ok", "Graphics", "Graphics card temperature: " + tU(p.gpuTemp) + " right now", "", p.gpuTemp >= 87 ? "Hot. Clean the dust from its fans and check the case airflow." : "");
     }
 
     // internet
@@ -759,7 +774,10 @@ exports.beforeQuit = function (from) {
 
 /* ---------------------------------------------------------------- start */
 exports.start = function (x) {
-  X = x; load(); loadPrev();
+  X = x; load(); loadPrev(); globalThis.AG_TU = S().tempUnit || "C";
+  // a network warning that was still open when the app last closed: carry its state over, so the first good readings close it
+  // (the state used to start at "ok" every time, and a saved warning then stayed on screen forever once the network was back)
+  { const o = openOf("net"); if (o) { netState = o.what && NET_TEXT[o.what] ? o.what : "down"; netWant = netState; netWantN = 0; } }
   if (!S().on) { PREV = null; try { fs.unlinkSync(LASTF()); } catch {} }          // the last readings are kept only while "Watch my PC" is on
   try { fs.unlinkSync(flagFile()); } catch {}
   const revived = (process.argv.find((a) => a.startsWith("--revived=")) || "").slice(10);
@@ -772,7 +790,9 @@ exports.start = function (x) {
   ipcMain.handle("pc-state", () => ({ live: live(), incidents: DB.incidents.slice(0, 200), settings: S(), health: DB.health, ignore: DB.ignore, logDir: LOGDIR() }));
   ipcMain.handle("pc-settings", (_e, v) => {
     const s = S(); v = v || {};
-    for (const k of ["on", "net", "notify", "keepAlive", "askQuit"]) if (typeof v[k] === "boolean") s[k] = v[k];
+    for (const k of ["on", "net", "notify", "keepAlive", "askQuit", "monitor"]) if (typeof v[k] === "boolean") s[k] = v[k];
+    if (v.pick && typeof v.pick === "object") { s.pick = s.pick || {}; for (const k of ["cpu", "cpuTemp", "gpu", "vramMB", "gpuTemp", "gpuPower"]) if (typeof v.pick[k] === "string") { if (v.pick[k]) s.pick[k] = v.pick[k].slice(0, 80); else delete s.pick[k]; } }
+    if (v.tempUnit === "C" || v.tempUnit === "F" || v.tempUnit === "K") { s.tempUnit = v.tempUnit; globalThis.AG_TU = v.tempUnit; }
     if (v.ramPct) s.ramPct = Math.max(70, Math.min(99, v.ramPct | 0)); if (v.gpuTemp) s.gpuTemp = Math.max(60, Math.min(100, v.gpuTemp | 0));
     X.save(); if (typeof v.keepAlive === "boolean") applyKeepAlive(x.helperPath());
     if (v.net === false || v.on === false) { const o = openOf("net"); if (o) closeIncident(o, "Watching was turned off."); netState = "ok"; }

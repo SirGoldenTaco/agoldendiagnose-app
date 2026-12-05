@@ -3,7 +3,8 @@
 "use strict";
 (function () {
   const P = window.native && window.native.diag && window.native.diag.pc ? window.native.diag : null;
-  let PS = null, LIVE = null, openInc = "", checking = false;
+  let PS = null, LIVE = null, openInc = "", checking = false, SEL = "cpu";
+  try { SEL = store.get("pcSel", "cpu") || "cpu"; } catch (e) {}
   const gb = (b) => (b / 1073741824).toFixed(b < 10737418240 ? 1 : 0) + " GB";
   const rate = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + " MB/s" : b >= 1024 ? Math.round(b / 1024) + " KB/s" : Math.round(b) + " B/s");
   const span = (ms) => { const s = Math.round(ms / 1000); return s < 90 ? s + " s" : s < 5400 ? Math.round(s / 60) + " min" : s < 172800 ? (s / 3600).toFixed(1) + " h" : Math.round(s / 86400) + " days"; };
@@ -11,9 +12,10 @@
   const SEV = { bad: ["Problem", "bad"], warn: ["Warning", "warn"], info: ["Note", "info"], ok: ["OK", "ok"] };
 
   /** A small line chart in a canvas: values 0..max (negative = no reading, drawn as a gap). */
-  function spark(cv, rows, idx, max, color) {
+  function spark(cv, rows, idx, max, color, fmt) {
+    if (fmt && cv.parentNode && cv.parentNode._stat) { const ok = (rows || []).map((r) => r[idx]).filter((v) => v != null && v >= 0), t = cv.parentNode; t._stat[0].textContent = ok.length ? fmt(Math.max(...ok)) : "—"; t._stat[1].textContent = ok.length ? fmt(ok.reduce((a, b) => a + b, 0) / ok.length) : "—"; t._chart = [rows, idx, max, color]; }
     const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 200, h = cv.clientHeight || 44;
-    if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
     if (!rows || rows.length < 2) return;
     const vals = rows.map((r) => r[idx]), top = max || Math.max(10, ...vals.filter((v) => v > 0)) * 1.15, n = Math.max(2, vals.length), step = w / (n - 1), off = 0;
@@ -27,26 +29,52 @@
   // Clicking it opens that part in detail.
   function tile(id, label, which) {
     let t = document.getElementById(id); if (t) return t;
-    t = el("div", "pctile"); t.id = id; t.tabIndex = 0; t.setAttribute("role", "button"); t.title = "Open " + label.toLowerCase() + " in detail";
-    t.appendChild(el("div", "lbl", label)); t.appendChild(el("div", "big")); t.appendChild(el("div", "rows")); const c = el("canvas", "spark"); t.appendChild(c);
-    if (which) { t.onclick = () => openDetail(which); t.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(which); } }; }
+    t = el("div", "pctile prow"); t.id = id; t.tabIndex = 0; t.setAttribute("role", "button"); t.title = "Show " + label.toLowerCase() + " under the table";
+    const nm = el("div", "pn"); nm.appendChild(el("b", "lbl", label)); nm.appendChild(el("small", "rows")); t.appendChild(nm);
+    t.appendChild(el("div", "big")); const c = el("canvas", "spark"); t.appendChild(c);
+    const hi = el("span", "c4", "—"), av = el("span", "c5", "—"), st = el("span", "pst"); t.appendChild(hi); t.appendChild(av); t.appendChild(st); t._stat = [hi, av, st];
+    if (which) { t.dataset.which = which; const pick = () => { SEL = which; store.set("pcSel", which); drawLive(); }; t.onclick = pick; t.ondblclick = () => openDetail(which); t.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }; }
     $("pcTiles").appendChild(t); return t;
   }
-  function setTile(id, label, big, rows, cls, which) {
-    const t = tile(id, label, which); t.children[1].textContent = big; t.className = "pctile" + (cls ? " " + cls : "");
-    const box = t.children[2]; box.textContent = "";
-    for (const [k, v] of Array.isArray(rows) ? rows : [["", rows || ""]]) { const r = el("div", "trow"); r.appendChild(el("span", "k", k)); r.appendChild(el("span", "v", v === "" || v == null ? "—" : v)); box.appendChild(r); }
-    return t.children[3];
+  /* How a part is doing, for the last column: what is wrong right now, or the last thing that went wrong with it in the
+   * past 7 days (not the dismissed ones), or "Fine". */
+  const PARTKINDS = { cpu: ["cpu", "cputemp"], ram: ["ram", "commit"], gpu: ["gputemp"], net: ["net"], link: ["linkspeed"], drive: ["disk", "disktemp"], bat: ["battemp"] };
+  function partState(which, match) {
+    const ks = PARTKINDS[which] || [], list = (PS ? PS.incidents : []).filter((i) => ks.includes(i.kind) && (!match || match(i)));
+    const now = list.find((i) => i.open); if (now) return ["bad", now.title];
+    const last = list.filter((i) => !i.dismissed && Date.now() - (i.at || i.t) < 7 * 864e5).sort((a, b) => (b.at || b.t) - (a.at || a.t))[0];
+    return last ? ["warn", last.title, ago(last.at || last.t)] : ["ok", "Fine"];
   }
-  const deg = (c) => (c > 0 ? Math.round(c) + " °C" : "");
+  function setState(box, st) { box.textContent = ""; box.className = "pst s-" + st[0]; box.appendChild(el("i")); box.appendChild(el("span", null, st[1])); if (st[2]) box.appendChild(el("small", null, st[2])); box.title = st[1]; }
+  function setTile(id, label, big, rows, cls, which) {
+    const t = tile(id, label, which); t.querySelector(".big").textContent = big; t.className = "pctile prow" + (cls ? " " + cls : "") + (which && which === SEL ? " sel" : "");
+    const list = (Array.isArray(rows) ? rows : [["", rows || ""]]).filter(([k, v]) => v !== "" && v != null); t._rows = list;
+    t.querySelector(".rows").textContent = list.map(([k, v]) => (k ? k + " " : "") + v).join(" · ");
+    if (which) setState(t._stat[2], partState(which));
+    return t.querySelector("canvas");
+  }
+  /* Under the table: the line you clicked, with a bigger graph and its readings; "Open in detail" has everything else. */
+  function drawSel() {
+    const box = document.getElementById("pcSel"); if (!box) return;
+    const t = document.querySelector('#pcTiles .pctile[data-which="' + SEL + '"]') || document.querySelector("#pcTiles .pctile[data-which]"); if (!t) return;
+    const which = t.dataset.which; let cv = box.querySelector("canvas");
+    if (box.dataset.which !== which || !cv) { box.textContent = ""; box.dataset.which = which;
+      const hd = el("div", "row"); hd.appendChild(el("b", "pselname")); hd.appendChild(el("span", "grow")); hd.appendChild(el("b", "pselbig")); box.appendChild(hd);
+      cv = el("canvas", "pselcv"); box.appendChild(cv); box.appendChild(el("div", "pselrows")); box.appendChild(el("div", "kv pselnote", "The last 10 minutes (20 for the internet)."));
+      const b = btn("ghost small", "Open in detail", () => openDetail(box.dataset.which), "Everything about this part: every reading, where it comes from, and its problems"); box.appendChild(b); }
+    box.querySelector(".pselname").textContent = t.querySelector(".lbl").textContent; const big = box.querySelector(".pselbig"); big.textContent = t.querySelector(".big").textContent; big.style.color = (t._chart || [])[3] || "";
+    const rb = box.querySelector(".pselrows"); rb.textContent = ""; for (const [k, v] of (t._rows || []).concat([["Highest", t._stat[0].textContent], ["Average", t._stat[1].textContent]])) { const r = el("div", "fact"); r.appendChild(el("small", null, k || "")); r.appendChild(el("b", null, v)); rb.appendChild(r); }
+    if (t._chart) spark(cv, t._chart[0], t._chart[1], t._chart[2], t._chart[3]);
+  }
+  const deg = (c) => (c > 0 ? tU(c) : ""), PCT = (v) => Math.round(v) + "%";
 
   function drawQuick() {
     if (document.getElementById("pcQuick") || !WIN) return;
-    const c = el("details", "card"); c.id = "pcQuick"; c.style.marginTop = "10px"; c.open = store.get("pcQuickOpen", true) !== false;
+    const c = el("details", "card"); c.id = "pcQuick"; c.open = store.get("pcQuickOpen", true) !== false;
     c.addEventListener("toggle", () => store.set("pcQuickOpen", c.open));
     const sm = el("summary", "sec", "Windows shortcuts"); sm.style.cssText = "cursor:pointer;margin:0"; c.appendChild(sm);
     const r = quickRow(Object.keys(QUICK)); r.style.marginTop = "8px"; c.appendChild(r);
-    $("pcTiles").after(c);
+    ($("pcLeft") || $("pcBody")).appendChild(c);
   }
   function drawLive() {
     const L = LIVE; if (!L || $("tab-pc").hidden) return;
@@ -55,25 +83,39 @@
     if (!L.on) return;
     // The tiles are always there (so the tab never looks empty); they read "…" until the first measurement arrives.
     const ram = p && p.ramTotal ? (1 - p.ramFree / p.ramTotal) * 100 : -1, T = L.temps || {};
-    spark(setTile("tCpu", "Processor", p && p.cpu >= 0 ? Math.round(p.cpu) + "%" : "…", [["Temp", deg(T.cpu) || (p ? "not read" : "")], ["Threads", p && p.cores ? String(p.cores) : ""], ["Programs", p && p.procs ? String(p.procs) : ""]], (p && p.cpu >= 96) || T.cpu >= 90 ? "warn" : "", "cpu"), ch.pc, 1, 100, "#e3b341");
-    spark(setTile("tRam", "Memory", ram >= 0 ? Math.round(ram) + "%" : "…", [["Used", p && p.ramTotal ? gb(p.ramTotal - p.ramFree) + " / " + gb(p.ramTotal) : ""], ["Free", p && p.ramTotal ? gb(p.ramFree) : ""], T.ram > 0 ? ["Temp", deg(T.ram)] : ["Commit", p && p.commitTotal ? Math.round((1 - p.commitFree / p.commitTotal) * 100) + "%" : ""]], ram >= 92 ? "warn" : "", "ram"), ch.pc, 2, 100, "#56d364");
-    spark(setTile("tGpu", "Graphics card", p ? (p.gpu >= 0 ? Math.round(p.gpu) + "%" : "n/a") : "…", [["Temp", p ? deg(p.gpuTemp) : ""], ["VRAM", p && p.vramMB > 0 ? (p.vramMB / 1024).toFixed(1) + (p.vramTotalMB > 0 ? "/" + Math.round(p.vramTotalMB / 1024) : "") + " GB" : ""], ["Power", p ? [p.gpuPower > 0 ? Math.round(p.gpuPower) + " W" : "", p.gpuFan >= 0 ? Math.round(p.gpuFan) + "%" : ""].filter(Boolean).join(" · ") : ""]], p && p.gpuTemp >= 87 ? "warn" : "", "gpu"), ch.pc, 3, 100, "#d2a8ff");
+    spark(setTile("tCpu", "Processor", p ? (p.cpu >= 0 ? Math.round(p.cpu) + "%" : "not read") : "…", [["Temp", deg(T.cpu) || (p ? "not read" : "")], ["Threads", p && p.cores ? String(p.cores) : ""], ["Programs", p && p.procs ? String(p.procs) : ""]], (p && p.cpu >= 96) || T.cpu >= 90 ? "warn" : "", "cpu"), ch.pc, 1, 100, "#e3b341", PCT);
+    spark(setTile("tRam", "Memory", ram >= 0 ? Math.round(ram) + "%" : "…", [["Used", p && p.ramTotal ? gb(p.ramTotal - p.ramFree) + " / " + gb(p.ramTotal) : ""], ["Free", p && p.ramTotal ? gb(p.ramFree) : ""], T.ram > 0 ? ["Temp", deg(T.ram)] : ["Commit", p && p.commitTotal ? Math.round((1 - p.commitFree / p.commitTotal) * 100) + "%" : ""]], ram >= 92 ? "warn" : "", "ram"), ch.pc, 2, 100, "#56d364", PCT);
+    spark(setTile("tGpu", "Graphics card", p ? (p.gpu >= 0 ? Math.round(p.gpu) + "%" : "n/a") : "…", [["Temp", p ? deg(p.gpuTemp) : ""], ["VRAM", p && p.vramMB > 0 ? (p.vramMB / 1024).toFixed(1) + (p.vramTotalMB > 0 ? "/" + Math.round(p.vramTotalMB / 1024) : "") + " GB" : ""], ["Power", p ? [p.gpuPower > 0 ? Math.round(p.gpuPower) + " W" : "", p.gpuFan >= 0 ? Math.round(p.gpuFan) + "%" : ""].filter(Boolean).join(" · ") : ""]], p && p.gpuTemp >= 87 ? "warn" : "", "gpu"), ch.pc, 3, 100, "#d2a8ff", PCT);
     if (!L.netOn) setTile("tNet", "Internet", "Off", [["Watching", "off in Settings"], ["", ""], ["", ""]], "", "net");
     else if (n) {
       const st = n.state || "ok", name = { ok: "Online", cable: "Disconnected", router: "Router silent", down: "No internet", dns: "DNS failing", slow: "Unstable" }[st];
-      spark(setTile("tNet", "Internet", name, [["Internet", n.best > 0 ? n.best + " ms" : "no answer"], ["Router", n.gatewayMs > 0 ? n.gatewayMs + " ms" : "no answer"], ["Lost", (n.loss || 0) + "%"]], st === "ok" ? "good" : st === "slow" || st === "dns" ? "warn" : "bad", "net"), ch.net, 1, 0, "#58a6ff");
+      spark(setTile("tNet", "Internet", name, [["Internet", n.best > 0 ? n.best + " ms" : "no answer"], ["Router", n.gatewayMs > 0 ? n.gatewayMs + " ms" : "no answer"], ["Lost", (n.loss || 0) + "%"]], st === "ok" ? "good" : st === "slow" || st === "dns" ? "warn" : "bad", "net"), ch.net, 1, 0, "#58a6ff", (v) => Math.round(v) + " ms");
     } else setTile("tNet", "Internet", "…", [["Internet", ""], ["Router", ""], ["Lost", ""]], "", "net");
+    // the phone's battery (Android only)
+    if (p && p.battery && p.battery.level >= 0) { const b = p.battery; setTile("tBat", "Battery", b.level + "%", [["Temp", b.temp > 0 ? deg(b.temp) : ""], ["", b.charging ? "Charging" : b.plugged ? "Plugged in" : "On battery"], ["Health", b.health || ""]], b.temp >= 45 || b.level <= 10 ? "warn" : "", "bat"); }
     // what is going through the network card right now
     const main = p ? (p.nets || []).find((x) => x.up && x.gateway) || (p.nets || []).find((x) => x.up) : null;
-    spark(setTile("tLink", "Network", p ? "↓ " + rate(p.rx || 0) : "…", [["Upload", p ? "↑ " + rate(p.tx || 0) : ""], ["Link", main ? (main.wifi ? "Wi-Fi" : "Cable") + (main.mbps ? " · " + (main.mbps >= 1000 ? main.mbps / 1000 + " Gbps" : main.mbps + " Mbps") : "") : p ? "none" : ""], ["Card", main ? main.name : ""]], main && !main.wifi && main.mbps > 0 && main.mbps <= 100 ? "warn" : "", "link"), ch.pc, 5, 0, "#79c0ff");
+    spark(setTile("tLink", "Network", p ? "↓ " + rate(p.rx || 0) : "…", [["Upload", p ? "↑ " + rate(p.tx || 0) : ""], ["Link", main ? (main.wifi ? "Wi-Fi" : "Cable") + (main.mbps ? " · " + (main.mbps >= 1000 ? main.mbps / 1000 + " Gbps" : main.mbps + " Mbps") : "") : p ? "none" : ""], ["Card", main ? main.name : ""]], main && !main.wifi && main.mbps > 0 && main.mbps <= 100 ? "warn" : "", "link"), ch.pc, 5, 0, "#79c0ff", rate);
     if (DET.which) drawDetailLive();
+    drawSel();
     drawQuick();
     // drives and "right now": filled from the live reading, or a short note while there isn't one yet
     const drives = $("pcDrives"), tp = $("pcTop");
     if (p && (p.drives || p.topCpu)) {
       drives.textContent = "";
       const dT = (name) => { const x = ((L.temps || {}).drives || []).find((t) => (" " + (t.letters || "") + " ").includes(" " + name + " ")); return x ? x.c : 0; };
-      for (const d of p.drives || []) { const used = d.total ? 1 - d.free / d.total : 0, r = el("div", "drv" + (used > 0.95 ? " bad" : used > 0.88 ? " warn" : "")); r.appendChild(el("b", null, d.name + (d.label ? "  " + d.label : ""))); const bar = el("div", "bar"), fill = el("i"); fill.style.width = Math.round(used * 100) + "%"; bar.appendChild(fill); r.appendChild(bar); r.appendChild(el("small", null, gb(d.free) + " free of " + gb(d.total) + (dT(d.name) ? " · " + dT(d.name) + " °C" : ""))); drives.appendChild(r); }
+      for (const d of p.drives || []) {
+        const used = d.total ? 1 - d.free / d.total : 0, pct = Math.round(used * 100), lvl = used > 0.95 ? "bad" : used > 0.88 ? "warn" : "", letter = String(d.name || "").replace(/[:\\]/g, "").toUpperCase();
+        const st = partState("drive", (i) => { const tx = ((i.title || "") + " " + (i.detail || "")).toUpperCase(); return !letter || tx.includes(letter + ":"); });
+        const col = st[0] === "bad" || lvl === "bad" ? "var(--bad)" : lvl === "warn" || st[0] === "warn" ? "#e3b341" : "var(--gold)";
+        const r = el("div", "prow pdrv" + (lvl ? " " + lvl : "")), nm = el("div", "pn"); nm.appendChild(el("b", "lbl", d.name + (d.label ? "  " + d.label : ""))); if (dT(d.name)) nm.appendChild(el("small", "rows", tU(dT(d.name)))); r.appendChild(nm);
+        const now = el("div", "big pg"), NS = "http://www.w3.org/2000/svg", sv = document.createElementNS(NS, "svg"), C = 2 * Math.PI * 11; sv.setAttribute("viewBox", "0 0 30 30"); sv.setAttribute("class", "pring");
+        for (const [stroke, dash] of [["var(--line)", ""], [col, (C * used).toFixed(1) + " " + C.toFixed(1)]]) { const c = document.createElementNS(NS, "circle"); c.setAttribute("cx", "15"); c.setAttribute("cy", "15"); c.setAttribute("r", "11"); c.setAttribute("fill", "none"); c.setAttribute("stroke-width", "5"); c.style.stroke = stroke; if (dash) { c.setAttribute("stroke-dasharray", dash); c.setAttribute("stroke-linecap", "round"); c.setAttribute("transform", "rotate(-90 15 15)"); } sv.appendChild(c); }
+        now.appendChild(sv); now.appendChild(el("span", null, pct + "% full")); r.appendChild(now);
+        const bar = el("div", "pbar"), fill = el("i"); fill.style.width = pct + "%"; fill.style.background = col; bar.appendChild(fill); r.appendChild(bar);
+        r.appendChild(el("small", "c4", gb(d.free) + " free")); r.appendChild(el("small", "c5", "of " + gb(d.total)));
+        const sb = el("span", "pst"); setState(sb, st[0] === "ok" && lvl ? [lvl, lvl === "bad" ? "Almost full" : "Getting full"] : st); r.appendChild(sb);
+        drives.appendChild(r); }
       tp.textContent = "";
       const col = (title, list, fmt) => { const c = el("div", "topcol"); c.appendChild(el("div", "lbl", title)); for (const x of (list || []).slice(0, 5)) { const r = el("div", "toprow"); r.appendChild(el("span", "n", x.name)); r.appendChild(el("span", "v", fmt(x))); c.appendChild(r); } tp.appendChild(c); };
       col("Using the processor most", p.topCpu, (x) => x.cpu + "%"); col("Using the most memory", p.topMem, (x) => gb(x.mem));
@@ -84,6 +126,24 @@
     head.className = "banner" + (open.length ? " bad is-bad" : "");
     $("pcDot").className = "dot";
     $("pcLine").textContent = !L.helper ? "The watcher isn't running; it restarts by itself in a few seconds." : open.length ? open.map((i) => i.title).join(" · ") : p ? "Nothing wrong right now. The PC and the internet are being watched." : "Starting up — reading your PC…";
+    if (PH) phoneGauges();
+  }
+  /* Phone and tablet (chosen from the mock-ups): the readings and the drives as round gauges, three across. Tap one and
+   * its bigger graph and numbers show under them. They are made from the same lines as the table on a computer. */
+  const PH = /Android/i.test(navigator.userAgent);
+  function phoneGauges() {
+    const table = document.querySelector("#pcBody .ptable"); if (!table) return;
+    let box = $("pcGauges"); if (!box) { box = el("div", "pgaus"); box.id = "pcGauges"; table.parentNode.insertBefore(box, table); }
+    box.textContent = "";
+    for (const r of table.querySelectorAll("#pcTiles > .prow, #pcDrives > .prow")) {
+      const lbl = (r.querySelector(".lbl") || {}).textContent || "", bigEl = r.querySelector(".big"), big = bigEl ? bigEl.textContent.trim() : "", m = /(\d+)\s*%/.exec(big), st = r.querySelector(".pst"), sev = (st && /s-bad/.test(st.className)) || r.classList.contains("bad") ? "bad" : (st && /s-warn/.test(st.className)) || r.classList.contains("warn") ? "warn" : "ok";
+      const none = !m && /^(not read|n\/a|…|off|—)$/i.test(big);          // no reading (yet, or not on this device): a grey ring, not a full green one
+      const g = el("button", "pgau s-" + (none ? "none" : sev) + (r.classList.contains("sel") ? " sel" : "") + (m ? "" : " txt")); g.type = "button"; g.style.setProperty("--p", m ? Math.min(100, +m[1]) : none ? 0 : 100);
+      const ring = el("span", "ring"); ring.appendChild(el("b", null, m ? m[1] + "%" : big.replace(/^[↓↑]\s*/, ""))); g.appendChild(ring);
+      g.appendChild(el("span", "gl", lbl.replace(/\s{2,}/g, " "))); if (st && sev !== "ok") g.appendChild(el("small", null, [...st.querySelectorAll("span,small")].map((x) => x.textContent.trim()).filter(Boolean).join(" · ")));
+      if (r.dataset.which) g.onclick = () => r.click(); else g.disabled = false;
+      box.appendChild(g);
+    }
   }
 
   // Buttons that go with a step: Windows tools opened directly (only on Windows), and pages to download from.
@@ -200,6 +260,7 @@
     }
   }
   function askBox(key, title, ctx) {
+    if (window.agAiShown && !window.agAiShown()) return el("span");          // "Show AI features" off (public copies)
     const d = el("details", "ask"), hist = store.get("ask:" + key, []) || [];
     d.open = hist.length > 0;
     d.appendChild(el("summary", null, hist.length ? "Questions about it (" + hist.length + ")" : "Something doesn't match, or a question? Ask about it"));
@@ -236,6 +297,7 @@
   /* "✨ Ask AI about this": one press, no typing. What the app found and suggested goes to whichever AI is set up
      (Settings → AI), which explains what most likely happened and what to do, for this PC. The answer stays in the card. */
   function aiBox(key, title, ctx) {
+    if (window.agAiShown && !window.agAiShown()) return el("span");          // "Show AI features" off (public copies)
     const w = el("div", "aiexp"), saved = store.get("aiexp:" + key, null);
     const who = () => store.get("aiLocal", false) ? "the local AI" : "Claude";
     const draw = (a) => {
@@ -298,6 +360,13 @@
     d.appendChild(askBox("inc:" + i.id, i.title, netCtx(i)));
   }
 
+  // which card a problem belongs to
+  const KGROUP = { net: "net", linkspeed: "link", cpu: "cpu", cputemp: "cpu", throttle: "cpu", ram: "mem", commit: "mem", lowmem: "mem", gputemp: "gpu", gpudrv: "gpu", disk: "drive", disktemp: "drive", appcrash: "app", apphang: "app", battemp: "bat" };
+  const KNAME = { net: "Internet", link: "Network", cpu: "Processor", mem: "Memory", gpu: "Graphics card", drive: "Drives", app: "Programs", pc: "The PC itself", bat: "Battery" };
+  const kindOf = (k) => KGROUP[k] || "pc";
+  let KSEL = ""; try { KSEL = store.get("pcIncKind", "") || ""; } catch (e) {}
+  let PHALL = false;
+  window.agPcRedraw = () => { try { drawIncidents(); drawHealth(); } catch (e) {} };
   function drawIncidents() {
     const box = $("pcInc"), all = PS ? PS.incidents : []; box.textContent = "";
     const list = all.filter((i) => !i.dismissed || i.open), gone = all.filter((i) => i.dismissed && !i.open);
@@ -319,7 +388,42 @@
       if (i.kind !== "net" || i.open) { d.appendChild(aiBox("inc:" + i.id, i.title, incCtx(i))); if (!i.open) d.appendChild(askBox("inc:" + i.id, i.title, incCtx(i))); }
       into.appendChild(d);
     };
-    for (const i of list.slice(0, 120)) drawOne(i, false, box);
+    /* One card per kind of problem (Internet, Processor, Memory…): how many times, on how many days, the newest one,
+       the longest. The lines of a kind are listed under the cards only when asked for, so a long list stays short. */
+    const groups = []; for (const i of list) { const k = kindOf(i.kind); let g = groups.find((x) => x.k === k); if (!g) groups.push(g = { k, l: [] }); g.l.push(i); }
+    const rank = (g) => (g.l.some((i) => i.open) ? 0 : g.l.some((i) => i.sev === "bad") ? 1 : g.l.some((i) => i.sev === "warn") ? 2 : 3);
+    groups.sort((a, b) => rank(a) - rank(b) || (b.l[0].at || b.l[0].t) - (a.l[0].at || a.l[0].t));
+    if (openInc) { const g = groups.find((x) => x.l.some((i) => i.id === openInc)); if (g && KSEL !== "all") KSEL = g.k; }
+    if (KSEL && KSEL !== "all" && !groups.some((g) => g.k === KSEL)) KSEL = "";
+    const kb = $("pcKinds"); kb.textContent = "";
+    const pickK = (k) => { KSEL = k; store.set("pcIncKind", k); if (!k) openInc = ""; drawIncidents(); };
+    for (const g of (groups.length > 1 || list.length > 3 ? groups : [])) {
+      const sev = g.l.some((i) => i.sev === "bad") ? "bad" : g.l.some((i) => i.sev === "warn") ? "warn" : "info", now = g.l.some((i) => i.open), n = g.l.reduce((a, i) => a + (i.count > 1 ? i.count : 1), 0);
+      const days = new Set(g.l.map((i) => new Date(i.at || i.t).toDateString())).size, long = Math.max(0, ...g.l.map((i) => (i.end && !i.open ? i.end - i.t : 0)));
+      const c = el("div", "pkind s-" + sev + (KSEL === g.k ? " on" : "")), t = el("div", "t"); t.appendChild(el("b", null, KNAME[g.k])); t.appendChild(el("span", "badge b-" + sev, now ? "Now" : SEV[sev][0])); c.appendChild(t);
+      const nn = el("div", "n"); nn.appendChild(el("b", null, String(n))); nn.appendChild(el("small", null, n === 1 ? "time, on 1 day" : days === 1 ? "times, on 1 day" : "times, on " + days + " days")); c.appendChild(nn);
+      c.appendChild(el("div", "new", g.l[0].title));
+      const m = el("div", "m"); if (long >= 60000) m.appendChild(el("small", null, "Longest: " + span(long))); m.appendChild(el("small", null, "Last: " + new Date(g.l[0].at || g.l[0].t).toLocaleString())); c.appendChild(m);
+      const f = el("div", "f");
+      f.appendChild(KSEL === g.k ? btn("ghost small", "Hide the lines", () => pickK("")) : btn("ghost small", "See the lines (" + g.l.length + ")", () => pickK(g.k)));
+      f.appendChild(btn("ghost small", "Open the newest", () => { openInc = g.l[0].id; pickK(g.k); }, "Its details: what was going on at that moment, what to try, and Ask"));
+      const dis = g.l.filter((i) => !i.open).map((i) => i.id);
+      if (dis.length) f.appendChild(btn("ghost small", "Dismiss these", async () => { await P.pc("dismiss", { ids: dis, on: true }); await load(); toast("Dismissed. They wait under Dismissed at the bottom."); }, "Move every entry of this kind to Dismissed at the bottom (nothing is deleted)"));
+      c.appendChild(f); kb.appendChild(c);
+      if (PH) { c.tabIndex = 0; c.setAttribute("role", "button"); c.onclick = (e) => { if (!e.target.closest("button")) { PHALL = false; pickK(KSEL === g.k ? "" : g.k); } }; }
+    }
+    const carded = kb.children.length > 0, shown = !carded ? list : KSEL === "all" ? list : KSEL ? list.filter((i) => kindOf(i.kind) === KSEL) : [];
+    box.classList.toggle("two", carded);
+    if (carded) {
+      const hd = el("div", "pkhd"); hd.style.columnSpan = "all";
+      if (shown.length) { hd.appendChild(el("div", "sec", KSEL === "all" ? "Every line" : KNAME[KSEL])); hd.appendChild(el("span", "kv grow", String(shown.length))); if (KSEL !== "all") hd.appendChild(btn("ghost small", "Show every line (" + list.length + ")", () => pickK("all"))); hd.appendChild(btn("ghost small", "Hide the lines", () => pickK(""))); }
+      else { hd.appendChild(el("span", "kv grow", "Press See the lines on a card to list each time.")); hd.appendChild(btn("ghost small", "Show every line (" + list.length + ")", () => pickK("all"))); }
+      box.appendChild(hd);
+    }
+    // on a phone a kind shows its last five; one more tap lists them all
+    const few = PH && carded && KSEL && KSEL !== "all" && !PHALL && shown.length > 5;
+    for (const i of shown.slice(0, few ? 5 : 120)) drawOne(i, false, box);
+    if (few) box.appendChild(btn("ghost small", "Show all " + shown.length, () => { PHALL = true; drawIncidents(); }));
     listSearch(box, "details.inc", "pcInc", "Search what went wrong");
     if (gone.length) {
       const f = el("details", "okbox"); f.open = store.get("pcGoneOpen", false) === true; f.addEventListener("toggle", () => store.set("pcGoneOpen", f.open));
@@ -329,6 +433,7 @@
       f.appendChild(btn("ghost small", "Bring them all back", async () => { await P.pc("dismiss", { ids: gone.map((i) => i.id), on: false }); await load(); }));
       box.appendChild(f);
     }
+    if ($("pcIncCard")) $("pcIncCard").hidden = !box.children.length;
   }
   // ✕ on an entry (or "Bring back" on a dismissed one); doesn't open or close the entry it sits on
   function dismissBtn(dismissed, fn) {
@@ -370,15 +475,20 @@
 
   function drawPcSettings() {
     const s = (PS && PS.settings) || {};
-    for (const [id, k] of [["pOn", "on"], ["pNet", "net"], ["pNotify", "notify"], ["pKeep", "keepAlive"], ["pAsk", "askQuit"]]) { const c = $(id); if (!c) continue; c.checked = !!s[k]; c.onchange = guard(async () => { await P.pc("settings", { [k]: c.checked }); await load(); }); }
+    for (const [id, k] of [["pOn", "on"], ["pNet", "net"], ["pNotify", "notify"], ["pKeep", "keepAlive"], ["pAsk", "askQuit"], ["pMon", "monitor"]]) { const c = $(id); if (!c) continue; c.checked = !!s[k]; c.onchange = guard(async () => { await P.pc("settings", { [k]: c.checked }); await load(); }); }
     const chips = (box, key, opts) => { box.textContent = ""; for (const [val, label] of opts) { const b = el("button", s[key] === val ? "on" : "", label); b.type = "button"; b.onclick = guard(async () => { await P.pc("settings", { [key]: val }); await load(); }); box.appendChild(b); } };
-    chips($("pRam"), "ramPct", [[85, "85%"], [92, "92%"], [96, "96%"]]); chips($("pGt"), "gpuTemp", [[80, "80 °C"], [87, "87 °C"], [92, "92 °C"]]);
+    chips($("pRam"), "ramPct", [[85, "85%"], [92, "92%"], [96, "96%"]]); chips($("pGt"), "gpuTemp", [[80, tU(80)], [87, tU(87)], [92, tU(92)]]);
+    { const box = $("pTu"); if (box) { box.textContent = ""; for (const [val, label] of [["C", "Celsius (°C)"], ["F", "Fahrenheit (°F)"], ["K", "Kelvin (K)"]]) { const b = el("button", (s.tempUnit || "C") === val ? "on" : "", label); b.type = "button"; b.onclick = guard(async () => { setTUnit(val); await P.pc("settings", { tempUnit: val }); await load(); if (DET.which) drawDetail(); }); box.appendChild(b); } } }
   }
 
   /* ---------------------------------------------------------------- one tile in detail */
   const DET = { which: "", data: null };
   const DET_NAME = { cpu: "Processor", ram: "Memory", gpu: "Graphics card", net: "Internet", link: "Network" };
-  const factGrid = (rows) => { const g = el("div", "facts2"); for (const [k, v] of rows) { if (v === "" || v == null) continue; g.appendChild(el("span", "k", k)); g.appendChild(el("span", "v", String(v))); } return g; };
+  // what the user folded or opened on the PC tab's detail pages; remembered on this PC (the page still works when it can't be)
+  const FOLD = { m: (() => { try { return JSON.parse(localStorage.getItem("agdPcFold") || "{}") || {}; } catch { return {}; } })(), get(k) { return this.m[k]; }, set(k, v) { this.m[k] = v; try { localStorage.setItem("agdPcFold", JSON.stringify(this.m)); } catch {} } };
+  // name / value pairs, laid out in as many columns as fit: a value is never pushed to the far side of a wide window
+  const factGrid = (rows) => { const g = el("div", "facts2"); for (const [k, v] of rows) { if (v === "" || v == null) continue; const pr = el("div", "fp"); pr.appendChild(el("span", "k", k)); pr.appendChild(el("span", "v", String(v))); g.appendChild(pr); } return g; };
+// a titled card (always open: nothing folds)
   const section = (title) => { const c = el("div", "card"); c.style.marginTop = "10px"; c.appendChild(el("div", "sec", title)); c.firstChild.style.marginTop = "0"; return c; };
   function openDetail(which) {
     DET.which = which; DET.data = null; $("pcBody").classList.add("detailing"); drawDetail(); window.scrollTo(0, 0);
@@ -397,14 +507,58 @@
     const legend = { cpu: "Processor use, last 10 minutes", ram: "Memory in use, last 10 minutes", gpu: "Graphics card use, last 10 minutes", net: "Internet reply time (gaps: no answer), last 20 minutes", link: "Download speed, last 10 minutes" }[w];
     box.appendChild(el("div", "kv", legend));
     const sys = (DET.data && DET.data.sys) || {}, gpuSys = (sys.gpus || []).find((x) => /nvidia|amd|radeon|geforce|arc/i.test(x.name || "")) || (sys.gpus || [])[0] || {};
+    // every reading says where it comes from: "42% · from Windows"
+    const SRC = p.src || {}, from = (v, k) => (v && SRC[k] ? v + " · from " + SRC[k] : v);
     const rows = {
-      cpu: [["Model", sys.cpu], ["Threads", p.cores], ["Use", p.cpu >= 0 ? p.cpu + "%" : ""], ["Temperature", T.cpu > 0 ? deg(T.cpu) + (T.cpuLabel ? " (" + T.cpuLabel + ")" : "") : "not read (see below)"], ["Motherboard", T.board > 0 ? deg(T.board) + (T.boardLabel ? " (" + T.boardLabel + ")" : "") : ""], ...((T.acpi || []).map((a) => ["ACPI zone", Math.round(a.c) + " °C (the motherboard's own; may not change)"])), ["Programs running", p.procs], ["Windows running for", p.upMs ? span(p.upMs) : ""], ["Motherboard model", sys.board], ["BIOS", sys.bios]],
-      ram: [["Installed", p.ramTotal ? gb(p.ramTotal) : ""], ["In use", p.ramTotal ? gb(p.ramTotal - p.ramFree) : ""], ["Free", p.ramFree ? gb(p.ramFree) : ""], ["Committed (memory + page file)", p.commitTotal ? gb(p.commitTotal - p.commitFree) + " of " + gb(p.commitTotal) : ""], ["Page file", sys.pagefileMB > 0 ? gb(sys.pagefileMB * 1048576) : ""], ["Temperature", T.ram > 0 ? deg(T.ram) : "not read (see below)"]],
-      gpu: [["Card", (p.gpuName || gpuSys.name || "")], ["Driver", gpuSys.driver ? gpuSys.driver + (gpuSys.driverDate ? " (" + gpuSys.driverDate + ")" : "") : ""], ["Use", p.gpu >= 0 ? Math.round(p.gpu) + "%" : ""], ["Temperature", deg(p.gpuTemp)], ["Video memory", p.vramMB > 0 ? (p.vramMB / 1024).toFixed(1) + (p.vramTotalMB > 0 ? " of " + Math.round(p.vramTotalMB / 1024) : "") + " GB" : ""], ["Power", p.gpuPower > 0 ? Math.round(p.gpuPower) + " W" : ""], ["Fan", p.gpuFan >= 0 ? Math.round(p.gpuFan) + "%" : ""], ["Screen", sys.screen]],
+      cpu: [["Model", sys.cpu], ["Threads", p.cores], ["Use", from(p.cpu >= 0 ? p.cpu + "%" : "", "cpu")], ["Temperature", T.cpu > 0 ? deg(T.cpu) + (T.cpuLabel ? " (" + T.cpuLabel + ")" : "") + (T.cpuSrc ? " · from " + T.cpuSrc : "") : "not read (see below)"], ["Motherboard", T.board > 0 ? deg(T.board) + (T.boardLabel ? " (" + T.boardLabel + ")" : "") : ""], ...((T.acpi || []).map((a) => ["ACPI zone", tU(a.c) + " (the motherboard's own; may not change)"])), ["Programs running", p.procs], ["Windows running for", p.upMs ? span(p.upMs) : ""], ["Motherboard model", sys.board], ["BIOS", sys.bios]],
+      ram: [["Installed", p.ramTotal ? gb(p.ramTotal) : ""], ["In use", p.ramTotal ? gb(p.ramTotal - p.ramFree) + " · from Windows" : ""], ["Free", p.ramFree ? gb(p.ramFree) : ""], ["Committed (memory + page file)", p.commitTotal ? gb(p.commitTotal - p.commitFree) + " of " + gb(p.commitTotal) : ""], ["Page file", sys.pagefileMB > 0 ? gb(sys.pagefileMB * 1048576) : ""], ["Temperature", T.ram > 0 ? deg(T.ram) : "not read (see below)"]],
+      gpu: [["Card", (p.gpuName || gpuSys.name || "")], ["Driver", gpuSys.driver ? gpuSys.driver + (gpuSys.driverDate ? " (" + gpuSys.driverDate + ")" : "") : ""], ["Use", from(p.gpu >= 0 ? Math.round(p.gpu) + "%" : "", "gpu")], ["Temperature", from(deg(p.gpuTemp), "gpuTemp")], ["Video memory", from(p.vramMB > 0 ? (p.vramMB / 1024).toFixed(1) + (p.vramTotalMB > 0 ? " of " + Math.round(p.vramTotalMB / 1024) : "") + " GB" : "", "vramMB")], ["Power", from(p.gpuPower > 0 ? Math.round(p.gpuPower) + " W" : "", "gpuPower")], ["Fan", p.gpuFan >= 0 ? Math.round(p.gpuFan) + "%" : ""], ["Screen", sys.screen]],
       net: [["State", big], ["1.1.1.1 / 8.8.8.8", (n.pings || []).map((x) => (x.ms > 0 ? x.ms + " ms" : "no answer")).join(" / ")], ["Router", n.gatewayMs > 0 ? n.gatewayMs + " ms" : "no answer"], ["Name server (DNS)", n.dnsMs > 0 ? n.dnsMs + " ms" : n.dns ? "no answer" : ""], ["Answers lost", (n.loss || 0) + "%"], ["Through", n.adapter ? n.adapter + (n.wifi ? " (Wi-Fi)" : " (cable)") + (n.mbps ? ", " + (n.mbps >= 1000 ? n.mbps / 1000 + " Gbps" : n.mbps + " Mbps") : "") : ""]],
       link: [["Card", main ? main.desc || main.name : ""], ["Connection", main ? (main.wifi ? "Wi-Fi" : "Cable") + (main.mbps ? " at " + (main.mbps >= 1000 ? main.mbps / 1000 + " Gbps" : main.mbps + " Mbps") : "") : "none"], ["Download now", rate(p.rx || 0)], ["Upload now", rate(p.tx || 0)], ["This PC's address", main ? main.ip : ""], ["Router", main ? main.gateway : ""]],
     }[w] || [];
     box.appendChild(factGrid(rows));
+    // Sources: one small card per reading, a line per source with its own value; with two or more, the line clicked is the one the tile shows
+    const KEYS = { cpu: [["cpu", "Use", (v) => Math.round(v) + "%"], ["cpuTemp", "Temperature", deg]], ram: [], gpu: [["gpu", "Use", (v) => Math.round(v) + "%"], ["gpuTemp", "Temperature", deg], ["vramMB", "Video memory", (v) => (v / 1024).toFixed(1) + " GB"], ["gpuPower", "Power", (v) => Math.round(v) + " W"]] }[w] || [];
+    const ALT = p.alt || {}, PICK = p.pick || {}, shown = Object.assign({}, SRC, { cpuTemp: T.cpuSrc });
+    const nice = (n) => (/nvidia-smi/.test(n) ? "Graphics driver" : n);          // its full name (with nvidia-smi) is in the row above and in the tooltip
+    if (KEYS.some(([k]) => (ALT[k] || []).length)) {
+      const sc = el("div", "srcs"); sc.appendChild(el("div", "lbl", "Sources"));
+      if (KEYS.some(([k]) => (ALT[k] || []).length > 1)) sc.appendChild(el("div", "muted", "Every source that has a value right now. Click one to show it on the tile; if it stops giving a value, the app goes back to its own choice."));
+      const g = el("div", "srcgrid");
+      for (const [k, label, fmt] of KEYS) { const list = ALT[k] || []; if (!list.length) continue;
+        const cd = el("div", "srccard"), hd = el("div", "srchd"); hd.appendChild(el("span", "", label));
+        if (PICK[k] && list.length > 1) { const d = el("button", "srcdef", "Back to default"); d.type = "button"; d.title = "Let the app choose again"; d.onclick = guard(async () => { await P.pc("settings", { pick: { [k]: "" } }); await load(); }); hd.appendChild(d); }
+        cd.appendChild(hd);
+        for (const a of list) { const on = shown[k] === a.s, b = el("button", "srcopt" + (on ? " on" : "")); b.type = "button"; b.disabled = list.length < 2;
+          b.appendChild(el("span", "dot")); b.appendChild(el("span", "s", nice(a.s))); b.appendChild(el("span", "v", fmt(a.v))); if (on) b.appendChild(el("span", "tag", "shown"));
+          b.title = a.s + ": " + (list.length < 2 ? "the only source with a value right now" : on ? "shown on the tile" : "click to show this one on the tile");
+          b.onclick = guard(async () => { await P.pc("settings", { pick: { [k]: a.s } }); await load(); }); cd.appendChild(b); }
+        g.appendChild(cd); }
+      sc.appendChild(g); box.appendChild(sc);
+    }
+    // More from the monitoring tool: whatever it shows that this app has no row of its own for, under the tile it belongs to, in small
+    // cards by kind (and by card when the tool sees two graphics cards). It follows what the tool is set to show.
+    { const own = /^(gpu\d* (temperature|usage)|(gpu\d* )?memory usage|(gpu\d* )?power|cpu temperature|cpu usage|ram usage)$/i;
+      const tileOf = (n) => (/^cpu/i.test(n) ? "cpu" : /^(ram|commit|pagefile)/i.test(n) ? "ram" : "gpu");
+      const mainG = (p.monGpu || "").toLowerCase();
+      const inUnit = (x) => (/°C/i.test(x.u || "") && tUnit() !== "C" ? { n: x.n, v: tUnit() === "F" ? x.v * 9 / 5 + 32 : x.v + 273.15, u: tUnit() === "F" ? "°F" : "K" } : x);
+      const more = (p.monAll || []).map(inUnit).filter((x) => { const m = /^(gpu\d*) (.*)$/i.exec(x.n); return tileOf(x.n) === w && !(own.test(x.n) && (!m || m[1].toLowerCase() === mainG || !mainG)); });
+      if (more.length) {
+        const kind = (n, u) => (/fan|tachometer/i.test(n) ? "Fans" : /clock/i.test(n) || /^mhz$/i.test(u) ? "Clocks" : /temperature|°c/i.test(n + u) ? "Temperatures" : /power|voltage|^v$|^w$|^mv$/i.test(n) || /^(v|w|mv)$/i.test(u) ? "Power and voltage" : /usage|limit|memory/i.test(n) ? "Use" : /frame/i.test(n) ? "Frames" : "Other");
+        const groups = new Map();
+        for (const x of more) { const m = /^(GPU\d+) (.*)$/i.exec(x.n), who = m ? m[1].toUpperCase() : "", name = m ? m[2].charAt(0).toUpperCase() + m[2].slice(1) : x.n, key = (who ? who + " · " : "") + kind(x.n, x.u);
+          if (!groups.has(key)) groups.set(key, []); groups.get(key).push([name, (Math.abs(x.v) >= 100 ? Math.round(x.v) : Math.round(x.v * 10) / 10) + (x.u ? " " + x.u : ""), x.v, x.u]); }
+        const c = el("div", "srcs"); c.appendChild(el("div", "lbl", "More from " + (p.monSrc || "the monitoring tool")));
+        {
+        const cards = new Set(more.map((x) => (/^(GPU\d+) /i.exec(x.n) || [])[1]).filter(Boolean));
+        if (w === "gpu" && cards.size > 1 && p.monGpu) c.appendChild(el("div", "muted", "The tool sees " + cards.size + " graphics cards. " + p.monGpu + " is the one used for the tile (the one with the most readings)."));
+        const g = el("div", "srcgrid mason");
+        const num = (v) => (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10);
+        for (const [title, rows] of groups) { const cd = el("div", "srccard"), long = rows.length > 8;
+          const h = el("div", "srchd"); h.appendChild(el("span", "", title + (long ? " (" + rows.length + ")" : ""))); cd.appendChild(h);
+          const inner = el("div", long ? "morecols" : ""); for (const [n, v] of rows) { const r = el("div", "morerow"); r.appendChild(el("span", "s", n)); r.appendChild(el("span", "v", v)); inner.appendChild(r); } cd.appendChild(inner); if (long) cd.classList.add("wide");
+          g.appendChild(cd); }
+        c.appendChild(g); box.appendChild(c); } } }
     if (w === "cpu" || w === "ram") {
       const list = w === "cpu" ? p.topCpu : p.topMem, c = el("div", "topcol"); c.style.marginTop = "10px"; c.appendChild(el("div", "lbl", w === "cpu" ? "Using the processor most" : "Using the most memory"));
       for (const x of (list || []).slice(0, 6)) { const r = el("div", "toprow"); r.appendChild(el("span", "n", x.name)); r.appendChild(el("span", "v", w === "cpu" ? x.cpu + "%" : gb(x.mem))); c.appendChild(r); } box.appendChild(c);
@@ -431,7 +585,7 @@
       c.appendChild(btn("ghost small", "Outage report", () => { closeDetail(); const o = $("pcOut"); o.hidden = false; $("pcOutTo").value = new Date().toISOString().slice(0, 10); if (!$("pcOutFrom").value) $("pcOutFrom").value = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10); o.scrollIntoView({ block: "center" }); }));
       box.appendChild(c);
     }
-    if (w === "cpu" && (T.drives || []).length) { const c = section("Drive temperatures"); c.appendChild(factGrid(T.drives.map((x) => [(x.letters ? x.letters + "  " : "") + (x.model || x.n), x.c + " °C" + (x.warn ? " (warning at " + x.warn + " °C)" : "")]))); box.appendChild(c); }
+    if (w === "cpu" && (T.drives || []).length) { const c = section("Drive temperatures"); c.appendChild(factGrid(T.drives.map((x) => [(x.letters ? x.letters + "  " : "") + (x.model || x.n), tU(x.c) + "" + (x.warn ? " (warning at " + tU(x.warn) + ")" : "")]))); box.appendChild(c); }
     // problems the app saw
     if (w === "net" || w === "link") box.appendChild(changesSection(d.changes || [], w));
     const incAll = d.incidents || [], incLive = incAll.filter((i) => !i.dismissed || i.open), incGone = incAll.filter((i) => i.dismissed && !i.open);
@@ -457,17 +611,19 @@
     box.appendChild(ev);
     // what you can do
     const tips = {
-      cpu: ["High use with no game open: open “Using the processor most” above; a program you don't recognise using a lot for a long time is worth a look.", "Temperatures: under 85 °C in games is comfortable; near 95 °C (89 °C for some X3D chips) the processor slows itself down. Check the cooler, its fans and the dust.", "Stutter with low use: often one core is full; that's the game, not the PC."],
+      cpu: ["High use with no game open: open “Using the processor most” above; a program you don't recognise using a lot for a long time is worth a look.", "Temperatures: under " + tU(85) + " in games is comfortable; near " + tU(95) + " (" + tU(89) + " for some X3D chips) the processor slows itself down. Check the cooler, its fans and the dust.", "Stutter with low use: often one core is full; that's the game, not the PC."],
       ram: ["Over 90% in use while playing makes Windows move things to the page file: stutter. Close browsers and launchers you don't need.", "Committed near its limit means the page file is too small or the drive holding it is full: keep it on “Automatically manage”.", "Memory errors (blue screens, programs crashing everywhere): test with Windows Memory Diagnostic or MemTest86, and try without the memory profile (XMP/EXPO)."],
-      gpu: ["Over 85 °C: clean the fans, check case airflow, or cap the frame rate.", "“The graphics driver stopped and recovered”: reinstall the driver as a clean install and remove overclocks/undervolts.", "Video memory full: lower texture quality; it causes stutter more than low frame rates."],
+      gpu: ["Over " + tU(85) + ": clean the fans, check case airflow, or cap the frame rate.", "“The graphics driver stopped and recovered”: reinstall the driver as a clean install and remove overclocks/undervolts.", "Video memory full: lower texture quality; it causes stutter more than low frame rates."],
       net: ["Open any drop under What went wrong: the app looks into the network card at that moment and lists what to try.", "Drops where the router still answered are past your home network: the modem or the provider. The outage report is what to send them.", "High reply time with the router fast: congestion at the provider or someone downloading at home."],
       link: ["Short drops on a cable: turn off the card's power saving (Energy-Efficient Ethernet, Green Ethernet) and update its driver; both are listed above when the app can read them.", "A multi-gig link (2.5/5/10 Gbps) needs Cat 6 or better cable; an old cable can drop in and out.", "Linked at only 100 Mbps: the cable or a plug is worn."],
     }[w];
     if (tips) { const c = section("What you can do"); c.appendChild(stepsBox(tips)); box.appendChild(c); }
     { const c = section("Ask about it"); c.appendChild(askBox("det:" + w, DET_NAME[w], () => DET_NAME[w] + " page\n" + (($("pcDetLive") || {}).innerText || "").slice(0, 2500) + "\nProblems seen: " + (d.incidents || []).slice(0, 8).map((i) => i.title).join("; ") + "\nTips shown: " + (tips || []).join(" "))); c.lastChild.open = true; box.appendChild(c); }
+    // the cards under the live one sit side by side when the window is wide (a card is never wider than half of it, unless it is alone)
+    { const live = $("pcDetLive"), g = el("div", "detgrid"), rest = []; for (let n = live && live.nextSibling; n; n = n.nextSibling) rest.push(n); if (rest.length > 1) { for (const n of rest) g.appendChild(n); box.appendChild(g); } }
   }
 
-  async function load() { if (!P) return; PS = await P.pc("state"); if (!PS) return; LIVE = PS.live; drawLive(); drawIncidents(); drawHealth(); drawPcSettings(); const n = (PS.incidents || []).filter((i) => i.open).length, tb = document.querySelector('#tabs button[data-tab="pc"]'); if (tb) tb.textContent = n ? "PC (" + n + ")" : "PC"; }
+  async function load() { if (!P) return; PS = await P.pc("state"); if (!PS) return; setTUnit((PS.settings || {}).tempUnit); LIVE = PS.live; drawLive(); drawIncidents(); drawHealth(); drawPcSettings(); const n = (PS.incidents || []).filter((i) => i.open).length, tb = document.querySelector('#tabs button[data-tab="pc"]'); if (tb) { const sv = tb.querySelector("svg"); tb.textContent = n ? "PC (" + n + ")" : "PC"; if (sv) tb.insertBefore(sv, tb.firstChild); } }
   window.pcShown = () => { load(); };
 
   if (!P) { const o = $("pcOff"); if (o) { o.hidden = false; o.textContent = "The PC tab works in the Windows app."; } $("pcBody").hidden = true; return; }

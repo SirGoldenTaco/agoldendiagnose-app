@@ -139,5 +139,11 @@
  "This copy has no list of the files it came with, so only its .exe is deleted; the rest of its folder stays:": "В этой копии отсутствует список файлов, с которыми она поставлялась, поэтому удаляется только её .exe; остальная часть папки остаётся:",
  "{1} files the app came with, in:": "{1} файлов, поставлявшихся с приложением, в:",
  "Only files exactly as they were when it was built (same name, size and SHA-256) are deleted. Folders are removed only if nothing else is left in them.": "Удаляются только файлы, идентичные тем, что были при сборке (одинаковое имя, размер и SHA-256). Папки удаляются только если в них ничего не осталось.",
- "These stay (changed since it was built):": "Эти файлы остались (изменены с момента сборки):"
+ "These stay (changed since it was built):": "Эти файлы остались (изменены с момента сборки):",
+ "Collapse all": "Свернуть всё",
+ "Expand all": "Развернуть всё",
+ "Folds every group of settings down to its title": "Сворачивает каждую группу настроек до её заголовка",
+ "No setting has those words.": "Ни в одной настройке нет этих слов.",
+ "Opens every group of settings": "Открывает каждую группу настроек",
+ "Search the settings": "Искать в настройках"
 }

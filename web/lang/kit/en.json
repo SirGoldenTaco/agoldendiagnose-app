@@ -138,5 +138,11 @@
  "This copy has no list of the files it came with, so only its .exe is deleted; the rest of its folder stays:": "This copy has no list of the files it came with, so only its .exe is deleted; the rest of its folder stays:",
  "{1} files the app came with, in:": "{1} files the app came with, in:",
  "Only files exactly as they were when it was built (same name, size and SHA-256) are deleted. Folders are removed only if nothing else is left in them.": "Only files exactly as they were when it was built (same name, size and SHA-256) are deleted. Folders are removed only if nothing else is left in them.",
- "These stay (changed since it was built):": "These stay (changed since it was built):"
+ "These stay (changed since it was built):": "These stay (changed since it was built):",
+ "Search the settings": "Search the settings",
+ "Expand all": "Expand all",
+ "Collapse all": "Collapse all",
+ "No setting has those words.": "No setting has those words.",
+ "Opens every group of settings": "Opens every group of settings",
+ "Folds every group of settings down to its title": "Folds every group of settings down to its title"
 }

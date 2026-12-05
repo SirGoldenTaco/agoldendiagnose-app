@@ -36,7 +36,6 @@ const store = {
 // This copy has no log server: alog() only writes to the window's developer console. Nothing is sent anywhere.
 let appVersion = "";
 function alog(line) { try { console.info("[aGoldenDiagnose] " + String(line).slice(0, 3000)); } catch (e) {} }
-function flushLog() {}
 addEventListener("error", (e) => alog("JS error: " + (e.message || "") + " at " + (e.filename || "").split("/").pop() + ":" + e.lineno));
 addEventListener("unhandledrejection", (e) => alog("Unhandled: " + ((e.reason && (e.reason.stack || e.reason.message)) || e.reason)));
 
@@ -53,7 +52,7 @@ function callAndroid(fn, args, ms, onPct) {
   });
 }
 const NATIVE = {
-  kind: window.native ? "e" : window.AndroidNative ? "a" : null,
+  kind: window.native && !window.native.android ? "e" : window.AndroidNative ? "a" : null,
   async version() { try { return this.kind === "e" ? await window.native.version() : this.kind === "a" ? window.AndroidNative.version() : "web"; } catch (e) { return "?"; } },
   checkUpdate() { return this.kind === "e" ? window.native.checkUpdate().catch(() => null) : this.kind === "a" ? callAndroid("checkUpdate", [], 30000) : Promise.resolve(null); },
   installUpdate() { return this.kind === "e" ? window.native.installUpdate().catch(() => null) : callAndroid("installUpdate", [], 600000); },
@@ -103,10 +102,9 @@ function updBtnFlash(text, ms) {
 // why an update check didn't work, in plain words (the Windows side says which: GitHub's hourly limit, no release, a refused key)
 function updWhy(r) {
   const e = r.error || "";
-  if (e === "no-token") return "Update checks aren't set up in this build.";
-  if (e === "rate-limit") return "GitHub's limit on update checks from this network is reached for now. Try again in an hour.";
+  if (e === "rate-limit") { const t = r.reset ? new Date(r.reset * 1000) : null; return t ? "GitHub's hourly limit on update checks from this network is reached for now. Try again at {1}.".replace("{1}", t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })) : "GitHub's limit on update checks from this network is reached for now. Try again in an hour."; }
   if (e === "http-404") return "GitHub has no release to check right now (a new version may be being published). Try again in a few minutes.";
-  if (/^http-(401|403)$/.test(e)) return r.keyed === false ? "GitHub refused the update check for now. Try again later." : "GitHub refused the update check. The app's update key may have expired.";
+  if (/^http-(401|403)$/.test(e)) return "GitHub refused the update check for now. Try again later.";
   return "Couldn't check for updates. Check your connection.";
 }
 async function checkUpdates(manual) {
@@ -233,106 +231,3 @@ function pullToCheck() {
   });
 }
 
-/* ---------------------------------------------------------------- server + sign-in */
-const S = { server: store.get("server", CFG.server), token: store.get("token", ""), user: store.get("user", "") };
-const deviceId = store.get("device", "") || (() => { const d = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set("device", d); return d; })();
-let onSignedIn = () => {}, onSignedOut = () => {};
-class ApiError extends Error { constructor(msg, status, body) { super(msg); this.status = status; this.body = body; } }
-async function api(path, opts) {
-  opts = opts || {};
-  const h = Object.assign({}, opts.headers || {});
-  if (S.token) h.Authorization = "Bearer " + S.token;
-  let body = opts.body;
-  if (body && !(body instanceof Blob) && !(body instanceof ArrayBuffer) && typeof body !== "string") { body = JSON.stringify(body); h["Content-Type"] = "application/json"; }
-  let r;
-  try { r = await fetch(S.server.replace(/\/+$/, "") + path, { method: opts.method || (body ? "POST" : "GET"), headers: h, body, signal: opts.signal }); }
-  catch (e) { if (e.name === "AbortError") throw e; throw new ApiError("Can't reach the server. Check your connection (and that the server is on).", 0); }
-  let j = {}; try { j = await r.json(); } catch (e) {}
-  if (r.status === 401 && path !== "/login") { signOut(true); throw new ApiError("Signed out. Sign in again.", 401); }
-  if (!r.ok) throw new ApiError(j.error || ("The server answered " + r.status + "."), r.status, j);
-  return j;
-}
-function signOut(expired) {
-  if (!expired && S.token) api("/logout", { method: "POST" }).catch(() => {});
-  S.token = ""; store.set("token", "");
-  showSignIn(expired ? "You were signed out. Sign in again." : "");
-  onSignedOut();
-}
-function showSignIn(msg) {
-  const c = $("signin");
-  c.hidden = false;
-  c.innerHTML = `<div class="kv" style="margin-bottom:6px">Sign in to your sync server.</div>
-    <label class="f" for="siUser">Username</label><input type="text" id="siUser" autocomplete="username" autocapitalize="off" spellcheck="false">
-    <label class="f" for="siPass">Password</label><div class="row"><input type="password" id="siPass" autocomplete="current-password"><button class="ghost small" id="siShow" type="button">Show</button></div>
-    <details class="opts" style="margin-top:8px"><summary>Server address</summary><input type="url" id="siServer" autocomplete="off" autocapitalize="off" spellcheck="false"></details>
-    <button class="go" id="siGo" type="button">Sign in</button><div class="msg" id="siMsg"></div>`;
-  $("siUser").value = S.user; $("siServer").value = S.server;
-  $("siMsg").textContent = msg || "";
-  $("siShow").onclick = () => { const p = $("siPass"); p.type = p.type === "password" ? "text" : "password"; $("siShow").textContent = p.type === "password" ? "Show" : "Hide"; };
-  const go = async () => {
-    const user = $("siUser").value.trim(), pass = $("siPass").value;
-    S.server = ($("siServer").value.trim() || CFG.server).replace(/\/+$/, ""); store.set("server", S.server);
-    if (!user || !pass) { $("siMsg").textContent = "Enter your username and password."; return; }
-    $("siGo").disabled = true; $("siMsg").className = "msg"; $("siMsg").textContent = "Signing in…";
-    try {
-      const r = await api("/login", { body: { user, pass, device: deviceId, deviceName: NATIVE.kind === "a" ? "Android phone" : NATIVE.kind === "e" ? "Windows PC" : "browser" } });
-      S.token = r.token; S.user = r.user; store.set("token", S.token); store.set("user", S.user);
-      alog("signed in as " + r.user);
-      c.hidden = true; onSignedIn();
-    } catch (e) { $("siMsg").className = "msg bad"; $("siMsg").textContent = e.message; }
-    finally { $("siGo") && ($("siGo").disabled = false); }
-  };
-  $("siGo").onclick = go;
-  $("siPass").onkeydown = (e) => { if (e.key === "Enter") go(); };
-}
-
-/* ---------------------------------------------------------------- uploads (in parts) and jobs */
-async function uploadFile(file, onPct, signal) {
-  const start = await api("/uploads", { body: { name: file.name, size: file.size }, signal });
-  const id = start.id, chunk = Math.min(start.chunk || 24 * 1048576, 24 * 1048576);
-  let at = 0, fails = 0;
-  while (at < file.size) {
-    if (signal && signal.aborted) throw new DOMException("Cancelled", "AbortError");
-    try {
-      const r = await api("/uploads/" + id + "?at=" + at, { method: "PUT", body: file.slice(at, at + chunk), headers: { "Content-Type": "application/octet-stream" }, signal });
-      at = r.got; fails = 0;
-      if (onPct) onPct((at / file.size) * 100);
-    } catch (e) {
-      if (e.name === "AbortError" || e.status === 404 || e.status === 401) throw e;
-      if (e.status === 409 && e.body && e.body.got != null) { at = e.body.got; continue; }
-      if (++fails > 5) throw e;
-      await sleep(1500 * fails);
-      try { at = (await api("/uploads/" + id, { signal })).got; } catch (x) {}
-    }
-  }
-  return id;
-}
-async function waitJob(id, onUpdate, signal) {
-  let fails = 0;
-  for (;;) {
-    if (signal && signal.aborted) throw new DOMException("Cancelled", "AbortError");
-    let j;
-    try { j = (await api("/jobs/" + id, { signal })).job; fails = 0; }
-    catch (e) { if (e.name === "AbortError" || e.status === 404 || e.status === 401 || ++fails > 20) throw e; await sleep(2000); continue; }
-    if (onUpdate) onUpdate(j);
-    if (j.status === "done") return j;
-    if (j.status === "error") throw new ApiError(j.error || "It failed.", 500);
-    if (j.status === "cancelled" || j.status === "gone") throw new DOMException("Cancelled", "AbortError");
-    await sleep(j.status === "queued" ? 1200 : 700);
-  }
-}
-/** A link to a finished file that works without the sign-in token (for the app's downloader and <video>/<img>). */
-async function fileLink(jobId, inline) {
-  const t = (await api("/jobs/" + jobId + "/ticket", { method: "POST" })).ticket;
-  return S.server.replace(/\/+$/, "") + "/jobs/" + jobId + "/file?ticket=" + t + (inline ? "&inline=1" : "");
-}
-
-/* ---------------------------------------------------------------- start-up */
-function boot(signedIn, signedOut) {
-  onSignedIn = signedIn; onSignedOut = signedOut || (() => {});
-  initUpdates();
-  // dropping a file anywhere must never open it in place of the app
-  ["dragover", "drop"].forEach((t) => document.addEventListener(t, (e) => e.preventDefault()));
-  if (S.token) onSignedIn(); else showSignIn();
-  alog("opened" + (NATIVE.kind === "a" ? " on Android" : NATIVE.kind === "e" ? " on Windows" : ""));
-}

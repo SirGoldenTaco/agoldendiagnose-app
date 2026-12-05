@@ -56,8 +56,6 @@ const APP = "aGoldenDiagnose";
 const RELEASES = "https://api.github.com/repos/SirGoldenTaco/agoldendiagnose-app/releases/latest";
 const EXE_NAME = process.platform === "linux" ? APP + ".AppImage" : APP + ".exe";          // the file to download from a release
 
-let token = "";
-try { token = JSON.parse(fs.readFileSync(path.join(__dirname, "update-config.json"), "utf8")).token || ""; } catch {}
 let exeAssetUrl = null, exeAssetSha = "";
 let win = null;
 const startHidden = process.argv.includes("--hidden");          // started with Windows: straight to the tray
@@ -116,16 +114,15 @@ const parts = (v) => String(v).replace(/^v/, "").split(".").map((x) => parseInt(
 function newer(a, b) { const x = parts(a), y = parts(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; }
 // The copy given to other people gets its updates from a public page, which needs no key (the build flips this to true).
 const PUBLIC_UPDATES = true;
-const ghHeaders = (accept) => Object.assign({ Accept: accept, "User-Agent": APP + (process.platform === "linux" ? "-Linux" : "-Windows"), "X-GitHub-Api-Version": "2022-11-28" }, token ? { Authorization: "Bearer " + token } : {});
+const ghHeaders = (accept) => Object.assign({ Accept: accept, "User-Agent": APP + (process.platform === "linux" ? "-Linux" : "-Windows"), "X-GitHub-Api-Version": "2022-11-28" });
 ipcMain.handle("update-check", async () => {
   const current = app.getVersion();
-  if (!token && !(PUBLIC_UPDATES && RELEASES)) return { ok: false, error: "no-token", current };
   try {
     const res = await fetch(RELEASES, { headers: ghHeaders("application/vnd.github+json") });
     // why GitHub said no, in words the person can act on: its hourly limit for this network (copies without a key share
     // 60 checks an hour per network), no release right now (one being published), or a refused key
     if (!res.ok) return { ok: false, error: (res.status === 403 || res.status === 429) && res.headers.get("x-ratelimit-remaining") === "0" ? "rate-limit" : "http-" + res.status,
-      reset: Number(res.headers.get("x-ratelimit-reset")) || 0, keyed: !!token, current };
+      reset: Number(res.headers.get("x-ratelimit-reset")) || 0, current };
     const rel = await res.json();
     const latest = String(rel.tag_name || "").replace(/^v/, "");
     const asset = (rel.assets || []).find((a) => a.name === EXE_NAME);
@@ -173,27 +170,33 @@ async function installZip(e) {
    now sits in that folder next to what the folder edition was made of. Those files go: only the ones on the folder
    edition's own list (resources\app-files.json, written when it was built) that are still exactly as built (same size
    and SHA-256), its helper beside it (the helper now runs from C:\Users\<you>\aGolden\aGoldenDiagnose\bin), its
-   _update folder, then its sub-folders only if they're empty. Never this .exe, never anything else in the folder. */
+   _update folder, resources\elevate.exe (a helper the packaging tool adds to every folder build after the list is
+   written, so it is never on it; this app doesn't use it), then its sub-folders only if they're empty. Never this
+   .exe, never anything else in the folder.
+   The files are read with "original-fs": the app's own fs sees an .asar file as a folder, so resources\app.asar (the
+   old version's code) was never recognised as a file and stayed behind. */
 function cleanFolderEdition() {
   const own = require("./self").portable(); if (!own) return;
   const dir = path.dirname(own), list = path.join(dir, "resources", "app-files.json");
   let m = null; try { m = JSON.parse(fs.readFileSync(list, "utf8")); } catch { return; }
   if (!m || !Array.isArray(m.files)) return;
-  const crypto = require("crypto"), me = path.basename(own).toLowerCase();
+  const crypto = require("crypto"), me = path.basename(own).toLowerCase(), ofs = require("original-fs");
   const safe = (r) => typeof r === "string" && r && !path.isAbsolute(r) && !/^[a-z]:/i.test(r) && !r.split(/[\\/]+/).some((x) => x === ".." || x === ".");
   let left = 0;
   for (const e of m.files) {
     if (!Array.isArray(e) || !safe(e[0]) || e[0].toLowerCase() === me) continue;
     const f = path.join(dir, e[0]);
     try {
-      const st = fs.statSync(f); if (!st.isFile()) continue;
-      const same = e[0].toLowerCase() === "agd-helper.exe" || (st.size === e[1] && (typeof e[2] !== "string" || crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex") === e[2]));
-      if (same) fs.unlinkSync(f); else left++;
+      const st = ofs.statSync(f); if (!st.isFile()) continue;
+      const same = e[0].toLowerCase() === "agd-helper.exe" || (st.size === e[1] && (typeof e[2] !== "string" || crypto.createHash("sha256").update(ofs.readFileSync(f)).digest("hex") === e[2]));
+      if (same) ofs.unlinkSync(f); else left++;
     } catch {}
   }
   try { fs.rmSync(path.join(dir, "_update"), { recursive: true, force: true }); } catch {}
   for (const d of (Array.isArray(m.dirs) ? m.dirs : []).filter(safe).sort((a, b) => b.split(/[\\/]/).length - a.split(/[\\/]/).length)) { try { fs.rmdirSync(path.join(dir, d)); } catch {} }
-  if (!left) { try { fs.unlinkSync(list); fs.rmdirSync(path.join(dir, "resources")); } catch {} }
+  // only the packaging tool's own file: its size and SHA-256 (the same in every folder edition, 1.78 to 1.118); a file of yours by that name stays
+  try { const el = path.join(dir, "resources", "elevate.exe"); if (ofs.statSync(el).isFile() && ofs.statSync(el).size === 107520 && crypto.createHash("sha256").update(ofs.readFileSync(el)).digest("hex") === "9b1fbf0c11c520ae714af8aa9af12cfd48503eedecd7398d8992ee94d1b4dc37") ofs.unlinkSync(el); } catch {}
+  if (!left) { try { fs.unlinkSync(list); } catch {} try { fs.rmdirSync(path.join(dir, "resources")); } catch {} }
 }
 if (process.platform === "win32" && app.isPackaged) setTimeout(() => { try { cleanFolderEdition(); } catch {} }, 8000);
 

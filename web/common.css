@@ -12,8 +12,10 @@ h2 .grow{flex:1}
 .card+.card{margin-top:10px}
 label.f{display:block;font-size:13px;color:var(--dim);margin:10px 0 4px}
 label.f:first-child{margin-top:0}
-input[type=text],input[type=password],input[type=url],input[type=number],select{width:100%;background:var(--well,#12141a);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;outline:none;min-width:0}
-input:focus,select:focus{border-color:var(--gold)}
+input:not([type]),input[type=text],input[type=search],input[type=email],input[type=tel],input[type=date],input[type=time],input[type=datetime-local],input[type=password],input[type=url],input[type=number],textarea,select{width:100%;background:var(--well,#12141a);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;outline:none;min-width:0}
+input:focus,select:focus,textarea:focus{border-color:var(--gold)}
+input[type=datetime-local],input[type=date],input[type=time]{width:auto;font-family:inherit}
+input::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.75}
 input[type=range]{width:100%;accent-color:var(--gold)}
 button{font:inherit;border:0;border-radius:10px;padding:11px 16px;background:var(--gold);color:var(--gold-ink);font-weight:600;cursor:pointer}
 button:hover{filter:brightness(1.06)}

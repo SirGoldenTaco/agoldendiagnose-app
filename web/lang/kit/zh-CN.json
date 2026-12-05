@@ -138,5 +138,12 @@
  "This copy has no list of the files it came with, so only its .exe is deleted; the rest of its folder stays:": "此副本没有随附的文件列表，因此仅删除其 .exe 文件； 其余文件夹保持不变：",
  "{1} files the app came with, in:": "与该应用一起提供的文件，位于：{1}",
  "Only files exactly as they were when it was built (same name, size and SHA-256) are deleted. Folders are removed only if nothing else is left in them.": "仅删除与构建时完全相同的文件（名称、大小和 SHA-256 相同）。 如果文件夹中没有其他内容，则删除文件夹。",
- "These stay (changed since it was built):": "这些文件会保留（自构建以来已更改）："
+ "These stay (changed since it was built):": "这些文件会保留（自构建以来已更改）：",
+ "Collapse all": "全部折叠",
+ "Expand all": "全部展开",
+ "Folds every group of settings down to its title": "将每个设置分组折叠到只剩标题",
+ "Moved {1} item{2} to the new folder.": "已移到新文件夹：{1} 项。",
+ "No setting has those words.": "没有设置包含这些字词。",
+ "Opens every group of settings": "打开每个设置分组",
+ "Search the settings": "搜索设置"
 }

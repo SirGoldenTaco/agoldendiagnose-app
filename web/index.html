@@ -23,6 +23,32 @@
   .chips{display:flex;gap:6px;flex-wrap:wrap}
   .chips button{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:500;padding:6px 11px;font-size:13.5px;border-radius:999px}
   .chips button.on{border-color:var(--gold);color:var(--gold)}
+  .srcs{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+  .srcs .lbl{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gold)}
+  .srcs .muted{color:var(--dim);font-size:13px}
+  .srcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;align-items:start}
+  .srccard.wide{grid-column:1/-1;column-span:all}
+  /* cards of different heights are packed in columns, so a short card leaves no hole under it */
+  .srcgrid.mason{display:block;columns:300px;column-gap:10px}
+  .srcgrid.mason .srccard{break-inside:avoid;margin-bottom:10px}
+  .morecols{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 28px}
+  .foldhd{background:transparent;border:0;padding:0;text-align:left;cursor:pointer}
+  .foldsec{display:block;width:100%;background:transparent;border:0;padding:0;text-align:left;cursor:pointer;font-family:inherit}
+  .foldcard.shut>:not(.foldsec){display:none!important}
+  .srccard{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card2,transparent);display:flex;flex-direction:column;gap:4px;min-width:0}
+  .srchd{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:13.5px;margin-bottom:2px}
+  .srcdef{background:transparent;border:0;color:var(--dim);font-size:12.5px;padding:0;text-decoration:underline;cursor:pointer}
+  .srcopt{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 8px;color:var(--text);font-weight:500;font-size:13.5px}
+  .srcopt:not(:disabled):hover{border-color:var(--line)}
+  .srcopt:disabled{opacity:1;cursor:default}
+  .srcopt .dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--dim);flex:none;box-sizing:border-box}
+  .srcopt.on{border-color:var(--gold)} .srcopt.on .dot{border-color:var(--gold);background:var(--gold)}
+  .srcopt .s{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .srcopt .v,.morerow .v{font-variant-numeric:tabular-nums;font-weight:700}
+  .srcopt .tag{font-size:11px;color:var(--gold);text-transform:uppercase;letter-spacing:.04em}
+  .morerow{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:2px 0}
+  .morerow .s{color:var(--dim);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .srcs .chips button:disabled{opacity:1;cursor:default}
   .sws{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
   .sws button{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid var(--line)}
   .sws button.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(227,179,65,.35)}
@@ -42,6 +68,193 @@
   .pill{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--card2);color:var(--dim)}.pill b{color:var(--text);font-weight:700}
   .pill.hot{border-color:var(--bad);color:var(--bad)}
   .g .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  /* Games: the table on top, the game you clicked under it (its card on the left, what happened with it on the right) */
+  .gt{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;margin-bottom:12px}
+  .gt>input.lsearch{margin:10px 10px 4px;width:calc(100% - 20px);box-sizing:border-box}
+  .gr{display:grid;grid-template-columns:32px minmax(150px,1.4fr) minmax(110px,1fr) minmax(100px,.7fr) minmax(80px,.6fr) minmax(90px,.7fr) minmax(88px,auto);gap:12px;align-items:center;padding:9px 12px;border-top:1px solid var(--line);cursor:pointer;min-width:0}
+  .gr.gh{border-top:0;cursor:default;color:var(--dim);font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding-top:10px;padding-bottom:8px}
+  .gtb .gr:nth-child(even){background:var(--card2)}
+  .gtb .gr:hover{box-shadow:inset 3px 0 0 var(--line)}.gtb .gr.sel{box-shadow:inset 3px 0 0 var(--gold);background:rgba(227,179,65,.07)}
+  .gtb .gr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+  .gav{width:32px;height:32px;border-radius:9px;display:inline-grid;place-items:center;font-weight:800;font-size:12.5px;letter-spacing:.02em;flex:none}.gav.big{width:48px;height:48px;border-radius:12px;font-size:18px}
+  .gr .gn{min-width:0}.gr .gn b,.gr .gn small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gr small{color:var(--dim);font-size:12.5px}
+  .gs{display:inline-block;font-size:12.5px;font-weight:700;color:var(--dim);white-space:nowrap;padding:3px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line)}.gs.on{color:var(--good);background:rgba(86,211,100,.12);border-color:rgba(86,211,100,.35)}
+  .gr .ga{display:flex;justify-content:flex-end}.gr .ga button{white-space:nowrap}
+  .gtb>.lsnone{padding:10px 12px}
+  .gdraw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:22px;align-items:start;margin-bottom:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .gdraw.run{border-color:var(--gold)}
+  .gdraw>.g{margin:0;border:0;background:none;padding:0;border-radius:0}.gdraw .gnote{margin-top:12px}
+  .gdraw>.g:not(.renaming) .top{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;gap:0 12px;align-items:center}
+  .gdraw>.g:not(.renaming) .top .gav{grid-row:1/3}.gdraw>.g:not(.renaming) .top .nm{grid-column:2;grid-row:1;align-self:end}.gdraw>.g:not(.renaming) .top .exe{grid-column:2;grid-row:2;align-self:start;font-size:13.5px}
+  .gdraw>.g:not(.renaming) .top .grow{display:none}.gdraw>.g:not(.renaming) .top .gs,.gdraw>.g:not(.renaming) .top .badge{grid-row:1/3}
+  .gdraw>.g .top .nm{font-size:21px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gdraw>.g .top .exe{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gdraw>.g>.kv:not(.gnote){display:none}.gdraw>.g .live{margin-top:14px}
+  .gdraw>.g .live{display:block}.gdraw>.g .live>.pill{display:inline-block;margin-bottom:8px}
+  .gtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+  .gtile{border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:9px 11px 7px;display:flex;flex-direction:column;gap:2px;min-width:0}
+  .gtile small{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gtile b{font-size:21px;line-height:1.15;white-space:nowrap}.gtile.hot{border-color:var(--bad)}.gtile.hot b{color:var(--bad)}
+  .gsp{display:block;width:100%;height:28px;margin-top:2px}
+  button.gdanger{color:var(--bad);border-color:rgba(255,123,114,.45)}
+  .gwhat{min-width:0}
+  .gchips{display:flex;gap:7px;overflow-x:auto;padding:2px 0 8px;margin:0 0 4px;scrollbar-width:none}.gchips::-webkit-scrollbar{display:none}
+  button.gchip{flex:none;width:auto;display:inline-flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);color:var(--text);font-weight:600;font-size:14px;padding:6px 13px 6px 7px;border-radius:999px;min-height:40px;max-width:220px}
+  button.gchip:first-child{padding-left:15px}
+  button.gchip span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  button.gchip .gav{width:26px;height:26px;font-size:10.5px;flex:none}
+  button.gchip.on{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+  button.gchip.run:not(.on){border-color:var(--good)}
+  html.ag-botnav #games>.g .live{display:block}html.ag-botnav #games>.g .gtiles{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}html.ag-botnav #games>.g{margin-bottom:10px}
+  html.ag-botnav .banner{grid-template-columns:auto 1fr 1fr}html.ag-botnav .banner #bannerText{grid-column:2/-1}html.ag-botnav .banner button{grid-column:auto/span 1;width:auto}html.ag-botnav .banner button:first-of-type{grid-column:1/span 2}
+  .gphone{margin-top:6px}.gphone>button{margin-bottom:8px}
+  .gwhat>.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}.gwhat .sec{margin:0;font-weight:800;letter-spacing:.08em}
+  .gday{color:var(--gold);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:10px 0 6px}
+  .gev{display:grid;grid-template-columns:74px 16px minmax(0,1fr) auto;gap:10px;padding:0 0 14px;position:relative;align-items:start}
+  .gev time{color:var(--dim);font-size:12.5px;text-align:right;padding-top:3px;white-space:nowrap}
+  .gev>i{width:11px;height:11px;border-radius:50%;background:var(--good);margin-top:6px;justify-self:center;position:relative;z-index:1}
+  .gev::after{content:"";position:absolute;left:91px;top:18px;bottom:-4px;width:2px;background:var(--line)}.gev:last-child::after,.gev:has(+.gday)::after{display:none}
+  .gev.gbad>i{background:var(--bad)}.gev.gnow>i{background:var(--gold);box-shadow:0 0 0 4px rgba(227,179,65,.2)}
+  .gev .gb{min-width:0;display:flex;flex-direction:column;gap:2px}.gev .gtl{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;font-size:15.5px}.gev .gsub{display:flex;gap:6px;flex-wrap:wrap}.gev small{color:var(--dim);font-size:13px}.gsep{color:var(--dim)}
+  .gev>button{align-self:center;white-space:nowrap}
+  /* Reports: one report as a board (top row with the game filter and Newer / Older; the verdict; two columns of boxes) */
+  .rhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.rhead .dd{margin:0}.rhead button:disabled{opacity:.4;cursor:default}
+  .rpos{padding:0 4px;white-space:nowrap}
+  /* All reports: the crash history and the patterns side by side (each as wide as half the window), the reports under them over the whole width, the archive last */
+  /* ---- Settings tab: the groups listed on the left (the list follows the page and marks the group in view), every
+          group in one column on the right. Same arrangement as aGoldenHub's Settings (chosen from the mock-ups). ---- */
+  #tab-set.railed{display:grid!important;grid-template-columns:236px minmax(0,1fr);column-gap:28px;align-items:start;columns:auto!important}
+  #tab-set.railed[hidden]{display:none!important}
+  #tab-set.railed>*{grid-column:2;max-width:1100px;width:100%;box-sizing:border-box;min-width:0}
+  #tab-set.railed>:is(.card,.ag-seccard,#ag-danger){margin:0 0 14px!important;scroll-margin-top:12px;break-inside:auto}
+  #setRail{grid-column:1!important;grid-row:1/span 60;position:sticky;top:12px;display:flex;flex-direction:column;gap:3px;max-width:none!important;align-self:start;max-height:calc(100vh - 24px);overflow:auto}
+  #setRail button{display:block;text-align:left;background:transparent;border:0;border-radius:9px;padding:8px 13px;font-weight:600;font-size:14.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;margin:0;flex:none}
+  html.ag-botnav #setRail{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:5;background:var(--bg);margin:0 -14px 6px!important;padding:6px 14px!important;border-radius:0}html.ag-botnav #setRail::-webkit-scrollbar{display:none}html.ag-botnav #setRail button{flex:none}
+  @media (min-width:700px){html.ag-botnav #tab-set .ag-seccard,html.ag-botnav #tab-set>.card{max-width:none}}
+  #setRail button:hover{color:var(--text)}#setRail button.on{background:var(--card);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}#setRail button.red{color:#ff7b72}
+  @media (max-width:1150px){#tab-set.railed{grid-template-columns:minmax(0,1fr)}#tab-set.railed>*{grid-column:1}#setRail{grid-column:1!important;grid-row:auto;flex-direction:row;flex-wrap:wrap;top:0;z-index:5;background:var(--bg,#111317);padding:6px 0;max-height:none}#setRail button{width:auto}}
+  /* All reports: three boxes side by side (crash history, patterns, reports), each as tall as the window and scrolling
+     by itself. On a narrow window they stack and each keeps a capped height. */
+  .rl3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1.5fr);gap:12px;align-items:stretch}.rl3.two{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}.rl3.one{grid-template-columns:minmax(0,1fr)}
+  .rl3>*{height:var(--rl3h,620px);min-width:0;min-height:0;margin:0!important;box-sizing:border-box}
+  .rl3a{display:flex;flex-direction:column}.rl3a>.card{flex:1;min-height:0;margin:0!important;overflow:auto;box-sizing:border-box}
+  .rl3a .chlist{min-height:calc(100% - 78px);display:grid;grid-auto-rows:minmax(58px,1fr);align-content:stretch;margin-top:6px}
+  .rl3a .chrow{width:100%;display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;gap:3px 10px;align-items:center;align-content:center;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:5px 2px;color:inherit;font:inherit;cursor:pointer;margin:0}.rl3a .chrow:first-child{border-top:0}.rl3a .chrow:hover{background:transparent}.rl3a .chrow:hover b{color:var(--gold)}
+  .rl3a .chrow b{grid-area:1/1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rl3a .chrow .badge{grid-area:1/2}.rl3a .chrow small{color:var(--dim);white-space:nowrap;font-size:12.5px;opacity:1}.rl3a .chrow small:nth-of-type(1){grid-area:2/1/3/-1}.rl3a .chrow small:nth-of-type(2){grid-area:1/3}
+  .chbar{display:none}.rl3a .chbar{display:block;grid-area:3/1/4/-1;height:6px;border-radius:4px;background:var(--line);overflow:hidden}.rl3a .chbar i{display:block;height:100%;border-radius:4px;background:#e3b341}.rl3a .chbar i.bad{background:var(--bad)}
+  .rl3>details.pats{overflow:auto}.rl3 .plist{margin-top:8px}.rl3 .plist>.find{margin:0 0 8px}.rl3 .plist>input.lsearch{margin-bottom:8px}
+  .rl3r{display:flex;flex-direction:column}.rl3r>*{flex:none}.rl3r>.rlh{margin:0 0 8px}.rl3r>.rlist{flex:1;min-height:0;overflow:auto;padding-right:4px}.rl3r .rrow{padding:9px 12px}
+  .rl3r .rarch{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+  @container (max-width:1100px){.rl3,.rl3.two{grid-template-columns:minmax(0,1fr)}.rl3>*{height:auto;max-height:560px}.rl3a .chlist{grid-auto-rows:auto;min-height:0}}
+  .rtop{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:12px;align-items:start;margin-bottom:6px}.rtop>.card{margin:0!important;min-width:0}
+  .rtop .chrow{width:100%}
+  .rlh{margin:14px 2px 8px}
+  .rlist.rgrouped>.rw.gx{display:none!important}.rlist.rgrouped.q>.rw.gx{display:block!important}.rlist.rgrouped.q>.rgh,.rlist.rgrouped.q>.rgmore{display:none}
+  .rlist.rgrouped>.rw:not(.gx){margin-left:14px}.rlist.rgrouped>.rgmore{margin:0 0 10px 14px}
+  button.rgh{display:flex;gap:12px;align-items:center;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);text-align:left;margin:0 0 8px;font:inherit}
+  button.rgh .t{flex:1;min-width:0}button.rgh .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}button.rgh .t small{color:var(--dim);font-size:12.5px}
+  button.rgh .n{font-weight:800;font-size:18px;color:var(--gold);font-variant-numeric:tabular-nums}button.rgh .ar{color:var(--dim);font-size:20px;transition:transform .15s}button.rgh.on .ar{transform:rotate(90deg)}button.rgh.on{border-color:var(--gold)}
+  html.ag-botnav .rl3{display:flex;flex-direction:column}html.ag-botnav .rl3>*{height:auto!important;max-height:none!important}html.ag-botnav .rl3>.rl3r{order:-1}html.ag-botnav .rl3r>.rlist{overflow:visible}
+  .rlist>.rw{margin-bottom:8px}.rlist>.rw>.rrow{width:100%;margin:0}
+  .rlist.cols{columns:3 400px;column-gap:12px}.rlist.cols>.rw{break-inside:avoid}.rlist.cols>input.lsearch,.rlist.cols>.lsnone,.rlist.cols>.empty{column-span:all}.rlist.cols .rrow{padding:9px 12px}
+  .rkinds{margin:0 0 10px}.rkinds button span+span{color:var(--dim);margin-left:6px}
+  .rlist.two{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:0 12px}.rlist.two>input.lsearch,.rlist.two>.lsnone{grid-column:1/-1}
+  .rarch{margin-top:12px!important}
+  .rtitle{margin-bottom:10px;gap:10px;align-items:center;flex-wrap:wrap}
+  .rview .verdict{padding:20px 22px}.rview .verdict h3{font-size:26px}
+  /* Inside a report: the boxes flow down up to three columns (no rows), so opening one never leaves a hole beside it */
+  .rmas{columns:3 440px;column-gap:12px;margin-top:12px}.rmas>.rgrp{display:contents}
+  .rmas .rgrp>*{break-inside:avoid;margin:0 0 12px!important;max-height:calc(100vh - 120px);overflow:auto;box-sizing:border-box}
+  .rmas .revw{overflow:visible;max-height:none}.rmas .revw>.sub{margin:0 0 8px;display:flex;gap:8px;flex-wrap:wrap}.rmas .revw>.card{margin:0!important;max-height:calc(100vh - 180px);overflow:auto}
+  @container (max-width:940px){.rmas .rgrp>*,.rmas .revw>.card{max-height:none;overflow:visible}}
+  .rview.rph .rmas{columns:auto;display:flex;flex-direction:column;margin-top:0}.rview.rph .rmas .rgrp>*,.rview.rph .rmas .revw>.card{max-height:none;overflow:visible}
+  .rnum{display:flex;align-items:center;gap:10px;margin:16px 0 10px}.rnum i{font-style:normal;width:28px;height:28px;border-radius:50%;background:var(--gold);color:var(--gold-ink);font-weight:800;display:grid;place-items:center;font-size:15px;flex:none}.rnum b{font-size:18px}
+  .rview.rph>.rnum:first-of-type{margin-top:4px}
+  .rview.rph #repHead>button:not([data-back]),.rview.rph #repHead>.rpos,.rview.rph #repHead>.grow{display:none}
+  .rview.rph .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rview.rph .ulist{max-height:62vh;overflow:auto;padding-right:4px}
+  .rview.rph .fixrow .t,.rview.rtb .fixrow .t{flex:1 1 100%}.rview.rph .fixrow>button{margin-left:auto}
+  .rview.rtb #repHead .dd{flex:1 1 180px;width:auto;min-width:0;max-width:340px}
+  .rview.rph .verdict{padding:16px 16px}.rview.rph .verdict h3{font-size:21px}
+  .rstrip{display:flex;gap:8px;overflow-x:auto;padding:0 0 10px;margin:-2px 0 2px;scrollbar-width:none;scroll-snap-type:x proximity}.rstrip::-webkit-scrollbar{display:none}
+  button.rsc{flex:none;width:210px;display:grid;justify-items:start;gap:4px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px;color:var(--text);scroll-snap-align:start}
+  button.rsc b{font-size:14px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}button.rsc small{color:var(--dim);font-size:12px;font-weight:500}
+  button.rsc.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+  .rtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+  button.rtile{display:grid;gap:3px;justify-items:start;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--text);width:auto;min-height:64px}
+  button.rtile b{font-size:16px}button.rtile small{color:var(--dim);font-size:12.5px;font-weight:500}
+  button.rtile.on{border-color:var(--gold);background:var(--card2);box-shadow:inset 0 -3px 0 var(--gold)}
+  .rview.rtb .rmas{columns:2 340px}.rview.rtb .rmas>.rgrp[hidden]{display:none}.rview.rtb .rmas .rgrp>*,.rview.rtb .rmas .revw>.card{max-height:none;overflow:visible}
+  .rmas .ulist>.find{margin:0 0 6px}.rmas .ulist>.ugroup{margin:12px 0 6px!important}
+  .rboard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px;align-items:start}
+  .rcol{display:flex;flex-direction:column;gap:12px;min-width:0}.rcol>*{margin:0!important}
+  .rfile{margin:8px 0 4px;font-weight:600;overflow-wrap:anywhere}
+  .ract{margin-top:12px}
+  @container (max-width:900px){.rboard{grid-template-columns:1fr}}
+  /* PC: a table on top (every part and every drive on one line), the details under it in three columns */
+  .ptable{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;margin:10px 0 12px}
+  #pcTiles.pctiles,#pcTiles{display:block;margin:0}#pcDrives{display:block!important}#pcDrives>.kv{padding:10px 12px}
+  .prow,.pctile.prow{display:grid;grid-template-columns:minmax(150px,1.2fr) minmax(96px,.6fr) minmax(90px,1.4fr) minmax(70px,.5fr) minmax(70px,.5fr) minmax(130px,1.2fr);gap:14px;align-items:center;padding:9px 12px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;min-width:0;flex-direction:initial}
+  .prow.ph{border-top:0;color:var(--dim);font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding-top:10px;padding-bottom:8px}
+  .pctile.prow{cursor:pointer}.pctile.prow:hover{box-shadow:inset 3px 0 0 var(--line)}.pctile.prow.sel{box-shadow:inset 3px 0 0 var(--gold);background:rgba(227,179,65,.07)}.pctile.prow:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+  .prow .pn{min-width:0}.prow .pn .lbl{display:block;font-size:15px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .prow .pn .rows{display:block;margin:0;color:var(--dim);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prow .pn .rows:empty{display:none}
+  .pctile.prow .big{font-size:16px;margin:0}.prow .big.pg{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:700;white-space:nowrap}.pring{width:26px;height:26px;flex:none}
+  .pctile.prow canvas.spark{margin:0;padding:0;width:100%;height:26px;display:block}
+  .pbar{height:9px;border-radius:5px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;border-radius:5px}
+  .prow .c4,.prow .c5{font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}.prow small.c4,.prow small.c5{color:var(--dim)}
+  .pst{display:flex;gap:7px;align-items:center;font-size:13px;font-weight:600;min-width:0}.pst span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pst i{width:9px;height:9px;border-radius:50%;background:var(--good);flex:none}.pst small{color:var(--dim);font-weight:400;white-space:nowrap;flex:none}.pst.s-warn i{background:#e3b341}.pst.s-bad i{background:var(--bad)}
+  .pk3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;align-items:stretch}
+  .pkl,.pkr{display:flex;flex-direction:column;gap:12px;min-width:0}.pkl>.card,.pkr>.card,.pk2>.card{margin:0!important;min-width:0}
+  .pk2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+  .pkl>#pcSel{flex:1;display:flex;flex-direction:column}.pkl>#pcSel canvas.pselcv{flex:1 1 160px;height:auto;min-height:160px;max-height:520px}.pkr>.pkwrong{flex:1}
+  .pkinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px;margin-bottom:10px}.pkinds:empty{display:none}
+  .pkind{border:1px solid var(--line);border-left:4px solid #e3b341;border-radius:12px;background:var(--card2);padding:10px 12px;display:flex;flex-direction:column;gap:5px;min-width:0}.pkind.s-bad{border-left-color:var(--bad)}.pkind.s-info{border-left-color:var(--line)}.pkind.on{border-color:var(--gold)}
+  .pkind .t{display:flex;gap:8px;align-items:center}.pkind .t b{flex:1;font-size:15.5px;min-width:0}.pkind .n{display:flex;gap:7px;align-items:baseline}.pkind .n b{font-size:24px;line-height:1;color:#e3b341;font-variant-numeric:tabular-nums}.pkind.s-bad .n b{color:var(--bad)}.pkind.s-info .n b{color:var(--text)}
+  .pkind small{color:var(--dim);font-size:12.5px}.pkind .new{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.pkind .m{display:flex;gap:4px 12px;flex-wrap:wrap}.pkind .f{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:4px}.pkind .f button{margin:0;width:auto;flex:none;padding:4px 9px;font-size:12.5px;min-height:0}
+  #ag-setup-o #aiRest{display:none!important}          /* the start setup shows only the AI switch */
+  html.ag-botnav #pcBody .ptable{display:none}
+  html.ag-botnav #pcHead{display:flex;flex-wrap:wrap;gap:8px}html.ag-botnav #pcHead #pcLine{display:block!important;flex:1 1 calc(100% - 30px)}html.ag-botnav #pcHead button{flex:1 1 140px;width:auto;grid-column:auto}
+  .pgaus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px}
+  @container (min-width:700px){.pgaus{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+  button.pgau{--c:var(--gold);display:grid;justify-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 6px 10px;color:var(--text);width:auto;min-width:0}
+  button.pgau.s-none{--c:var(--line)}button.pgau.s-none .ring b{color:var(--dim)}button.pgau.s-warn{--c:#e3b341}button.pgau.s-bad{--c:var(--bad)}button.pgau.s-ok{--c:var(--good)}
+  button.pgau.sel{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+  .pgau .ring{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(closest-side,var(--card) 76%,transparent 78% 100%),conic-gradient(var(--c) calc(var(--p)*1%),var(--line) 0)}
+  .pgau .ring b{font-size:19px;font-variant-numeric:tabular-nums}.pgau.txt .ring b{font-size:12.5px;max-width:58px;text-align:center;line-height:1.15;overflow-wrap:anywhere}
+  .pgau .gl{font-size:13px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pgau small{font-size:11px;color:var(--c);line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:center}
+  html.ag-botnav .pkinds{grid-template-columns:minmax(0,1fr);gap:8px}
+  html.ag-botnav .pkind{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;padding:9px 12px;cursor:pointer}
+  html.ag-botnav .pkind .n{grid-row:1/span 2;grid-column:1;align-self:center;min-width:34px;justify-content:center}html.ag-botnav .pkind .n small{display:none}
+  html.ag-botnav .pkind .t{grid-column:2}html.ag-botnav .pkind .new{grid-column:2;-webkit-line-clamp:1;color:var(--dim)}
+  html.ag-botnav .pkind .m,html.ag-botnav .pkind:not(.on) .f{display:none}html.ag-botnav .pkind.on .f{grid-column:1/-1;margin-top:6px}
+  html.ag-botnav .pkind.on .f>button:first-child{display:none}
+  #pcIncCard{margin:12px 0 0!important}#pcIncCard[hidden]{display:none}.pkhd button{margin:0;flex:none}
+  .pkhd{display:flex;gap:8px;align-items:center;margin:2px 0 8px}.pkhd .sec{margin:0}
+  #pcInc.two{columns:3 380px;column-gap:10px}#pcInc.two>*{break-inside:avoid}#pcInc.two>input.lsearch,#pcInc.two>.lsnone,#pcInc.two>details.okbox{column-span:all}
+  #pcSel .pselname{font-size:19px}#pcSel .pselbig{font-size:24px;font-variant-numeric:tabular-nums}
+  #pcSel canvas.pselcv{display:block;width:100%;height:160px;margin:10px 0;border:1px solid var(--line);border-radius:12px;background:var(--well,#0d0f12)}
+  .pselrows{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:8px}.pselrows .fact{border:1px solid var(--line);border-radius:10px;padding:7px 10px}.pselrows .fact small{display:block;color:var(--dim);font-size:12px}.pselrows .fact b{font-size:14.5px}
+  .pselnote{margin-bottom:8px}
+  @container (max-width:980px){.pk3{grid-template-columns:1fr}}
+  @container (max-width:760px){.pk2{grid-template-columns:1fr}.prow,.pctile.prow{grid-template-columns:minmax(0,1.2fr) auto minmax(60px,1fr)}.prow .c4,.prow .c5,.prow .pst,.prow.ph{display:none}}
+  /* the four tabs in the top row, next to the app's name */
+  .tabs.intop{margin:0 0 0 14px;gap:4px;flex:0 1 auto;flex-wrap:wrap}
+  .tabs.botnav{position:fixed;left:0;right:0;bottom:0;z-index:60;margin:0;gap:0;background:var(--bg);border-top:1px solid var(--line);padding:5px 6px calc(5px + env(safe-area-inset-bottom));justify-content:space-around}
+  .tabs.botnav button{flex:1 1 0;max-width:150px;background:none;border:0;border-radius:12px;color:var(--dim);font-weight:600;font-size:12px;padding:6px 2px 5px;display:grid;justify-items:center;gap:3px;min-height:52px}
+  .tabs.botnav button.on{background:none;color:var(--gold);border:0}
+  .tabs.botnav button svg{display:block}
+  html.ag-botnav body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+  html.ag-botnav.ag-hb-on body{padding-bottom:calc(114px + env(safe-area-inset-bottom))!important}
+  html.ag-hb-on .tabs.botnav{bottom:calc(44px + env(safe-area-inset-bottom));padding-bottom:5px}
+  html:has(#ag-setup-o) .tabs.botnav,html:has(#agus:not([hidden])) .tabs.botnav{display:none}
+  .tabs.intop button{flex:none;background:transparent;border:1px solid transparent;color:var(--dim);font-weight:700;font-size:14.5px;padding:7px 13px;border-radius:10px;width:auto}
+  .tabs.intop button:hover{color:var(--text)}
+  .tabs.intop button.on{background:var(--card2);color:var(--text);border-color:var(--line)}
+  @container (max-width:900px){.gdraw{grid-template-columns:1fr}}
+  @container (max-width:520px){.gev{grid-template-columns:60px 16px minmax(0,1fr)}.gev>button{grid-column:3;justify-self:start}.gev::after{left:77px}}
+  @container (max-width:760px){.gr{grid-template-columns:32px minmax(0,1fr) auto auto}.gr .c3,.gr .c5,.gr .c6{display:none}}
+  @container (max-width:520px){.gr{grid-template-columns:32px minmax(0,1fr) auto}.gr .ga{display:none}.gr.gh{display:none}}
   .badge{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:6px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
   .k-crash,.k-gpu,.k-pc{color:var(--bad);border-color:rgba(255,123,114,.5)}.k-oom,.k-vram,.k-hang,.k-error,.k-start{color:var(--gold);border-color:rgba(227,179,65,.5)}.k-normal{color:var(--good);border-color:rgba(86,211,100,.4)}
   .rrow{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:8px;cursor:pointer;text-align:left;width:100%;color:inherit;font:inherit}
@@ -52,7 +265,7 @@
   .facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:12px}
   .fact{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}.fact small{display:block;color:var(--dim);font-size:12px}.fact b{font-size:14px;word-break:break-word}
   .tips{margin:8px 0 0;padding-left:20px;line-height:1.55}.tips li{margin-bottom:5px}
-  .find{border-left:3px solid var(--line);padding:6px 0 6px 12px;margin:8px 0}.find.s-bad{border-color:var(--bad)}.find.s-warn{border-color:var(--gold)}.find.s-ok{border-color:var(--good)}.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:8px 0}.hgrid .fact{background:var(--bg2,rgba(255,255,255,.03));border-radius:8px;padding:8px}.hbars{display:flex;align-items:flex-end;gap:3px;height:48px;margin:6px 0 2px}.hbars i{flex:1;background:var(--gold);border-radius:3px 3px 0 0;min-height:2px;opacity:.85}.hbars i.z{opacity:.18}.hrow{display:grid!important;grid-template-columns:minmax(0,1fr) 170px 120px 90px;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit}.hrow .badge{justify-self:start}.hrow:hover{background:rgba(255,255,255,.05)}.hrow small{opacity:.75}.find b{display:block}.find span{color:var(--dim);font-size:14px;line-height:1.45;white-space:pre-line}
+  .find{border-left:3px solid var(--line);padding:6px 0 6px 12px;margin:8px 0}.find.s-bad{border-color:var(--bad)}.find.s-warn{border-color:var(--gold)}.find.s-ok{border-color:var(--good)}.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:8px 0}.hgrid .fact{background:var(--bg2,rgba(255,255,255,.03));border-radius:8px;padding:8px}.hbars{display:flex;align-items:flex-end;gap:3px;height:48px;margin:6px 0 2px}.hbars i{flex:1;background:var(--gold);border-radius:3px 3px 0 0;min-height:2px;opacity:.85}.hbars i.z{opacity:.18}.chrow{display:grid!important;grid-template-columns:minmax(0,1fr) 170px 120px 90px;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit}.chrow .badge{justify-self:start}.chrow:hover{background:rgba(255,255,255,.05)}.chrow small{opacity:.75}.find b{display:block}.find span{color:var(--dim);font-size:14px;line-height:1.45;white-space:pre-line}
   #chart{width:100%;height:260px;display:block;background:var(--well,#0d0f12);border:1px solid var(--line);border-radius:12px}
   .legend{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.legend button{display:flex;align-items:center;gap:6px;font-size:12.5px;padding:4px 10px;border-radius:999px}.legend button i{width:10px;height:10px;border-radius:50%;display:inline-block}.legend button.off{opacity:.4}
   .sub{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 8px}
@@ -131,7 +344,11 @@
   canvas.spark.big{height:110px;margin:6px 0}
   #pcBody.detailing>:not(#pcDetail){display:none}
   .detbig{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .facts2{display:grid;grid-template-columns:minmax(140px,auto) 1fr;gap:5px 16px;margin-top:10px;font-size:14px}
+  .facts2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:5px 28px;margin-top:10px;font-size:14px}
+  .facts2 .fp{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:12px;min-width:0}
+  /* the cards under the graph: packed in columns, so a tall card leaves no hole beside the short ones */
+  .detgrid{columns:520px;column-gap:12px;margin-top:12px}
+  .detgrid>.card{margin:0 0 12px!important;min-width:0;break-inside:avoid}
   .facts2 .k{color:var(--dim)}.facts2 .v{font-weight:600;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
   .steps{margin-top:8px}.steps b{display:block;margin-top:8px}.steps ol{margin:4px 0 0;padding-left:22px;line-height:1.55}.steps li{margin:3px 0}
   .lbl2{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);margin-top:8px}
@@ -147,12 +364,17 @@
   .drv{display:grid;grid-template-columns:minmax(90px,170px) 1fr auto;gap:10px;align-items:center;padding:6px 0}
   .drv b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.drv small{color:var(--dim);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
   /* every drive's bar starts and ends at the same place: the rows share one set of columns (the widest name and the widest numbers) */
-  #pcDrives{display:grid;grid-template-columns:minmax(90px,max-content) 1fr max-content;column-gap:10px}
-  #pcDrives>*{grid-column:1/-1}
-  #pcDrives>.drv{display:grid;grid-template-columns:subgrid}
+  /* drives side by side: the name, the bar and the numbers of one drive stay close together, however wide the window */
+  #pcDrives{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:2px 28px}
+  #pcDrives>:not(.drv){grid-column:1/-1}
+  #pcDrives>.drv{grid-template-columns:1fr auto;gap:4px 10px}
+  #pcDrives>.drv .bar{grid-column:1/-1;order:3}
   .drv .bar{height:9px;border-radius:999px;background:var(--line,#2c3038);overflow:hidden}.drv .bar i{display:block;height:100%;background:var(--gold);border-radius:999px}
   .drv.warn .bar i{background:#f0883e}.drv.bad .bar i{background:var(--bad)}
   .pctop{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+  /* a list of names and values: several short columns, never one line across the window */
+  .topcol{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:0 28px;align-content:start}
+  .topcol .lbl{grid-column:1/-1}
   .toprow{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:14px}.toprow .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.toprow .v{color:var(--dim);white-space:nowrap}
   .b-bad{color:var(--bad);border-color:rgba(255,123,114,.5)}.b-warn{color:var(--gold);border-color:rgba(227,179,65,.5)}.b-ok{color:var(--good);border-color:rgba(86,211,100,.4)}
   .inc{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:6px;background:var(--card2)}
@@ -332,12 +554,14 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   PAT.sort(function (a, b) { return b[1].replace(/\{\d\}/g, "").length - a[1].replace(/\{\d\}/g, "").length; });     // the most specific first
   var norm = function (s) { return String(s).replace(/\s+/g, " ").trim(); };
   function fill(tr, vals) { return tr.replace(/\{(\d)\}/g, function (m, n) { return vals[n] != null ? vals[n] : m; }); }
-  function look(s) {
+  function look(s, depth) {
     var n = norm(s); if (!n || CODE === "en") return null;
     if (Object.prototype.hasOwnProperty.call(D, n)) return D[n];
+    depth = depth || 0;
     for (var i = 0; i < PAT.length; i++) {
       var m = PAT[i][0].exec(n); if (!m) continue;
-      var vals = {}; PAT[i][2].forEach(function (num, j) { var v = m[j + 1]; vals[num] = Object.prototype.hasOwnProperty.call(D, v) ? D[v] : v; });
+      // each part is translated too: by its own line, or (two levels deep at most) by a pattern of its own ("Today 1:49 AM · played 1 h 0 min")
+      var vals = {}; PAT[i][2].forEach(function (num, j) { var v = m[j + 1], w = null; if (Object.prototype.hasOwnProperty.call(D, v)) w = D[v]; else if (depth < 2 && /[A-Za-z]{2}/.test(v)) w = look(v, depth + 1); vals[num] = w != null ? w : v; });
       return fill(D[PAT[i][1]], vals);
     }
     return null;
@@ -372,6 +596,8 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     var w = document.createTreeWalker(root, 5 /* elements + text */, null), n;
     while ((n = w.nextNode())) { if (n.nodeType === 3) doText(n); else if (!SKIP.test(n.tagName)) doEl(n); }
   }
+  // dates and numbers follow the language picked in the app (not only Windows' own): "24 nov. 02:00" in French
+  if (CODE !== "en") { try { var LOC = CODE; [[Date.prototype, ["toLocaleString", "toLocaleDateString", "toLocaleTimeString"]], [Number.prototype, ["toLocaleString"]]].forEach(function (pp) { pp[1].forEach(function (nm) { var orig = pp[0][nm]; pp[0][nm] = function (loc, o) { return orig.call(this, loc == null || (Array.isArray(loc) && !loc.length) ? LOC : loc, o); }; }); }); } catch (e) {} }
   var RTL = /^(ar|he|fa|ur)$/.test(CODE.split("-")[0]);
   document.documentElement.lang = CODE; if (RTL) document.documentElement.dir = "rtl";
   if (CODE !== "en") {
@@ -410,13 +636,31 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     /* "auto" = same as Windows / the phone. The page opens again in that language (what's on screen stays). */
     set: function (c) { try { if (c === "auto") localStorage.removeItem(KEY); else localStorage.setItem(KEY, c); } catch (e) {}
       listeners.forEach(function (f) { try { f(c); } catch (e) {} });
-      if ((c === "auto" ? fromSystem() : c) !== CODE) location.reload(); else { window.agI18n.chosen = c; } },
+      if ((c === "auto" ? fromSystem() : c) !== CODE) {
+        // the page opens again in the new language: remember the tab that was open and how far it was scrolled, so the
+        // user stays where the choice was made (Settings) and isn't sent back to the first tab
+        try { var on = document.querySelector("[data-tab].on,[data-tab].active,[data-tab][aria-selected=true]");
+          sessionStorage.setItem("ag-lang-back", JSON.stringify({ tab: on ? on.getAttribute("data-tab") : "", y: window.scrollY || 0 })); } catch (e) {}
+        location.reload();
+      } else { window.agI18n.chosen = c; } },
     onSet: function (f) { listeners.push(f); },
     systemName: function () { var c = fromSystem(); return NAMES[c] || c; }
   };
   // the app's own side (pop-ups, tray menu, files it writes) is told the language too
   try { if (typeof window.trayOpt === "function") window.trayOpt({ __x: "lang", v: CODE }); } catch (e) {}
   try { if (window.AGLang && window.AGLang.set) window.AGLang.set(CODE); } catch (e) {}
+})();
+
+/* after a language change: back to the tab (and the place) where the choice was made */
+(function () {
+  var b = null; try { b = JSON.parse(sessionStorage.getItem("ag-lang-back") || "null"); sessionStorage.removeItem("ag-lang-back"); } catch (e) {}
+  if (!b) return;
+  function go() { setTimeout(function () {
+    var t = b.tab && document.querySelector('[data-tab="' + String(b.tab).replace(/[^\w-]/g, "") + '"]');
+    if (t && !/\b(on|active)\b/.test(t.className)) t.click();
+    setTimeout(function () { window.scrollTo(0, b.y || 0); }, 350);
+  }, 150); }
+  if (document.readyState === "complete") go(); else window.addEventListener("load", go);
 })();
 </script>
 <!-- start setup, first paint: the app's screen stays hidden until the start setup is up (only the first time
@@ -426,7 +670,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
 </head>
 <body>
 <div id="upd"></div>
-<h1><span>a<b>Golden</b>Diagnose</span><span class="who" id="who"></span></h1>
+<h1><span>a<b>Golden</b>Diagnose</span></h1>
 
 <div class="tabs" id="tabs">
   <button type="button" data-tab="games" class="on">Games</button>
@@ -454,13 +698,20 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
 
 <section id="tab-pc" hidden>
   <div class="empty" id="pcOff" hidden>Watching the PC is turned off. <button type="button" class="small" id="pcTurnOn" style="margin-left:8px">Turn it on</button></div>
-  <div id="pcBody">
+  <div id="pcBody" data-ag-nocols>
     <div id="pcDetail"></div>
     <div class="banner" id="pcHead"><span class="dot" id="pcDot"></span><span id="pcLine" class="grow">…</span><button type="button" class="ghost small" id="pcCheckAdmin" title="Runs the check with administrator rights (one Windows prompt). Only needed to read a drive's own health: wear, temperature and errors.">Deep check (as administrator)</button><button type="button" id="pcCheck">Check my PC</button></div>
-    <div id="pcTiles" class="pctiles"></div>
-    <div class="card" style="margin-top:10px"><div class="sec" style="margin-top:0">Drives</div><div id="pcDrives"></div><div class="sec">Right now</div><div id="pcTop" class="pctop"></div><div class="kv" id="pcUp" style="margin-top:8px"></div></div>
-    <div class="card" style="margin-top:10px"><div class="sec" style="margin-top:0">Check my PC</div><div id="pcHealth"></div></div>
-    <div class="card" style="margin-top:10px">
+    <div class="ptable"><div class="prow ph"><span>Part</span><span>Now</span><span>Last 10 minutes</span><span class="c4">Highest</span><span class="c5">Average</span><span>How it is doing</span></div><div id="pcTiles"></div><div id="pcDrives"></div></div>
+    <div class="pk3" data-ag-nocols>
+    <div class="pkl" id="pcLeft" data-ag-nocols>
+    <div class="card" id="pcSel"></div>
+    </div>
+    <div class="pkr" data-ag-nocols>
+    <div class="pk2" data-ag-nocols>
+      <div class="card"><div class="sec" style="margin-top:0">Check my PC</div><div id="pcHealth"></div></div>
+      <div class="card"><div class="sec" style="margin-top:0">Right now</div><div id="pcTop" class="pctop"></div><div class="kv" id="pcUp" style="margin-top:8px"></div></div>
+    </div>
+    <div class="card pkwrong">
       <div class="row"><div class="sec grow" style="margin:0">What went wrong</div><button type="button" class="ghost small" id="pcOutBtn" title="Every time the internet dropped, over the dates you pick: ready to send to your internet provider">Outage report</button><button type="button" class="ghost small" id="pcFolder" title="One readable log file per day, and each Check my PC result">Open the logs folder</button><button type="button" class="ghost small" id="pcDismissAll" hidden title="Move every entry to Dismissed at the bottom (nothing is deleted)">Dismiss all</button><button type="button" class="ghost small" id="pcClear" hidden>Clear the list</button></div>
       <div class="kv" style="margin:6px 0 10px">Written down by itself when it happens: the internet or the router dropping, memory filling up, the graphics card overheating, a drive filling up or giving errors, blue screens, sudden shutdowns, hardware errors, and programs crashing.</div>
       <div id="pcOut" class="opts" hidden style="margin:0 0 12px;padding:10px;border:1px solid var(--line, #2a2f37);border-radius:8px">
@@ -471,8 +722,11 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
         <pre id="pcOutText" class="kv" hidden style="white-space:pre-wrap;max-height:360px;overflow:auto;margin:8px 0;user-select:text"></pre>
         <div class="row" id="pcOutActs" hidden style="gap:8px"><button type="button" class="small" id="pcOutCopy">Copy</button><button type="button" class="ghost small" id="pcOutSave">Save as a .txt</button></div>
       </div>
-      <div id="pcInc"></div><div class="empty" id="pcIncNone">Nothing has gone wrong since the watching started.</div>
+      <div id="pcKinds" class="pkinds"></div><div class="empty" id="pcIncNone">Nothing has gone wrong since the watching started.</div>
     </div>
+    </div>
+    </div>
+    <div class="card" id="pcIncCard"><div id="pcInc"></div></div>
   </div>
 </section>
 
@@ -482,8 +736,10 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     <div class="sw"><div class="t">Watch my PC<small>Processor, memory, graphics card, drives, and what Windows writes in its event log. Problems are written down on the PC tab.</small></div><label class="tg"><input type="checkbox" id="pOn"><i></i></label></div>
     <div class="sw"><div class="t">Watch my internet<small>Every 10 seconds: does the router answer, does the internet answer, do names resolve. Uses a few bytes each time.</small></div><label class="tg"><input type="checkbox" id="pNet"><i></i></label></div>
     <div class="sw"><div class="t">Tell me when something goes wrong<small>A Windows notification for problems and warnings.</small></div><label class="tg"><input type="checkbox" id="pNotify"><i></i></label></div>
+    <div class="sw"><div class="t">Use readings from a monitoring tool that is already running<small>When Windows doesn't give this app a reading for the processor or the graphics card (temperature, load, video memory, power), it is taken from MSI Afterburner if that is open. Only read on this PC: nothing is sent, started or installed. A reading this app gets itself is never replaced.</small></div><label class="tg"><input type="checkbox" id="pMon"><i></i></label></div>
     <div class="sw"><div class="t">Memory counts as almost full at<small>For a minute or more.</small></div><div class="chips" id="pRam"></div></div>
     <div class="sw"><div class="t">The graphics card counts as too hot at<small>For 30 seconds or more (NVIDIA cards; others don't report it).</small></div><div class="chips" id="pGt"></div></div>
+    <div class="sw"><div class="t">Show temperatures in<small>Everywhere in the app: tiles, details, problems and the PC check.</small></div><div class="chips" id="pTu"></div></div>
     <div class="sec">Keeping it running</div>
     <div class="sw"><div class="t">Keep alive<small>If the app is ended from Task Manager or crashes, it starts itself again within seconds, hidden next to the clock. It also opens when you sign in to Windows. Only its own Quit stops it.</small></div><label class="tg"><input type="checkbox" id="pKeep"><i></i></label></div>
     <div class="sw" data-ag-upd-row><div class="t">Check for updates when the app opens<small>Off: it only checks when you press Check for updates (at the top). On: it also asks GitHub when the app opens. Nothing ever updates without you agreeing first.</small></div><label class="tg"><input type="checkbox" id="pUpdNotify"><i></i></label></div>
@@ -509,21 +765,16 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   </div>
   <div class="card">
     <div class="sec" style="margin-top:0">AI</div>
+    <!-- public copies only: everything about AI stays out of sight (and nothing is sent to an AI) until this is on -->
+    <div class="sw" id="aiShowRow" hidden><div class="t">Show AI features<small>Off: nothing about AI shows anywhere in the app, and nothing is ever sent to an AI. On: the AI settings below appear, each one still off until you turn it on.</small></div><label class="tg"><input type="checkbox" id="aiShow"><i></i></label></div>
+    <div id="aiRest">
     <div class="kv">With your Claude API key, a report gets an "Explain with Claude" button: Claude reads the summary and the important log lines and explains the crash and what to try, in plain words.</div>
     <div class="row" style="margin-top:10px"><input type="password" id="aiKey" placeholder="Claude API key (sk-ant-…)" autocomplete="off" spellcheck="false" style="flex:1 1 220px"><select id="aiModel" style="flex:0 1 200px"><option value="claude-sonnet-5-5">Sonnet 5.5 (recommended)</option><option value="claude-haiku-5-5">Haiku 5.5 (cheapest)</option><option value="claude-opus-5-5">Opus 5.5 (deepest)</option></select></div>
     <div class="kv" style="margin-top:8px">The key stays on this PC and is sent only to api.anthropic.com, together with the report's text when you press the button.</div>
-    <label class="toggle" id="aiSrvWrap" style="margin-top:8px" hidden><input type="checkbox" id="aiSrv"> Use Claude through my sync server <span class="dim">No key needed on this PC: your server keeps the key and a monthly budget. Needs the Sync sign-in below.</span></label>
     <label class="toggle" style="margin-top:8px"><input type="checkbox" id="aiAuto"> Explain each report by itself <span class="dim">The first time a crash report is opened, its explanation is asked for right away (with whichever AI is set up here), instead of pressing ✨ Explain.</span></label>
     <label class="toggle" style="margin-top:8px"><input type="checkbox" id="aiLocal"> Explain with a local AI model instead <span class="dim">Free and private: the report never leaves this PC. Needs Ollama (ollama.com) running on this PC with the model below downloaded (for example: ollama pull qwen3:32b). "Find fixes" still uses Claude, since it searches the web.</span></label>
     <div class="row" id="aiLocalRow" style="margin-top:6px"><input type="text" id="aiLocalModel" placeholder="Model (qwen3:32b)" spellcheck="false" style="flex:1 1 160px"><input type="text" id="aiLocalUrl" placeholder="http://127.0.0.1:11434" spellcheck="false" style="flex:1 1 200px"></div>
-  </div>
-  <div class="card">
-    <div class="sec" style="margin-top:0">Sync</div>
-    <div class="kv">Sign in to your sync server: the games list and the hidden list are kept on your server, so they are the same on every PC and come back after a reinstall. Reports stay on this PC.</div>
-    <div id="syIn" class="row" style="margin-top:10px"><input type="text" id="syUser" placeholder="Username" autocomplete="username" spellcheck="false" style="flex:1 1 150px"><input type="password" id="syPass" placeholder="Password" autocomplete="current-password" style="flex:1 1 150px"><button type="button" id="syGo">Sign in</button></div>
-    <details id="sySrvBox" style="margin-top:8px"><summary class="kv" style="cursor:pointer">Server</summary><input type="text" id="sySrv" spellcheck="false" style="width:100%;margin-top:6px"></details>
-    <div id="syOut" class="row" style="margin-top:10px" hidden><span id="syWho" class="grow"></span><button type="button" class="ghost small" id="syNow">Sync now</button><button type="button" class="ghost small" id="syBye">Sign out</button></div>
-    <div class="kv" id="syMsg" style="margin-top:8px"></div>
+    </div>
   </div>
   <div class="card"><div class="sec">Display</div><div class="ag-row"><div class="ag-t">Text size<small>Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.</small></div><div id="textsize-slot"></div></div></div>
 </section>
@@ -765,7 +1016,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       m = re.exec(t); rest = m ? m[2] : "";
       if (!m && /^(foot|verTop|ver|version)$/.test(e.id)) { m = /^v(?:ersion)?\s*(\d+(?:\.\d+)+)$/i.exec(t); rest = ""; }
       if (!m) continue;
-      ver = m[1].replace(/\.0$/, "");
+      ver = m[1].replace(/^(\d+\.\d+)\.0$/, "$1");   // 2.0.0 -> 2.0, 2.0 stays 2.0
       if (rest) { e.textContent = rest.charAt(0).toUpperCase() + rest.slice(1); if (e.style.display === "none") { e.style.display = ""; if (e.parentNode && e.parentNode.style) e.parentNode.style.display = ""; } }
       else { e.style.display = "none"; e.setAttribute("data-agver", "1"); par = e.parentNode; if (par && par !== document.body && par.children.length === 1 && !par.textContent.replace(e.textContent, "").trim()) { par.style.display = "none"; par.setAttribute("data-agverp", "1"); } } }
     var V = document.querySelectorAll("[data-agver]");
@@ -889,7 +1140,9 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
      heading just before it); rows that aren't in cards are grouped under the heading above them. Only what has something
      to set and is shown on this device. */
   var isHead = function (e) { return /^(H1|H2|H3|H4)$/.test(e.tagName) || /(^|\s)(sec|set-h|sync-head|sh)(\s|$)/.test(e.className || ""); };
-  var hasCtl = function (e) { return !!(e.matches && e.matches("input,select,textarea,button") || e.querySelector("input,select,textarea,button,[role=switch],.agts")); };
+  /* a control that is really there on this device: not inside a row the app took off (hidden, or display:none) */
+  var seen = function (x, top) { for (var e = x; e && e !== top; e = e.parentNode) { if (e.nodeType === 1 && (e.hidden || getComputedStyle(e).display === "none")) return false; } return true; };
+  var hasCtl = function (e) { if (e.matches && e.matches("input,select,textarea,button")) return seen(e, null); var l = e.querySelectorAll ? e.querySelectorAll("input,select,textarea,button,[role=switch],.agts") : []; for (var i = 0; i < l.length; i++) if (seen(l[i], e.parentNode)) return true; return false; };
   var shown = function (e) { return !e.hidden && getComputedStyle(e).display !== "none"; };
   var words = function (e) { return e ? e.textContent.replace(/\s+/g, " ").trim() : ""; };
   function groups(root) {
@@ -1403,6 +1656,111 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
 })();
 </script>
 <!-- Updates card: "Check for updates" and "Force update", always at the bottom of Settings. -->
+<script>window.agHasUpdScreen = true;</script>
+<style id="ag-updscreen-css">
+#agus{position:fixed;inset:0;z-index:9000;background:var(--bg,#14161a);color:var(--text,#eceef2);overflow:auto;padding:26px 24px 30px;box-sizing:border-box;display:flex;flex-direction:column}
+#agus[hidden]{display:none}
+#agus .in{max-width:720px;width:100%;margin:auto;padding-bottom:8vh}
+#agus .hd{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+#agus .ct{flex:1 1 240px;min-width:0}
+#agus .sp{width:46px;height:46px;flex:none;border-radius:50%;border:5px solid var(--card2,#252931);border-top-color:var(--gold,#e3b341);animation:agusspin .9s linear infinite;box-sizing:border-box}
+#agus.done .sp{animation:none;border-color:var(--good,var(--ok,#56d364));display:grid;place-items:center}#agus.done .sp::after{content:"✓";color:var(--good,var(--ok,#56d364));font-weight:800;font-size:22px;line-height:1}
+#agus.done.ubad .sp{border-color:var(--bad,#ff7b72)}#agus.done.ubad .sp::after{content:"!";color:var(--bad,#ff7b72)}
+#agus.done.uask .sp{border-color:var(--gold,#e3b341)}#agus.done.uask .sp::after{content:"↑";color:var(--gold,#e3b341)}
+@keyframes agusspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#agus .sp{animation:none}}
+#agus h2{margin:0;font-size:24px;color:inherit;text-transform:none;letter-spacing:0;font-weight:800}
+#agus .ln{color:var(--dim,var(--muted,#9aa1ad));font-size:15px;margin:4px 0 0}#agus .ln:empty{display:none}
+#agus .act{display:flex;gap:6px 8px;flex-wrap:wrap;align-items:center;justify-content:flex-end;max-width:340px}
+#agus .uhint{flex:1 1 100%;text-align:right;color:var(--dim,var(--muted,#9aa1ad));font-size:12.5px}#agus .uhint:empty{display:none}
+#agus .tl{margin-top:22px;display:flex;flex-direction:column}
+#agus .e{display:grid;grid-template-columns:66px 22px minmax(0,1fr);gap:10px;padding-bottom:16px;position:relative}
+#agus .e time{color:var(--dim,var(--muted,#9aa1ad));font-size:12.5px;text-align:right;padding-top:3px;font-variant-numeric:tabular-nums;opacity:.8}
+#agus .e .dt{width:14px;height:14px;border-radius:50%;background:var(--card2,#252931);margin:4px auto 0;position:relative;z-index:1}
+#agus .e::before{content:"";position:absolute;left:86px;top:10px;bottom:-8px;width:2px;background:var(--card2,#252931)}#agus .e:last-child::before{display:none}
+#agus .e.uok .dt{background:var(--good,var(--ok,#56d364))}#agus .e.unow .dt{background:var(--gold,#e3b341);box-shadow:0 0 0 5px rgba(226,177,60,.18)}#agus .e.ubad .dt{background:var(--bad,#ff7b72)}
+#agus .e b{font-size:15.5px;display:block}
+#agus .e small{display:block;color:var(--dim,var(--muted,#9aa1ad));font-size:13px;margin-top:1px;overflow-wrap:anywhere}#agus .e small:empty{display:none}
+#agus .e.ubad small{color:var(--bad,#ff7b72)}
+#agus .ubar{height:5px;margin:7px 0 0;max-width:420px;border-radius:3px;background:var(--card2,#252931);overflow:hidden}#agus .ubar i{display:block;height:100%;width:3%;background:var(--gold,#e3b341);transition:width .2s}#agus .e:not(.unow) .ubar{display:none}
+#agus .ask{display:flex;gap:10px;margin:18px 0 0;flex-wrap:wrap}
+@media (max-width:520px){#agus{padding:18px 14px 24px}#agus .e{grid-template-columns:58px 18px minmax(0,1fr);gap:8px}#agus .e::before{left:74px}#agus h2{font-size:21px}}
+</style>
+<script id="ag-updscreen">
+(function () {
+  function has(n) { try { return eval("typeof " + n + " !== 'undefined'"); } catch (e) { return false; } }
+  function g(n) { try { return eval(n); } catch (e) { return undefined; } }       // the app's own top-level names (let/const included)
+  if (!has("checkUpdates") || !has("installUpdate") || !has("updUI") || !has("NATIVE")) return;
+  var origCheck = window.checkUpdates, origInstall = window.installUpdate;
+  if (typeof origCheck !== "function" || typeof origInstall !== "function" || origCheck.agScreen) return;
+  var N = g("NATIVE"), lastCheck = null, lastInstall, busy = false, inInstall = false, closeT = 0;
+  // what the app's own code learns from the Windows / Android side, noted on the way through
+  var nc = N.checkUpdate, ni = N.installUpdate;
+  N.checkUpdate = function () { return Promise.resolve(nc.apply(N, arguments)).then(function (r) { lastCheck = r || { ok: false, error: "network" }; return r; }); };
+  N.installUpdate = function () { return Promise.resolve(ni.apply(N, arguments)).then(function (r) { lastInstall = r || { ok: false }; return r; }); };
+  /* "Install right away when I press Check for updates" (the switch on the Updates card; its default is that card's) */
+  function nowOn() { var d = true; try { var s = document.getElementById("ag-updcard"), m = s && /NOW_DEFAULT = (true|false)/.exec(s.textContent); if (m) d = m[1] === "true"; var v = localStorage.getItem("ag-upd-now"); return v === null ? d : v === "1"; } catch (e) { return d; } }
+  var o, els = {};
+  function build() {
+    if (o) return;
+    o = document.createElement("div"); o.id = "agus"; o.hidden = true; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Check for updates");
+    o.innerHTML = '<div class="in"><div class="hd"><div class="sp"></div><div class="ct"><h2></h2><p class="ln"></p></div><div class="act"><button type="button" class="ghost small" data-u="back" hidden>Back to the app</button><small class="uhint"></small></div></div><div class="tl" aria-live="polite"></div></div>';
+    o.addEventListener("click", function (e) { var b = e.target.closest("button[data-u]"); if (!b) return; var a = b.getAttribute("data-u");
+      if (a === "back" || a === "later") close(); else if (a === "retry") run(); else if (a === "go") install(); });
+    o.addEventListener("keydown", function (e) { if (e.key === "Escape" && !busy) { e.preventDefault(); e.stopPropagation(); close(); } });
+    document.body.appendChild(o);
+  }
+  function clock() { try { return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }); } catch (e) { return ""; } }
+  function line(key, st, title, sub) {
+    var e = els[key];
+    if (!e) { e = document.createElement("div"); e.className = "e"; e.innerHTML = '<time></time><i class="dt"></i><div><b></b><small></small><div class="ubar"><i></i></div></div>'; o.querySelector(".tl").appendChild(e); els[key] = e; }
+    e.className = "e u" + st; if (!e.querySelector("time").textContent || st === "now") e.querySelector("time").textContent = clock();
+    if (title != null) e.querySelector("b").textContent = title;
+    e.querySelector("small").textContent = sub || "";
+    return e;
+  }
+  function head(title, note, state) { o.querySelector("h2").textContent = title; o.querySelector(".ln").textContent = note || ""; o.classList.toggle("done", !!state); o.classList.toggle("ubad", state === "bad"); o.classList.toggle("uask", state === "ask"); }
+  function ask(html) { var a = o.querySelector(".ask"); if (a) a.remove(); if (!html) return; a = document.createElement("div"); a.className = "ask"; a.innerHTML = html; o.querySelector(".in").appendChild(a); var f = a.querySelector("button"); if (f) try { f.focus(); } catch (e) {} }
+  /* Under "Back to the app": the seconds left before the screen closes by itself (that switch on, and everything went
+     through), or a line saying that switch exists (when it is off). */
+  var hintT = 0;
+  function hint(secs, tip) { clearInterval(hintT); hintT = 0; var h = o.querySelector(".uhint"); if (!h) return;
+    if (secs) { var left = secs, say = function () { h.textContent = "Closes by itself in " + left + " s"; }; say(); hintT = setInterval(function () { left--; if (left <= 0) { clearInterval(hintT); hintT = 0; return; } say(); }, 1000); }
+    else h.textContent = tip ? "Tip: this screen can close by itself. Turn it on in Settings, under Updates." : ""; }
+  function back(on, ok) { o.querySelector('[data-u="back"]').hidden = !on; var s = window.agUpdClose ? window.agUpdClose() : 0; hint(on && ok ? s : 0, on && !!ok && !s && !!window.agUpdClose); }
+  function open() { build(); clearTimeout(closeT); hint(0, false); els = {}; o.querySelector(".tl").textContent = ""; ask(""); back(false); o.hidden = false; o.tabIndex = -1; try { o.focus(); } catch (e) {} window.agUpdScreenOpen = true; }
+  function close() { if (!o || busy) return; clearTimeout(closeT); hint(0, false); o.hidden = true; window.agUpdScreenOpen = false; }
+  function closeSoon() { var s = window.agUpdClose ? window.agUpdClose() : 0; if (s > 0) closeT = setTimeout(close, s * 1000); }
+  function said() { var U = g("updUI"); return U && U.txt ? U.txt.textContent : ""; }       // the app's own sentence (already in your language)
+  async function run() {
+    if (busy) return; busy = true; open(); head("Checking for updates…", ""); line("check", "now", "Checking for updates…");
+    lastCheck = null;
+    try { await origCheck.call(window, true); } catch (e) { lastCheck = lastCheck || { ok: false, error: "network" }; }
+    busy = false;
+    var r = lastCheck, U = g("updUI");
+    if (!r || !r.ok) { line("check", "bad", "Couldn't check for updates", said()); head("Something went wrong", "", "bad"); ask('<button type="button" class="small" data-u="retry">Try again</button>'); back(true); return; }
+    if (!r.available) { line("check", "ok", "Checked"); line("end", "ok", "Up to date", "You have " + r.current); head("Up to date", "", "ok"); back(true, true); closeSoon(); return; }
+    line("check", "ok", "Checked"); line("ver", "ok", "Version " + r.latest + " is available", "You have " + r.current);
+    if (nowOn()) return install();
+    head("Update available", "", "ask"); ask('<button type="button" class="small" data-u="go">Update now</button><button type="button" class="ghost small" data-u="later">Later</button>'); back(false);
+  }
+  async function install() {
+    if (busy) return; busy = true; build(); if (o.hidden) { open(); var U0 = g("updUI"); line("ver", "ok", "Version " + ((U0 && U0.latest) || "") + " is available", U0 && U0.current ? "You have " + U0.current : ""); }
+    ask(""); back(false); head("Updating…", ""); var d = line("dl", "now", "Downloading the update…"); d.querySelector(".ubar i").style.width = "3%";
+    lastInstall = undefined; inInstall = true;
+    try { if (window.agUpdInstall) await window.agUpdInstall(); else await origInstall.call(window); } catch (e) {} finally { inInstall = false; busy = false; }
+    if (lastInstall && lastInstall.ok) { line("dl", "ok", "Downloaded"); line("inst", "now", "Installing. The app reopens in a moment."); head("Updating…", ""); return; }
+    if (lastInstall === undefined) { line("dl", "ok", "Not installed", "You can update later with Check for updates."); head("Update available", "", "ask"); ask('<button type="button" class="small" data-u="go">Update now</button><button type="button" class="ghost small" data-u="later">Later</button>'); return; }
+    line("dl", "bad", "Couldn't install the update", said()); head("Something went wrong", "", "bad"); ask('<button type="button" class="small" data-u="go">Try again</button>'); back(true);
+  }
+  try { if (window.native && window.native.onUpdateProgress) window.native.onUpdateProgress(function (pct) { var e = els.dl; if (e && busy) { e.querySelector(".ubar i").style.width = Math.max(3, Math.min(100, pct)) + "%"; e.querySelector("small").textContent = pct + "%"; } }); } catch (e) {}
+  var wc = function (manual) { if (!manual) return origCheck.apply(this, arguments); return run(); };
+  wc.agScreen = true; wc.agNow = true;         // (agNow: the Updates card leaves installing right away to this screen)
+  var wi = function () { if (inInstall) return origInstall.apply(this, arguments); return install(); };
+  try { window.checkUpdates = wc; window.installUpdate = wi; } catch (e) {}
+  window.agUpdScreen = { open: run, close: close };
+})();
+</script>
 <script id="ag-updcard">
 (function () {
   /* "Install right away when I press Check for updates": on = a check you start yourself (the button, or pulling down)
@@ -1413,10 +1771,15 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   function nowOn() { try { var v = localStorage.getItem(NOW_KEY); return v === null ? NOW_DEFAULT : v === "1"; } catch (e) { return NOW_DEFAULT; } }
   function nowSet(on) { try { localStorage.setItem(NOW_KEY, on ? "1" : "0"); } catch (e) {} }
   window.agUpdNow = nowOn;
+  // "Close the update screen by itself": off, the screen stays until you press Back; on, it closes after the seconds you set
+  // (only when everything went through). window.agUpdClose() gives those seconds, or 0 for "stay".
+  var CL_KEY = "ag-upd-close", CLS_KEY = "ag-upd-close-s";
+  function closeS() { try { var n = parseInt(localStorage.getItem(CLS_KEY), 10); return n >= 2 && n <= 120 ? n : 8; } catch (e) { return 8; } }
+  window.agUpdClose = function () { try { return localStorage.getItem(CL_KEY) === "1" ? closeS() : 0; } catch (e) { return 0; } };
   var APP = (document.querySelector("script[data-agname]") || { getAttribute: function () { return document.title; } }).getAttribute("data-agname") || document.title || "";
   var FR = /^fr/i.test(document.documentElement.lang || "");
-  var T = FR ? { now: "Installer tout de suite quand j'appuie sur Rechercher les mises à jour", nowWhy: "Activé : une nouvelle version trouvée par votre recherche s'installe aussitôt. Désactivé : l'app dit seulement ce qu'elle a trouvé et attend que vous appuyiez sur Mettre à jour.", h: "Mises à jour", chk: "Rechercher les mises à jour", force: "Forcer la mise à jour", sure: "Toucher encore pour réinstaller", cmdH: "Une fenêtre d'invite de commandes va s'afficher quelques secondes", cmd1: "Pour installer la mise à jour, l'app lance l'invite de commandes de Windows : une petite fenêtre noire qui attend que l'app se ferme, met la nouvelle version à la place de l'ancien .exe, rouvre l'app et se ferme toute seule.", cmd2: "Rien d'autre n'y est lancé et rien n'est installé ailleurs. Ne la fermez pas pendant qu'elle travaille.", cmdYes: "Installer la mise à jour", cmdNo: "Pas maintenant", cancel: "Pas installée.", why: "Forcer réinstalle la toute dernière version, même si c'est déjà celle-ci (utile quand une mise à jour est restée bloquée). Windows : pendant qu'une mise à jour s'installe, une petite fenêtre noire d'invite de commandes peut s'afficher quelques secondes. C'est l'invite de commandes de Windows, lancée par l'app : elle attend que l'app se ferme, met la nouvelle version à la place de l'ancien .exe, rouvre l'app et se ferme toute seule.", busy: "Un instant…", top: "La réponse s'affiche en haut de la fenêtre.", fail: "Ça n'a pas marché : " }
-                 : { now: "Install right away when I press Check for updates", nowWhy: "On: a new version found by a check you start yourself installs at once. Off: the app only says what it found and waits for you to press Update.", h: "Updates", chk: "Check for updates", force: "Force update", sure: "Tap again to reinstall it", cmdH: "A command window will show for a few seconds", cmd1: "To install the update, the app starts Windows' own command prompt: a small black window that waits for the app to close, puts the new version in place of the old .exe, opens the app again, and closes by itself.", cmd2: "Nothing else runs in it, and nothing is installed anywhere else. Don't close it while it works.", cmdYes: "Install the update", cmdNo: "Not now", cancel: "Not installed.", why: "Force update downloads the newest version and installs it again, even when it's the one you have (handy when an update got stuck). Windows: while an update installs, a small black command window can show for a few seconds. It's Windows' own command prompt, started by the app: it waits for the app to close, puts the new version in place of the old .exe, opens the app again, and closes by itself.", busy: "One moment…", top: "The answer shows at the top of the window.", fail: "That didn't work: " };
+  var T = FR ? { cl: "Fermer l'écran de mise à jour tout seul", clWhy: "Désactivé : l'écran reste jusqu'à ce que vous appuyiez sur Retour. Activé : il se ferme après le nombre de secondes choisi, quand tout s'est bien passé (s'il y a un échec, il reste).", clS: "secondes", now: "Installer tout de suite quand j'appuie sur Rechercher les mises à jour", nowWhy: "Activé : une nouvelle version trouvée par votre recherche s'installe aussitôt. Désactivé : l'app dit seulement ce qu'elle a trouvé et attend que vous appuyiez sur Mettre à jour.", h: "Mises à jour", chk: "Rechercher les mises à jour", force: "Forcer la mise à jour", sure: "Toucher encore pour réinstaller", cmdH: "Une fenêtre d'invite de commandes va s'afficher quelques secondes", cmd1: "Pour installer la mise à jour, l'app lance l'invite de commandes de Windows : une petite fenêtre noire qui attend que l'app se ferme, met la nouvelle version à la place de l'ancien .exe, rouvre l'app et se ferme toute seule.", cmd2: "Rien d'autre n'y est lancé et rien n'est installé ailleurs. Ne la fermez pas pendant qu'elle travaille.", cmdYes: "Installer la mise à jour", cmdNo: "Pas maintenant", cancel: "Pas installée.", why: "Forcer réinstalle la toute dernière version, même si c'est déjà celle-ci (utile quand une mise à jour est restée bloquée). Windows : pendant qu'une mise à jour s'installe, une petite fenêtre noire d'invite de commandes peut s'afficher quelques secondes. C'est l'invite de commandes de Windows, lancée par l'app : elle attend que l'app se ferme, met la nouvelle version à la place de l'ancien .exe, rouvre l'app et se ferme toute seule.", busy: "Un instant…", top: "La réponse s'affiche en haut de la fenêtre.", fail: "Ça n'a pas marché : " }
+                 : { cl: "Close the update screen by itself", clWhy: "Off: the screen stays until you press Back. On: it closes after the seconds you set, when everything went through (if something failed, it stays).", clS: "seconds", now: "Install right away when I press Check for updates", nowWhy: "On: a new version found by a check you start yourself installs at once. Off: the app only says what it found and waits for you to press Update.", h: "Updates", chk: "Check for updates", force: "Force update", sure: "Tap again to reinstall it", cmdH: "A command window will show for a few seconds", cmd1: "To install the update, the app starts Windows' own command prompt: a small black window that waits for the app to close, puts the new version in place of the old .exe, opens the app again, and closes by itself.", cmd2: "Nothing else runs in it, and nothing is installed anywhere else. Don't close it while it works.", cmdYes: "Install the update", cmdNo: "Not now", cancel: "Not installed.", why: "Force update downloads the newest version and installs it again, even when it's the one you have (handy when an update got stuck). Windows: while an update installs, a small black command window can show for a few seconds. It's Windows' own command prompt, started by the app: it waits for the app to close, puts the new version in place of the old .exe, opens the app again, and closes by itself.", busy: "One moment…", top: "The answer shows at the top of the window.", fail: "That didn't work: " };
   function has(n) { try { return typeof window[n] !== "undefined" || eval("typeof " + n + " !== 'undefined'"); } catch (e) { return false; } }
   function g(n) { try { return eval(n); } catch (e) { return undefined; } }       // the app's own top-level names (let/const included)
   function note(r) { return r && typeof r === "object" ? (r.note || r.message || (r.ok === false ? T.fail + (r.error || "") : "")) : typeof r === "string" ? r : ""; }
@@ -1449,7 +1812,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       var N = g("NATIVE"), U = g("updUI");
       if (!N.kind) return FR ? "Les mises à jour passent par l'app Windows ou Android." : "Updates come through the Windows or Android app.";
       var r = (await N.checkUpdate()) || { ok: false };
-      if (!r.ok) return T.fail + (r.error === "no-token" ? "update checks aren't set up in this build." : "couldn't reach GitHub.");
+      if (!r.ok) return T.fail + "couldn't reach GitHub.";
       U.latest = r.latest; U.info = r.info || null; U.current = r.current; U.availNow = true;
       await g("installUpdate")(); return U.txt ? U.txt.textContent : "";
     }
@@ -1520,12 +1883,18 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     if (!document.getElementById("agu-css")) { var st = document.createElement("style"); st.id = "agu-css"; st.textContent = "#ag-upd .agu-sw{display:flex!important;flex-direction:row!important;align-items:center!important;gap:12px!important;padding:2px 0 10px!important;margin:0!important;border:0!important;cursor:pointer;text-align:left}#ag-upd .agu-t{flex:1 1 auto!important;min-width:0;font-size:15px}#ag-upd .agu-t small{display:block;font-weight:400;opacity:.7;font-size:12.5px;margin-top:2px}#ag-upd .agu-tg{position:relative!important;display:block!important;width:46px!important;height:26px!important;flex:0 0 auto!important;margin:0!important}#ag-upd .agu-tg input{position:absolute!important;left:0!important;top:0!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;opacity:0!important;cursor:pointer;z-index:1}#ag-upd .agu-tg i{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:999px;background:var(--line,#2c3038);transition:background .15s;pointer-events:none}#ag-upd .agu-tg i::after{content:\"\";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--dim,#9aa1ad);transition:transform .15s,background .15s}#ag-upd .agu-tg input:checked+i{background:rgba(227,179,65,.35)}#ag-upd .agu-tg input:checked+i::after{transform:translateX(20px);background:var(--gold,#e3b341)}#ag-upd .agu-tg input:focus-visible+i{outline:2px solid var(--gold,#e3b341);outline-offset:2px}"; document.head.appendChild(st); }   // the switch: the same toggle as the app's other switches, on the right
     c.innerHTML = '<div class="sec" style="margin-top:0">' + T.h + '</div>' +
       '<label class="agu-sw"><span class="agu-t">' + T.now + '<small>' + T.nowWhy + '</small></span><span class="agu-tg"><input type="checkbox" id="ag-upd-now"><i></i></span></label>' +
+      (window.agHasUpdScreen ? '<label class="agu-sw"><span class="agu-t">' + T.cl + '<small>' + T.clWhy + '</small></span><span class="agu-tg"><input type="checkbox" id="ag-upd-cl"><i></i></span></label>' +
+      '<div id="ag-upd-clrow" style="display:flex;align-items:center;gap:8px;padding:0 0 12px"><input type="number" id="ag-upd-cls" min="2" max="120" step="1" inputmode="numeric" style="width:84px;margin:0"><span style="font-size:13.5px;opacity:.8">' + T.clS + '</span></div>' : '') +
       '<div class="ag-row" style="padding-top:2px"><div class="ag-t"><span id="ag-upd-v"></span><small>' + T.why + '</small></div></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ghost small" id="ag-upd-c" style="flex:1 1 180px;margin:0">' + T.chk + '</button><button type="button" class="ghost small" id="ag-upd-f" style="flex:1 1 180px;margin:0">' + T.force + '</button></div>' +
       '<div id="ag-upd-m" style="margin-top:8px;font-size:13px;opacity:.85;min-height:1em"></div>';
     var m = c.querySelector("#ag-upd-m"), bc = c.querySelector("#ag-upd-c"), bf = c.querySelector("#ag-upd-f"), armed = 0;
     function say(t) { m.textContent = t || ""; }
     var nw = c.querySelector("#ag-upd-now"); nw.checked = nowOn(); nw.onchange = function () { nowSet(nw.checked); };
+    var cl = c.querySelector("#ag-upd-cl"), cs = c.querySelector("#ag-upd-cls"), cr = c.querySelector("#ag-upd-clrow");
+    if (cl) { cl.checked = window.agUpdClose() > 0; cs.value = closeS(); cr.style.display = cl.checked ? "flex" : "none";
+      cl.onchange = function () { try { localStorage.setItem(CL_KEY, cl.checked ? "1" : "0"); } catch (e) {} cr.style.display = cl.checked ? "flex" : "none"; };
+      cs.onchange = function () { var n = Math.max(2, Math.min(120, parseInt(cs.value, 10) || 8)); cs.value = n; try { localStorage.setItem(CLS_KEY, String(n)); } catch (e) {} }; }
     bc.onclick = async function () {
       bc.disabled = true; say(T.busy);
       try {
@@ -1610,10 +1979,19 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     ".ag-secroot>.ag-seccard{display:block;box-sizing:border-box;border:1px solid;border-radius:12px;background:var(--card,var(--panel,#111318));padding:16px 18px;margin:14px 0}" +
     // the whole of Settings sits in one panel titled "Settings", its cards set apart by a gap
     ".ag-secroot.ag-secpanel{border:1px solid var(--line,#2c3038)!important;border-radius:14px!important;padding:22px 22px 6px!important;background:rgba(127,127,127,.05);box-sizing:border-box}" +
-    ".ag-secroot .ag-sectitle{font-size:26px!important;font-weight:800!important;color:var(--gold,#e3b341)!important;margin:0 0 20px!important;padding:0!important;line-height:1.2;text-transform:none;letter-spacing:0}" +
+    ".ag-secroot .ag-sectitle{font-family:inherit!important;font-size:26px!important;font-weight:800!important;color:var(--gold,#e3b341)!important;margin:0 0 20px!important;padding:0!important;line-height:1.2;text-transform:none;letter-spacing:0}" +
     ".ag-secroot>.card,.ag-secroot>.ag-seccard,.ag-secroot>section,.ag-secroot>div:not(.card):not(.ag-seccard)>.card,.ag-secroot>#ag-danger{margin:0 0 24px!important}" +
     "@media (max-width:560px){.ag-secroot.ag-secpanel{padding:14px 12px 2px!important}.ag-secroot>.card,.ag-secroot>.ag-seccard,.ag-secroot>section,.ag-secroot>div:not(.card):not(.ag-seccard)>.card,.ag-secroot>#ag-danger{margin:0 0 16px!important}}" +
-    "html:not(.ag-sec-off) .ag-sec-folded{display:none!important}.ag-sec-empty{display:none!important}";
+    // the row under the title: search, Expand all, Collapse all
+    ".ag-secroot>.ag-sectools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 20px!important;column-span:all;-webkit-column-span:all}" +
+    ".ag-secroot>.ag-sectools input{flex:1 1 220px;min-width:0;font:inherit;font-size:14px;color:inherit;background:var(--card,var(--panel,#111318));border:1px solid var(--line,#2c3038);border-radius:10px;padding:9px 12px;margin:0;box-sizing:border-box;height:auto;width:auto}" +
+    ".ag-secroot>.ag-sectools input:focus{outline:none;border-color:var(--gold,#e3b341)}" +
+    ".ag-secroot>.ag-sectools button{flex:none;font:inherit;font-size:13.5px;font-weight:600;color:inherit;background:transparent;border:1px solid var(--line,#2c3038);border-radius:10px;padding:9px 13px;margin:0;cursor:pointer;white-space:nowrap;width:auto;min-width:0;height:auto}" +
+    ".ag-secroot>.ag-sectools button:hover{border-color:var(--gold,#e3b341);color:var(--gold,#e3b341)}" +
+    ".ag-secroot>.ag-secnone{column-span:all;-webkit-column-span:all;opacity:.75;margin:0 0 20px}" +
+    "html.ag-sec-off .ag-secroot>.ag-sectools,html.ag-sec-off .ag-secroot>.ag-secnone{display:none!important}" +
+    "html:not(.ag-sec-off) .ag-sec-nomatch{display:none!important}" +
+    "html:not(.ag-sec-off):not(.ag-sec-q) .ag-sec-folded{display:none!important}.ag-sec-empty{display:none!important}";
   var folded = {}; try { folded = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
   var save = function () { try { localStorage.setItem(KEY, JSON.stringify(folded)); } catch (e) {} };
   var keyOf = function (h) { return String(h.getAttribute("data-agen") || h.getAttribute("data-agsec") || h.textContent || "").replace(/\s+/g, " ").trim().toLowerCase(); };
@@ -1635,6 +2013,37 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     body(h).forEach(function (b) { b.classList.toggle("ag-sec-folded", f); });
   }
   function toggle(h) { var k = keyOf(h); if (folded[k]) delete folded[k]; else folded[k] = 1; save(); paint(h); }
+  // ---- the row under the title: search the settings, Expand all, Collapse all ----
+  var heads = [], query = "";
+  var UNITS = ":scope>.card,:scope>.ag-seccard,:scope>section,:scope>.box,:scope>div:not(.card):not(.ag-seccard):not(.ag-sectools):not(.ag-secnone)>.card,:scope>#ag-danger";
+  var norm = function (t) { t = String(t || "").toLowerCase(); try { t = t.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e) {} return t.replace(/\s+/g, " ").trim(); };
+  function setAll(fold) { heads.forEach(function (h) { var k = keyOf(h); if (!k) return; if (fold) folded[k] = 1; else delete folded[k]; }); save(); heads.forEach(paint); }
+  function filter(r) {
+    var q = norm(query), words = q ? q.split(" ") : [], shown = 0;
+    document.documentElement.classList.toggle("ag-sec-q", !!q);               // while searching, every group that matches is shown open
+    [].forEach.call(r.querySelectorAll(UNITS), function (c) {
+      if (c.classList.contains("ag-sec-empty")) return;
+      var t = q ? norm(c.textContent + " " + [].map.call(c.querySelectorAll("input[placeholder],[title]"), function (e) { return (e.getAttribute("placeholder") || "") + " " + (e.getAttribute("title") || ""); }).join(" ")) : "";
+      var hit = !q || words.every(function (w) { return t.indexOf(w) >= 0; });
+      c.classList.toggle("ag-sec-nomatch", !hit); if (hit && !c.hidden && c.style.display !== "none") shown++;
+    });
+    var none = r.querySelector(":scope>.ag-secnone"); if (none) none.hidden = !(q && !shown);
+  }
+  function tools(r, after) {
+    var t = r.querySelector(":scope>.ag-sectools");
+    if (!t) {
+      t = document.createElement("div"); t.className = "ag-sectools"; t.setAttribute("data-ag-nosetup", "");
+      var inp = document.createElement("input"); inp.type = "search"; inp.id = "ag-secsearch"; inp.placeholder = "Search the settings"; inp.setAttribute("aria-label", "Search the settings"); inp.autocomplete = "off"; inp.spellcheck = false;
+      inp.addEventListener("input", function () { query = inp.value; filter(r); });
+      inp.addEventListener("keydown", function (e) { if (e.key === "Escape" && inp.value) { inp.value = ""; query = ""; filter(r); e.stopPropagation(); } });
+      var ex = document.createElement("button"); ex.type = "button"; ex.textContent = "Expand all"; ex.title = "Opens every group of settings"; ex.onclick = function () { setAll(false); };
+      var co = document.createElement("button"); co.type = "button"; co.textContent = "Collapse all"; co.title = "Folds every group of settings down to its title"; co.onclick = function () { setAll(true); };
+      t.appendChild(inp); t.appendChild(ex); t.appendChild(co);
+      var none = document.createElement("div"); none.className = "ag-secnone"; none.setAttribute("data-ag-nosetup", ""); none.textContent = "No setting has those words."; none.hidden = true;
+      r.insertBefore(none, after ? after.nextSibling : r.firstChild); r.insertBefore(t, none);
+    }
+    return t;
+  }
   var busy = false;
   function run() {
     var r = root(); if (!r) return;
@@ -1651,6 +2060,12 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       var tt = r.querySelector(":scope>.ag-sectitle");
       if (!own && !tt) { tt = document.createElement("h2"); tt.className = "ag-sectitle"; tt.setAttribute("data-ag-nosetup", ""); tt.textContent = "Settings"; r.insertBefore(tt, r.firstChild); }
       else if (own && tt) tt.remove();
+      if (!r.hasAttribute("data-ag-nosecpanel")) {
+        // under the title: the shared one, or the app's own (then under the part of the page that holds it)
+        var under = r.querySelector(":scope>.ag-sectitle");
+        if (!under) { under = [].filter.call(r.querySelectorAll(":scope>h1,:scope>h2,:scope>*>h1,:scope>*>h2"), function (c) { return !c.closest(".card,.ag-seccard," + KIT) && !c.hidden && c.style.display !== "none"; })[0] || null; while (under && under.parentNode !== r) under = under.parentNode; }
+        tools(r, under);
+      }
       // the tray switches and the folder lines an app shows without a title of their own get a "Window" card
       var tr = document.getElementById("trayRow");
       if (tr && r.contains(tr) && !tr.closest("#ag-wincard")) {
@@ -1665,6 +2080,9 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
           r.insertBefore(wc, host.parentNode === r ? host.nextSibling : null);
         }
       }
+      // a line the app marks as a window setting (data-ag-win-row: "Start with Windows" kept in another card, say)
+      // sits with the tray switches, right under them
+      if (tr && r.contains(tr)) [].forEach.call(r.querySelectorAll("[data-ag-win-row]"), function (e) { var card = tr.firstElementChild && tr.firstElementChild.classList.contains("card") ? tr.firstElementChild : null, into = card || tr.parentNode; if (e.parentNode !== into) { emptied.push(e.parentNode); if (card) card.appendChild(e); else into.insertBefore(e, tr.nextSibling); } });
       var hs = [].slice.call(r.querySelectorAll(HEAD)).filter(function (h) { return alone(h) && !h.closest("#ag-danger") && !h.closest(".ag-sec-empty"); });
       // the same group twice (the app's own "Updates" and the Updates card): one group, in the card
       var first = {};
@@ -1710,6 +2128,8 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
         h.classList.toggle("ag-sec-mid", !!p);
         paint(h);
       });
+      heads = hs.filter(function (h) { return !h.classList.contains("ag-sec-empty"); });
+      if (r.querySelector(":scope>.ag-sectools")) filter(r);
     } finally { setTimeout(function () { busy = false; }, 0); }
   }
   function go() {
@@ -1729,13 +2149,56 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
 <style id="ag-wide">
 html body{max-width:none!important}
 body>main,body>.wrap,body>.app,body>#app,body>.page,body>.container,main>.wrap{max-width:none!important}
-@media (min-width:1100px){
-  .ag-secroot:not([data-ag-nosecpanel]){column-count:2;column-gap:18px}
-  .ag-secroot:not([data-ag-nosecpanel])>*{break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid}
-  .ag-secroot:not([data-ag-nosecpanel])>.ag-sectitle{column-span:all}
-}
-@media (min-width:1900px){.ag-secroot:not([data-ag-nosecpanel]){column-count:3}}
+#ag-setup-o .ag-sectitle,#ag-setup-o .ag-sectools{display:none!important}
 </style>
+<style id="ag-style">
+/* :where() keeps these weaker than any rule an app wrote for its own boxes */
+:where(input:not([type]),input[type=text],input[type=search],input[type=email],input[type=tel],input[type=url],input[type=password],input[type=number],input[type=date],input[type=time],input[type=datetime-local],textarea,select){
+  background:var(--well,var(--card2,#12141a));color:var(--text,inherit);border:1px solid var(--line,#2c3038);border-radius:10px;padding:10px 12px;font:inherit;outline:none;min-width:0;box-sizing:border-box}
+:where(input:not([type]),input[type=text],input[type=search],input[type=email],input[type=tel],input[type=url],input[type=password],input[type=number],input[type=date],input[type=time],input[type=datetime-local],textarea,select):focus{border-color:var(--gold,#e3b341)}
+:where(input,textarea)::placeholder{color:var(--dim,var(--muted,#8b93a1));opacity:.8}
+input::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.75}
+/* One layout for every page, done by the browser alone (no script places anything): where a page stacks two or more
+   cards, they go in columns, as many as fit (each at least 520 px wide), and in each column the cards sit right under
+   each other, with no row to line up with the column beside it. Nothing folds, so the columns stay as they are.
+   What isn't a card (a title, a search row, a row of tiles) and a card with a video keeps the whole width. A short "nothing here" note (.empty) flows with the cards.
+   :where() gives these rules no weight, so a page's own rule always wins. A page opts out with data-ag-nocols on the
+   element that holds its cards. */
+:where(:not(.card,.ag-seccard,[data-ag-nocols]):has(> :is(.card,.ag-seccard) ~ :is(.card,.ag-seccard))){columns:4 520px;column-gap:12px}
+/* never more columns than cards: two cards share the window in halves, three in thirds (no empty column beside them) */
+:where(:not(.card,.ag-seccard,[data-ag-nocols]):has(> :is(.card,.ag-seccard) ~ :is(.card,.ag-seccard))):not(:has(> :is(.card,.ag-seccard) ~ :is(.card,.ag-seccard) ~ :is(.card,.ag-seccard))){columns:2 520px}
+:where(:not(.card,.ag-seccard,[data-ag-nocols]):has(> :is(.card,.ag-seccard) ~ :is(.card,.ag-seccard))):has(> :is(.card,.ag-seccard) ~ :is(.card,.ag-seccard) ~ :is(.card,.ag-seccard)):not(:has(> :is(.card,.ag-seccard) ~ :is(.card,.ag-seccard) ~ :is(.card,.ag-seccard) ~ :is(.card,.ag-seccard))){columns:3 520px}
+:where(:not(.card,.ag-seccard,[data-ag-nocols]):has(> :is(.card,.ag-seccard) ~ :is(.card,.ag-seccard))) > :is(.card,.ag-seccard,#ag-danger){margin:0 0 12px!important;break-inside:avoid;-webkit-column-break-inside:avoid}
+:where(:not(.card,.ag-seccard,[data-ag-nocols]):has(> :is(.card,.ag-seccard) ~ :is(.card,.ag-seccard))) > :where(:not(.card,.ag-seccard,#ag-danger,.empty)),
+:where(:not(.card,.ag-seccard,[data-ag-nocols]):has(> :is(.card,.ag-seccard) ~ :is(.card,.ag-seccard))) > :where(.card,.ag-seccard):has(video,iframe,[data-ag-size=all]){column-span:all;-webkit-column-span:all}
+/* Nothing folds: a group of settings and a card with a title are always open, without an arrow and without Expand all /
+   Collapse all. Two things stay folded on purpose: the Danger zone and the Language list. (Rows that open for their
+   detail, and piles of dismissed or archived things, are not groups and keep working as they do.) */
+.ag-secroot .ag-sech{cursor:default!important}
+.ag-secroot .ag-sech::after{display:none!important}
+.ag-secroot>.ag-sectools>button{display:none!important}
+details.card>summary{cursor:default;list-style:none}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::marker{content:""}
+</style>
+<script id="ag-nofold">
+/* Nothing folds (see the style above): the groups of Settings and the cards with a title are opened and stay open. */
+(function () {
+  function open() {
+    var f = document.querySelectorAll(".ag-sec-folded"), i; for (i = 0; i < f.length; i++) f[i].classList.remove("ag-sec-folded");
+    var d = document.querySelectorAll("details.card:not([open])"); for (i = 0; i < d.length; i++) d[i].open = true;
+  }
+  function stop(e) { var t = e.target && e.target.closest ? e.target : null; if (!t) return;
+    if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+    if (t.closest("a,button,input,select,textarea,label")) return;
+    var h = t.closest(".ag-secroot .ag-sech"), s = t.closest("details.card>summary");
+    if (h && !h.closest("#ag-danger")) { e.stopPropagation(); if (e.type === "keydown") e.preventDefault(); }
+    else if (s) { e.preventDefault(); } }
+  document.addEventListener("click", stop, true); document.addEventListener("keydown", stop, true);
+  function go() { open(); setInterval(open, 400); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+})();
+</script>
 <!-- hub bar: a slim bar at the bottom of the app that goes through the other aGolden apps (icon, name, one line)
      with a "Get aGoldenHub" button that opens aGoldenHub's page, and the same in a card in Settings (with the switch that
      shows or hides the bar). Not in aGoldenHub itself. data-agbar="settings" on this script: only the Settings card. -->
@@ -1769,6 +2232,8 @@ body>main,body>.wrap,body>.app,body>#app,body>.page,body>.container,main>.wrap{m
     ".agh-get img{width:18px;height:18px}.agh-get:hover{background:rgba(227,179,65,.26)!important}" +
     "#ag-hb .agh-x{flex:0 0 auto;margin:0!important;padding:4px 6px!important;border:0!important;background:transparent!important;color:var(--dim,#9a9aa0)!important;font-size:15px!important;cursor:pointer;width:auto!important;min-height:0!important}" +
     "html.ag-hb-on body{padding-bottom:44px!important;padding-bottom:calc(44px + env(safe-area-inset-bottom))!important;box-sizing:border-box}" +
+    // never over the start setup (a full-screen page with its own buttons at the bottom): the bar waits until it is closed
+    "html:has(#ag-setup-o) #ag-hb{display:none!important}" +
     "@media (max-width:520px){#ag-hb .agh-more{display:none}.agh-roll span{display:none}}" +
     "@media (max-width:360px){.agh-get .agh-t{display:none}}" +
     "@media (prefers-reduced-motion:reduce){.agh-roll{transition:none}}" +

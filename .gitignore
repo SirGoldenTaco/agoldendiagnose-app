@@ -2,4 +2,3 @@ node_modules/
 dist/
 desktop/web/
 desktop/native/
-desktop/update-config.json

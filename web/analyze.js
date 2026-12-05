@@ -1,3 +1,7 @@
+/* Temperatures are kept in °C everywhere and written in the unit chosen in Settings (°C, °F or K). */
+function tUnit() { try { return globalThis.AG_TU || (typeof localStorage !== "undefined" && localStorage.getItem("agdTempUnit")) || "C"; } catch (e) { return globalThis.AG_TU || "C"; } }
+function tU(c) { const u = tUnit(); return u === "F" ? Math.round(c * 9 / 5 + 32) + " °F" : u === "K" ? Math.round(c + 273.15) + " K" : Math.round(c) + " °C"; }
+function setTUnit(u) { globalThis.AG_TU = u === "F" || u === "K" ? u : "C"; try { if (typeof localStorage !== "undefined") localStorage.setItem("agdTempUnit", globalThis.AG_TU); } catch (e) {} }
 /* aGoldenDiagnose: reading a report. Given everything that was collected when a game ended, say in plain words what
  * most likely happened and what to try. Pure functions (no window, no files): the app's page uses them to show a
  * report, and the Windows side uses LOG_PATTERNS while it collects the logs. */
@@ -165,7 +169,7 @@ function clip(s, n) {
       why = gpuEv.length ? (r.platform === "linux" ? "The system log recorded the graphics driver failing right when the game ended: “" + clip(gpuEv[0].message, 220) + "”" : "Windows recorded the graphics driver failing right when the game ended (" + gpuEv[0].provider + " event " + gpuEv[0].id + ").") : mod && mod.kind === "gpu" ? "The crash happened inside " + mod.what + " (" + modName + ")." : tag("gpu").length ? "The game's own log says the graphics device was lost: “" + clip(tag("gpu").slice(-1)[0].text, 220) + "”" : "The game ended with a graphics-device error (" + hex(errCode) + ").";
       if (vramFull) { why += " Video memory was full at that moment (" + fmtMB(st.lastSysVram) + " of " + fmtMB(gpu0.vramMB) + ")."; tip("Lower texture quality, resolution or ray tracing: the card's memory was full."); }
       tip("Update the graphics driver; if it started after a driver update, go back to the previous one (a clean install with DDU helps).");
-      tip("Remove any GPU overclock or undervolt, and check temperatures" + (st.maxGpuTemp > 0 ? " (the card peaked at " + Math.round(st.maxGpuTemp) + " °C this session)." : "."));
+      tip("Remove any GPU overclock or undervolt, and check temperatures" + (st.maxGpuTemp > 0 ? " (the card peaked at " + tU(st.maxGpuTemp) + " this session)." : "."));
       tip("Cap the frame rate and turn off overlays (Discord, Steam, GeForce) to see if it stops.");
     } else if (tag("vram").length || (vramFull && (crashCode(code) || appErr))) {
       kind = "vram"; title = "The game ran out of video memory";
@@ -251,7 +255,7 @@ function clip(s, n) {
     if (dur > 0 && dur < 90000 && kind !== "normal" && kind !== "unknown") { find("warn", "It ended " + fmtDur(dur) + " after starting", "A crash at startup usually means damaged or missing files, a missing runtime, or something blocking the game (antivirus, anti-cheat, an overlay)."); tip("Verify the game's files and restart the PC; if it still stops at startup, reinstall the Visual C++ runtimes."); }
     if (whea.length) find("bad", "Windows recorded hardware errors", whea.length + " WHEA event(s) this session: the processor, memory or a PCIe device reported a fault. That points to unstable hardware (overclock, memory profile, heat, or a failing part), not to the game.");
     if (diskEv.length) { find("bad", "Windows recorded drive errors", diskEv.length + " disk / file-system error event(s) this session (" + [...new Set(diskEv.map((e) => e.provider))].join(", ") + "). A failing or badly connected drive causes crashes and freezes."); tip("Check that drive's health (SMART) and cable, and back up what matters on it."); }
-    if (st.maxGpuTemp >= 87) { find("warn", "The graphics card ran hot", "It peaked at " + Math.round(st.maxGpuTemp) + " °C. Above about 85 °C cards throttle and can become unstable."); tip("Clean the PC's dust filters and fans, and check the case airflow."); }
+    if (st.maxGpuTemp >= 87) { find("warn", "The graphics card ran hot", "It peaked at " + tU(st.maxGpuTemp) + ". Above about " + tU(85) + " cards throttle and can become unstable."); tip("Clean the PC's dust filters and fans, and check the case airflow."); }
     if (vramFull && kind !== "vram" && kind !== "gpu") find("warn", "Video memory was full", fmtMB(st.lastSysVram) + " of " + fmtMB(gpu0.vramMB) + " in use at the end. Lower texture quality if you see stutter or crashes.");
     if (ramTight && kind !== "oom") find("warn", "Memory was almost full", (st.lastRamFree >= 0 ? fmtMB(st.lastRamFree) + " of RAM free" : "") + (st.lastCommit >= 0 ? " · " + Math.round(st.lastCommit) + "% committed" : "") + " at the end.");
     if (st.growMBh > 300 && dur > 20 * 60000) find("info", "The game's memory kept growing", "About " + fmtMB(st.growMBh) + " more every hour over this session (" + fmtMB(st.firstPm || 0) + " → " + fmtMB(st.lastPm || 0) + "). If it crashes after long sessions, that is a memory leak in the game: restarting it now and then avoids it.");
@@ -276,7 +280,7 @@ function clip(s, n) {
     if (errCode && errCode !== code) facts.push(["Error", hex(errCode) + (errInfo ? " · " + errInfo[0] : "")]);
     if (st.peakPm) facts.push(["Game memory", "peak " + fmtMB(st.peakPm) + (st.lastPm ? " · at the end " + fmtMB(st.lastPm) : "")]);
     if (st.peakVram) facts.push(["Game video memory", "peak " + fmtMB(st.peakVram) + (gpu0 && gpu0.vramMB ? " of " + fmtMB(gpu0.vramMB) : "")]);
-    if (st.maxGpuTemp > 0) facts.push(["Graphics card", "peak " + Math.round(st.maxGpuTemp) + " °C" + (st.maxGpuPower > 0 ? " · " + Math.round(st.maxGpuPower) + " W" : "")]);
+    if (st.maxGpuTemp > 0) facts.push(["Graphics card", "peak " + tU(st.maxGpuTemp) + "" + (st.maxGpuPower > 0 ? " · " + Math.round(st.maxGpuPower) + " W" : "")]);
     if (st.lastRamFree >= 0) facts.push(["PC memory at the end", fmtMB(st.lastRamFree) + " free" + (st.lastCommit >= 0 ? " · " + Math.round(st.lastCommit) + "% committed" : "")]);
     if (linux && r.exit && (r.exit.signal === "SIGKILL" || r.exit.signal === "SIGTERM") && kind === "error") {
       title = r.exit.signal === "SIGKILL" ? "The game was ended by force" : "The game was asked to close";

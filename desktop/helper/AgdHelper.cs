@@ -789,7 +789,7 @@ static class Program {
       case "health": return D("ok", true, "data", Health());
       case "gamecheck": return D("ok", true, "data", GameCheck());
       case "netdiag": return D("ok", true, "data", NetDiag(L(c, "from", Now() - 1000), L(c, "to", Now())));
-      case "pc": return D("ok", true, "pc", Pc(L(c, "top", 0) != 0));
+      case "pc": return D("ok", true, "pc", Pc(L(c, "top", 0) != 0, L(c, "mon", 0) != 0));
       case "temps": return (Dictionary<string, object>)Temps();
       case "net": return D("ok", true, "net", NetCheck(A(c, "hosts").Select(x => Convert.ToString(x)).ToList(), S(c, "name")));
       case "keepalive": { string ke = S(c, "exe"); bool on = L(c, "on", 0) != 0; if (on && !IsTheApp(ke)) return D("ok", false, "error", "keep alive only starts aGoldenDiagnose itself"); kaExe = ke; kaOn = on; return D("ok", true); }
@@ -806,14 +806,88 @@ static class Program {
   // ------------------------------------------------------------------ the whole PC (the PC tab), asked every few seconds
   static PerformanceCounter pcCpu; static int pcTick = 0; static long pcTopAt = 0;
   static readonly Dictionary<int, double> pcCpuPrev = new Dictionary<int, double>();
-  static object Pc(bool top) {
+  // ---- readings a monitoring tool already publishes on this PC: MSI Afterburner's shared memory ("MAHMSharedMemory").
+  // Read-only, and only when the switch for it is on: nothing is started, installed or sent. Used to fill a reading
+  // Windows didn't give this app (a temperature, a load, video memory, power), never to replace one it did.
+  static string Zs(byte[] b) { int n = Array.IndexOf(b, (byte)0); if (n < 0) n = b.Length; return Encoding.GetEncoding(1252).GetString(b, 0, n).Trim(); }          // Western code page: the degree sign of "°C" is not plain ASCII
+  static Dictionary<string, object> Mahm() {
+    try {
+      using (var mm = System.IO.MemoryMappedFiles.MemoryMappedFile.OpenExisting("MAHMSharedMemory", System.IO.MemoryMappedFiles.MemoryMappedFileRights.Read))
+      using (var v = mm.CreateViewAccessor(0, 0, System.IO.MemoryMappedFiles.MemoryMappedFileAccess.Read)) {
+        if (v.Capacity < 32 || v.ReadUInt32(0) != 0x4D41484D) return null;          // "MAHM" (another value while the tool is closing)
+        uint hdr = v.ReadUInt32(8), n = v.ReadUInt32(12), size = v.ReadUInt32(16);
+        if (hdr < 32 || size < 1304 || n == 0 || n > 1024) return null;
+        var b = new byte[260]; var names = new List<string>(); var units = new List<string>(); var vals = new List<double>();
+        for (uint i = 0; i < n; i++) {
+          long at = hdr + (long)i * size; if (at + size > v.Capacity) break;
+          v.ReadArray(at, b, 0, 260); string name = Zs(b); v.ReadArray(at + 260, b, 0, 260); string unit = Zs(b);
+          float val = v.ReadSingle(at + 1300);          // after the five 260-byte texts (name, units, their translations, format)
+          if (name.Length == 0 || float.IsNaN(val) || float.IsInfinity(val) || val > 1e30f || val < -1e30f) continue;          // "no reading" is stored as the largest number
+          names.Add(name); units.Add(unit); vals.Add(Math.Round((double)val, 2));
+        }
+        if (names.Count == 0) return null;
+        // With two graphics cards (one built into the processor, one real) the tool numbers them GPU1, GPU2…: the main one is the card
+        // with the most readings (fans, power, clocks), and between equals the one using the most video memory.
+        var rx = new System.Text.RegularExpressions.Regex(@"^gpu(\d*) ", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var count = new Dictionary<string, int>(); var mem = new Dictionary<string, double>();
+        for (int i = 0; i < names.Count; i++) { var mt = rx.Match(names[i]); if (!mt.Success) continue; string g = mt.Groups[1].Value;
+          count[g] = (count.ContainsKey(g) ? count[g] : 0) + 1; if (names[i].ToLowerInvariant().EndsWith(" memory usage") && units[i].ToLowerInvariant() == "mb") mem[g] = vals[i]; }
+        string main = null; foreach (var g in count.Keys) if (main == null || count[g] > count[main] || (count[g] == count[main] && (mem.ContainsKey(g) ? mem[g] : 0) > (mem.ContainsKey(main) ? mem[main] : 0))) main = g;
+        var o = new Dictionary<string, object>(); var all = new List<object>();          // "all": everything the tool shows, by its own names
+        for (int i = 0; i < names.Count; i++) {
+          if (all.Count < 300) all.Add(D("n", names[i], "u", units[i], "v", vals[i]));
+          string nm = names[i].ToLowerInvariant(), un = units[i].ToLowerInvariant(), key = null; var mt = rx.Match(names[i]);
+          if (mt.Success && mt.Groups[1].Value != main) continue;          // another card's reading: listed, never used for the tile
+          string bare = mt.Success ? nm.Substring(mt.Length) : nm;
+          if (mt.Success && bare == "temperature") key = "gpuTemp";
+          else if (mt.Success && bare == "usage") key = "gpu";
+          else if (bare == "memory usage" && un == "mb") key = "vramMB";
+          else if (bare == "power" && un == "w") key = "gpuPower";
+          else if (nm == "cpu temperature") key = "cpuTemp";
+          else if (nm == "cpu usage") key = "cpu";
+          if (key != null && !o.ContainsKey(key)) o[key] = Math.Round(vals[i], 1);
+        }
+        o["_all"] = all; o["_gpu"] = main == null ? "" : "GPU" + main; return o;
+      }
+    } catch { return null; }          // the tool isn't running (or it doesn't share its readings): nothing to read
+  }
+  [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool GetSystemTimes(out long idle, out long kernel, out long user);          // kernel time includes idle time
+  static long stI, stK, stU;
+  static object Pc(bool top, bool mon) {
     var ms = new W.MEMSTAT(); ms.dwLength = (uint)Marshal.SizeOf(typeof(W.MEMSTAT)); W.GlobalMemoryStatusEx(ref ms);
     double cpu = -1; try { if (pcCpu == null) { pcCpu = new PerformanceCounter("Processor", "% Processor Time", "_Total", true); pcCpu.NextValue(); } else cpu = Math.Round(pcCpu.NextValue(), 1); } catch { }
+    // Windows' performance counters are broken on some PCs (the counter then throws every time and the tile never got a value):
+    // the same number from the system's own clock of idle / busy time, which always works
+    try { long i1, k1, u1; if (GetSystemTimes(out i1, out k1, out u1)) { long tot = (k1 - stK) + (u1 - stU), idle = i1 - stI; bool had = stK != 0;
+      stI = i1; stK = k1; stU = u1; if (cpu < 0 && had && tot > 0) cpu = Math.Round(Math.Max(0, Math.Min(100, (tot - idle) * 100.0 / tot)), 1); } } catch { }
     bool busy; lock (watched) busy = watched.Count > 0;            // while a game is watched the sampler already keeps the graphics counters fresh
     double gUse = -1, gMem = -1;
     try { if (!busy) { if (pcTick % 4 == 0) GpuRefresh(); if (pcTick % 2 == 0) Smi(); } pcTick++; if (gpuOk) { gUse = GpuUse(-1); gMem = GpuMemMB(-1); } } catch { }
+    double winCpu = cpu, winGUse = gUse, winGMem = gMem;          // Windows' own values, kept for the list of sources
     // Windows' own graphics counters don't answer on every PC: the driver's tool is the better source when it is there
     if (smiUse >= 0) gUse = Math.Round(smiUse); if (smiMem >= 0) gMem = Math.Round(smiMem);
+    // gaps filled from a monitoring tool that is already running (only with its switch on); "monUsed" says which
+    double gT = gpuTemp, gP = gpuPower, cT = -1; var monUsed = new List<object>(); string monSrc = ""; Dictionary<string, object> monAll = null;
+    if (mon) { var m = Mahm(); if (m != null) { monSrc = "MSI Afterburner"; monAll = m;
+      if (cpu < 0 && m.ContainsKey("cpu")) { cpu = (double)m["cpu"]; monUsed.Add("cpu"); }
+      if (gUse < 0 && m.ContainsKey("gpu")) { gUse = Math.Round((double)m["gpu"]); monUsed.Add("gpu"); }
+      if (gMem < 0 && m.ContainsKey("vramMB")) { gMem = Math.Round((double)m["vramMB"]); monUsed.Add("vramMB"); }
+      if (gT < 0 && m.ContainsKey("gpuTemp")) { gT = (double)m["gpuTemp"]; monUsed.Add("gpuTemp"); }
+      if (gP < 0 && m.ContainsKey("gpuPower")) { gP = Math.Round((double)m["gpuPower"]); monUsed.Add("gpuPower"); }
+      if (m.ContainsKey("cpuTemp")) cT = (double)m["cpuTemp"];
+    } }
+    // where each reading shown on the PC tab comes from (the tab says it beside the value)
+    string drv = "the graphics driver's own tool (nvidia-smi)";
+    var src = new Dictionary<string, object>();
+    if (cpu >= 0) src["cpu"] = "Windows"; if (gUse >= 0) src["gpu"] = smiUse >= 0 ? drv : "Windows"; if (gMem >= 0) src["vramMB"] = smiMem >= 0 ? drv : "Windows";
+    if (gT >= 0) src["gpuTemp"] = drv; if (gP >= 0) src["gpuPower"] = drv;
+    foreach (var k in monUsed) src[(string)k] = monSrc;
+    // every source that has a value for a reading, with its value: the PC tab lists them and lets the user choose which one is shown
+    var alt = new Dictionary<string, object>();
+    Action<string, string, double> A = (k, from, v) => { if (v < 0) return; if (!alt.ContainsKey(k)) alt[k] = new List<object>(); ((List<object>)alt[k]).Add(D("s", from, "v", v)); };
+    A("cpu", "Windows", winCpu); A("gpu", "Windows", winGUse); A("gpu", drv, smiUse >= 0 ? Math.Round(smiUse) : -1); A("vramMB", "Windows", winGMem); A("vramMB", drv, smiMem >= 0 ? Math.Round(smiMem) : -1);
+    A("gpuTemp", drv, gpuTemp); A("gpuPower", drv, gpuPower);
+    if (monAll != null) foreach (var kv in monAll) if (kv.Key[0] != '_') A(kv.Key, monSrc, (double)kv.Value);
     var drives = new List<object>();
     try { foreach (var d in DriveInfo.GetDrives()) { if (d.DriveType != DriveType.Fixed || !d.IsReady) continue; drives.Add(D("name", d.Name.TrimEnd('\\'), "label", d.VolumeLabel, "free", d.AvailableFreeSpace, "total", d.TotalSize)); } } catch { }
     var nets = new List<object>(); long rx = 0, tx = 0;
@@ -829,7 +903,7 @@ static class Program {
       }
     } catch { }
     var r = D("t", Now(), "cpu", cpu, "cores", Environment.ProcessorCount, "ramTotal", (double)ms.ullTotalPhys, "ramFree", (double)ms.ullAvailPhys, "commitTotal", (double)ms.ullTotalPageFile, "commitFree", (double)ms.ullAvailPageFile,
-      "gpu", gUse, "vramMB", gMem, "vramTotalMB", smiMemTotal, "gpuFan", smiFan, "gpuName", smiName, "gpuTemp", gpuTemp, "gpuPower", gpuPower, "drives", drives, "nets", nets, "rx", (double)rx, "tx", (double)tx, "upMs", (double)(Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency));
+      "gpu", gUse, "vramMB", gMem, "vramTotalMB", smiMemTotal, "gpuFan", smiFan, "gpuName", smiName, "gpuTemp", gT, "gpuPower", gP, "monSrc", monSrc, "monUsed", monUsed, "src", src, "alt", alt, "monAll", monAll != null ? monAll["_all"] : new List<object>(), "monGpu", monAll != null ? monAll["_gpu"] : "", "monCpuTemp", cT, "drives", drives, "nets", nets, "rx", (double)rx, "tx", (double)tx, "upMs", (double)(Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency));
     if (top) {
       long now = Now(); double dt = pcTopAt > 0 ? (now - pcTopAt) / 1000.0 : 0; pcTopAt = now;
       var rows = new List<Dictionary<string, object>>(); var seenPids = new HashSet<int>();
