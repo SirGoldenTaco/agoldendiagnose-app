@@ -145,5 +145,8 @@
  "Folds every group of settings down to its title": "Zwija każdą grupę ustawień do jej tytułu",
  "No setting has those words.": "Żadne ustawienie nie zawiera tych słów.",
  "Opens every group of settings": "Otwiera każdą grupę ustawień",
- "Search the settings": "Szukaj w ustawieniach"
+ "Search the settings": "Szukaj w ustawieniach",
+ "The open copy runs as administrator.": "Otwarta kopia działa jako administrator.",
+ "To close it, {1} would start Windows PowerShell once, without a window, to ask Windows for administrator rights (Windows then shows its own question). It only closes that copy; nothing else is run. Close it this way?": "Aby ją zamknąć, {1} uruchomi raz Windows PowerShell, bez okna, żeby poprosić system Windows o uprawnienia administratora (Windows pokaże wtedy własne pytanie). Zamyka to tylko tę kopię; nic innego nie jest uruchamiane. Zamknąć ją w ten sposób?",
+ "Yes": "Tak"
 }

@@ -145,5 +145,8 @@
  "Folds every group of settings down to its title": "Her ayar grubunu başlığına kadar daraltır",
  "No setting has those words.": "Hiçbir ayar bu sözcükleri içermiyor.",
  "Opens every group of settings": "Her ayar grubunu açar",
- "Search the settings": "Ayarlarda ara"
+ "Search the settings": "Ayarlarda ara",
+ "The open copy runs as administrator.": "Açık kopya yönetici olarak çalışıyor.",
+ "To close it, {1} would start Windows PowerShell once, without a window, to ask Windows for administrator rights (Windows then shows its own question). It only closes that copy; nothing else is run. Close it this way?": "Onu kapatmak için {1}, Windows'tan yönetici hakları istemek üzere Windows PowerShell'i bir kez, penceresiz olarak başlatır (Windows ardından kendi sorusunu gösterir). Bu yalnızca o kopyayı kapatır; başka hiçbir şey çalıştırılmaz. Bu şekilde kapatılsın mı?",
+ "Yes": "Evet"
 }

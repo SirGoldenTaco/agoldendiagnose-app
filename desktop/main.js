@@ -245,3 +245,5 @@ app.whenReady().then(() => {
   require("./watch").start({ getWin: () => win, log: (t) => console.log(t) });
 });
 app.on("window-all-closed", () => app.quit());
+// the PC's name for the page, only to blank it in update problem reports (never sent anywhere)
+try { require("electron").ipcMain.on("ag-pcname", (e) => { try { e.returnValue = os.hostname(); } catch (x) { e.returnValue = ""; } }); } catch (e) {}

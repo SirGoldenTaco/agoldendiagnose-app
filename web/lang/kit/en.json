@@ -144,5 +144,8 @@
  "Collapse all": "Collapse all",
  "No setting has those words.": "No setting has those words.",
  "Opens every group of settings": "Opens every group of settings",
- "Folds every group of settings down to its title": "Folds every group of settings down to its title"
+ "Folds every group of settings down to its title": "Folds every group of settings down to its title",
+ "The open copy runs as administrator.": "The open copy runs as administrator.",
+ "To close it, {1} would start Windows PowerShell once, without a window, to ask Windows for administrator rights (Windows then shows its own question). It only closes that copy; nothing else is run. Close it this way?": "To close it, {1} would start Windows PowerShell once, without a window, to ask Windows for administrator rights (Windows then shows its own question). It only closes that copy; nothing else is run. Close it this way?",
+ "Yes": "Yes"
 }

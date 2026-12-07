@@ -145,5 +145,8 @@
  "Folds every group of settings down to its title": "Klapt elke groep instellingen in tot de titel",
  "No setting has those words.": "Geen instelling bevat die woorden.",
  "Opens every group of settings": "Opent elke groep instellingen",
- "Search the settings": "In de instellingen zoeken"
+ "Search the settings": "In de instellingen zoeken",
+ "The open copy runs as administrator.": "De geopende kopie wordt als administrator uitgevoerd.",
+ "To close it, {1} would start Windows PowerShell once, without a window, to ask Windows for administrator rights (Windows then shows its own question). It only closes that copy; nothing else is run. Close it this way?": "Om die te sluiten zou {1} Windows PowerShell één keer starten, zonder venster, om Windows om administratorrechten te vragen (Windows toont dan zijn eigen vraag). Dit sluit alleen die kopie; er wordt niets anders uitgevoerd. Op deze manier sluiten?",
+ "Yes": "Ja"
 }

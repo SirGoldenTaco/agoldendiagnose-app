@@ -151,7 +151,7 @@ function askUpdate() {
   return new Promise((done) => {
     const i = updUI.info || {}, notes = String(i.notes || ""), cut = notes.indexOf("## Download"), what = (cut > 0 ? notes.slice(0, cut) : notes).replace(/<details>[\s\S]*?<\/details>/g, "").replace(/^Line-by-line differences:.*$/m, "");
     const o = document.createElement("div"); o.id = "updAsk";
-    o.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px";
+    o.style.cssText = "position:fixed;inset:0;z-index:2147483500;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px";
     const mb = i.size ? (i.size / 1048576).toFixed(0) + " MB" : "";
     o.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="updAskT" style="background:var(--card,#16181d);color:var(--text,#eee);border:1px solid var(--gold,#e3b341);border-radius:14px;max-width:760px;width:100%;max-height:88vh;display:flex;flex-direction:column">'
       + '<div style="padding:16px 18px 8px"><b id="updAskT" style="font-size:19px">Update to ' + CFG.name + " " + updUI.latest + "?</b>"

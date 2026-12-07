@@ -145,5 +145,8 @@
  "Folds every group of settings down to its title": "Сворачивает каждую группу настроек до её заголовка",
  "No setting has those words.": "Ни в одной настройке нет этих слов.",
  "Opens every group of settings": "Открывает каждую группу настроек",
- "Search the settings": "Искать в настройках"
+ "Search the settings": "Искать в настройках",
+ "The open copy runs as administrator.": "Открытая копия запущена от имени администратора.",
+ "To close it, {1} would start Windows PowerShell once, without a window, to ask Windows for administrator rights (Windows then shows its own question). It only closes that copy; nothing else is run. Close it this way?": "Чтобы закрыть её, {1} один раз запустит Windows PowerShell без окна, чтобы запросить у Windows права администратора (Windows покажет свой собственный запрос). Это только закрывает ту копию; больше ничего не запускается. Закрыть её таким способом?",
+ "Yes": "Да"
 }

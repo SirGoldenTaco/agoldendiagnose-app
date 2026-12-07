@@ -9,6 +9,12 @@
   .tabs{display:flex;gap:6px;margin:0 0 12px}
   .tabs button{flex:1;background:var(--card);color:var(--dim);border:1px solid var(--line);font-weight:600;padding:10px 6px}
   .tabs button.on{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
+  .ai-two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:stretch;margin-top:6px}@media (max-width:1100px){.ai-two{grid-template-columns:minmax(0,1fr)}}
+  .ai-rad{display:flex;flex-direction:column;gap:6px;margin:10px 0}.ai-rad label{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;padding:9px 10px;border-radius:10px;border:1px solid transparent;cursor:pointer;align-items:start}.ai-rad label[hidden]{display:none}.ai-rad label:has(input:checked){border-color:var(--gold,#e3b341);background:rgba(227,179,65,.06)}.ai-rad input{margin-top:3px;accent-color:var(--gold,#e3b341)}.ai-rad small{display:block;color:var(--dim,#8a909c);margin-top:2px;line-height:1.4}
+  .ai-f[hidden]{display:none}.ai-chk{display:flex;gap:6px;align-items:center;white-space:nowrap;font-weight:600}
+  .ai-ml{border:1px solid var(--line,#1e222a);border-radius:10px;max-height:240px;overflow:auto;margin-top:8px}.ai-ml button{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;width:100%;text-align:left;background:transparent!important;border:0!important;border-top:1px solid var(--line,#1e222a)!important;border-radius:0;padding:7px 10px;color:var(--fg,#ececee)!important;font-weight:500;box-shadow:none!important}.ai-ml button:first-child{border-top:0!important}.ai-ml button.on{background:rgba(227,179,65,.12)!important}.ai-ml button small{color:var(--dim,#8a909c)}.ai-ml .fr{color:#56d364;font-weight:700}html.ag-light .ai-ml button{color:#1a1d23!important}
+  .ai-r{border:1px solid var(--line,#1e222a);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}.ai-addr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:13px}.ai-addr span{color:var(--dim,#8a909c)}.ai-addr code{overflow-wrap:anywhere}.ai-addr .on{color:var(--gold,#e3b341);font-weight:700}
+  .ai-warn{border:1px solid #6b5520;background:rgba(227,179,65,.08);border-radius:10px;padding:10px 12px;color:#f0c14b;font-size:13px;line-height:1.45}.ai-warn[hidden]{display:none}
   .sw{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
   .sw:last-child{border-bottom:0}
   .sw .t{flex:1;font-size:15px}
@@ -81,8 +87,24 @@
   .gs{display:inline-block;font-size:12.5px;font-weight:700;color:var(--dim);white-space:nowrap;padding:3px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line)}.gs.on{color:var(--good);background:rgba(86,211,100,.12);border-color:rgba(86,211,100,.35)}
   .gr .ga{display:flex;justify-content:flex-end}.gr .ga button{white-space:nowrap}
   .gtb>.lsnone{padding:10px 12px}
+  .gsnav{display:flex;align-items:center;gap:10px;margin-bottom:10px}.gsnav>input.lsearch{margin:0;max-width:360px;flex:1 1 260px}.gspn{color:var(--dim);font-weight:700;font-variant-numeric:tabular-nums}
+  .gmenu{position:fixed;z-index:9500;min-width:220px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.55);display:flex;flex-direction:column}
+  .gmenu .gmh{font-size:12px;color:var(--dim);padding:4px 10px 6px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:280px}
+  .gmenu .gmi{all:unset;box-sizing:border-box;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:14px;color:var(--text)}.gmenu .gmi:hover,.gmenu .gmi:focus-visible{background:var(--gold);color:#000}
+  .gmenu .gmi.bad{color:var(--bad)}.gmenu .gmi.bad:hover{background:var(--bad);color:#000}.gmenu .gmi.dim{color:var(--dim);font-size:13px}
+  .gmenu hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
+  .gshelfw{display:flex;align-items:stretch;gap:8px;margin-bottom:12px}.gsmid{flex:1;min-width:0}
+  .gsarr{flex:0 0 38px;font-size:30px;font-weight:800;line-height:1;padding:0!important;border-radius:10px;color:var(--gold)!important;border-color:var(--gold-deep,#6b5420)!important}.gsarr:not(:disabled):hover{background:rgba(227,179,65,.12)!important}.gsarr:disabled{opacity:.35;color:var(--dim)!important;border-color:var(--line)!important;cursor:default;pointer-events:none}
+  .gshelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-auto-rows:205px;gap:14px;padding:2px;align-content:start}.gshelf>input.lsearch{display:none}.gpost.pgoff{display:none!important}
+  .gpost{height:205px;border-radius:14px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:12px;position:relative;cursor:pointer;border:2px solid transparent;color:#fff;overflow:hidden;text-shadow:0 1px 3px #000a;outline:none}
+  .gpost:hover{border-color:var(--line)}.gpost:focus-visible{border-color:var(--text)}.gpost.sel{border-color:var(--gold);box-shadow:0 0 0 3px rgba(227,179,65,.18)}.gpost.off{filter:saturate(.35) brightness(.8)}
+  .gpost .gart{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}.gpost.art::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(0,0,0,.88));z-index:1}.gpost.art .ini{display:none}.gpost>*:not(.gart){position:relative;z-index:2}.gpost>.bdg{position:absolute}
+  .gpost .ini{position:absolute;top:8px;left:12px;font-size:56px;font-weight:900;opacity:.55;color:#0b0c10;text-shadow:none;letter-spacing:-.04em;background:none!important}
+  .gpost b{font-size:15px;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere}.gpost small{font-size:12px;opacity:.85;font-weight:600}
+  .gpost .bdg{position:absolute;top:10px;right:10px;background:#0b0c10;color:var(--bad);font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;text-shadow:none}.gpost .bdg.ok{color:var(--ok)}.gpost .bdg.dim{color:var(--dim)}
   .gdraw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:22px;align-items:start;margin-bottom:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
   .gdraw.run{border-color:var(--gold)}
+  .gdraw.fit{grid-template-rows:minmax(0,1fr)}.gdraw.fit>.gwhat{align-self:stretch;display:flex;flex-direction:column;min-height:0}.gdraw.fit>.gwhat>.gfeed{flex:1;min-height:0;overflow-y:auto;padding-right:6px}
   .gdraw>.g{margin:0;border:0;background:none;padding:0;border-radius:0}.gdraw .gnote{margin-top:12px}
   .gdraw>.g:not(.renaming) .top{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;gap:0 12px;align-items:center}
   .gdraw>.g:not(.renaming) .top .gav{grid-row:1/3}.gdraw>.g:not(.renaming) .top .nm{grid-column:2;grid-row:1;align-self:end}.gdraw>.g:not(.renaming) .top .exe{grid-column:2;grid-row:2;align-self:start;font-size:13.5px}
@@ -397,6 +419,7 @@
   .lsearch{display:block;width:100%;box-sizing:border-box;margin:4px 0 10px}
   .lsnone{margin:0 0 10px}
   .g .top input.rename{flex:1 1 220px;min-width:0;font:inherit;font-weight:600;padding:5px 9px;border-radius:8px;border:1px solid var(--gold,#e3b341);background:var(--card2,#1b1e24);color:inherit}.g .top input.rename~button{margin-left:6px}
+.fixai{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line,#262626)}.fixai .kv{font-size:12.5px;color:var(--dim,#9aa1ad)}
 </style>
 <script>/* AMOLED: on a phone the dark background becomes pure black (those pixels switch off) */if(/Android/i.test(navigator.userAgent))document.documentElement.classList.add("amoled")</script><style>html.amoled{--bg:#000;--card:#0c0d10;--card2:#15171b}html.amoled,html.amoled body{background-color:#000}</style>
 <!-- UI standard: the same settings rows, section headings, inner-screen Back and Display card. -->
@@ -558,6 +581,10 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     var n = norm(s); if (!n || CODE === "en") return null;
     if (Object.prototype.hasOwnProperty.call(D, n)) return D[n];
     depth = depth || 0;
+    // several sentences in one text, built from parts ("Windows recorded… (Display event 4101). Video memory was full…"):
+    // each sentence on its own, used only when every one of them has a line (a pattern would otherwise swallow the rest)
+    if (!depth) { var ss = n.split(/(?<=[.!?”)])\s+(?=[A-Z“])/); if (ss.length > 1) { var outS = [], all = true;
+      for (var q = 0; q < ss.length && all; q++) { var tq = look(ss[q], 1); if (tq == null) all = false; else outS.push(tq); } if (all) return outS.join(" "); } }
     for (var i = 0; i < PAT.length; i++) {
       var m = PAT[i][0].exec(n); if (!m) continue;
       // each part is translated too: by its own line, or (two levels deep at most) by a pattern of its own ("Today 1:49 AM · played 1 h 0 min")
@@ -753,6 +780,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     <div class="sw"><div class="t">How often to measure<small>What the game uses (CPU, memory, graphics card) is noted this often while it runs.</small></div><div class="chips" id="oInterval"></div></div>
     <div class="sec">Reports</div>
     <div class="sw"><div class="t">Keep a report when a game closes normally too<small>Off: only crashes, freezes and error exits are kept.</small></div><label class="tg"><input type="checkbox" id="oNormal"><i></i></label></div>
+    <div class="sw"><div class="t">Game covers from the stores<small>On the Games tab, each game shows its cover picture: Steam games from the picture Steam already keeps on your PC (its appcache\librarycache folder, nothing loaded), else from Steam's picture servers (steamstatic.com), Epic games from Epic's store (catalog-public-service-prod06.ol.epicgames.com), GOG games from GOG (api.gog.com), and other games from the Steam store when one there has exactly the same name (store.steampowered.com). Only the game's store number or its name is sent, nothing about you or your PC. Off: nothing is loaded; a picture you chose yourself (Cover picture… on a game) still shows, it never leaves your PC.</small></div><label class="tg"><input type="checkbox" id="oCovers"><i></i></label></div>
     <div class="sw"><div class="t">Reports kept per game<small>Older ones are removed by themselves.</small></div><div class="chips" id="oKeep"></div></div>
     <div class="row" style="margin-top:8px"><button type="button" class="ghost small" id="bFolder">Open the reports folder</button></div>
   </div>
@@ -767,13 +795,41 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     <div class="sec" style="margin-top:0">AI</div>
     <!-- public copies only: everything about AI stays out of sight (and nothing is sent to an AI) until this is on -->
     <div class="sw" id="aiShowRow" hidden><div class="t">Show AI features<small>Off: nothing about AI shows anywhere in the app, and nothing is ever sent to an AI. On: the AI settings below appear, each one still off until you turn it on.</small></div><label class="tg"><input type="checkbox" id="aiShow"><i></i></label></div>
-    <div id="aiRest">
-    <div class="kv">With your Claude API key, a report gets an "Explain with Claude" button: Claude reads the summary and the important log lines and explains the crash and what to try, in plain words.</div>
-    <div class="row" style="margin-top:10px"><input type="password" id="aiKey" placeholder="Claude API key (sk-ant-…)" autocomplete="off" spellcheck="false" style="flex:1 1 220px"><select id="aiModel" style="flex:0 1 200px"><option value="claude-sonnet-5-5">Sonnet 5.5 (recommended)</option><option value="claude-haiku-5-5">Haiku 5.5 (cheapest)</option><option value="claude-opus-5-5">Opus 5.5 (deepest)</option></select></div>
-    <div class="kv" style="margin-top:8px">The key stays on this PC and is sent only to api.anthropic.com, together with the report's text when you press the button.</div>
-    <label class="toggle" style="margin-top:8px"><input type="checkbox" id="aiAuto"> Explain each report by itself <span class="dim">The first time a crash report is opened, its explanation is asked for right away (with whichever AI is set up here), instead of pressing ✨ Explain.</span></label>
-    <label class="toggle" style="margin-top:8px"><input type="checkbox" id="aiLocal"> Explain with a local AI model instead <span class="dim">Free and private: the report never leaves this PC. Needs Ollama (ollama.com) running on this PC with the model below downloaded (for example: ollama pull qwen3:32b). "Find fixes" still uses Claude, since it searches the web.</span></label>
-    <div class="row" id="aiLocalRow" style="margin-top:6px"><input type="text" id="aiLocalModel" placeholder="Model (qwen3:32b)" spellcheck="false" style="flex:1 1 160px"><input type="text" id="aiLocalUrl" placeholder="http://127.0.0.1:11434" spellcheck="false" style="flex:1 1 200px"></div>
+    <div id="aiRest"><div class="ai-two">
+     <div class="ai-l">
+      <div class="kv">Who explains a crash report when you press ✨ Explain (and answers "Ask about it" on the PC tab). Each one uses your own key, kept encrypted on this PC.</div>
+      <div class="ai-rad" id="aiProvs">
+       <label><input type="radio" name="aiProv" value="claude"><div><b>Claude</b><small>Your Claude API key. The best at crash logs; paid per report (about 2 cents with Sonnet). Can also search the web for fixes.</small></div></label>
+       <label><input type="radio" name="aiProv" value="openrouter"><div><b>OpenRouter</b><small>Your OpenRouter key: one key for hundreds of models, some of them free.</small></div></label>
+       <label><input type="radio" name="aiProv" value="other"><div><b>Other service</b><small>Any OpenAI-compatible address and key (LM Studio, Groq, Mistral, your own server…).</small></div></label>
+       <label><input type="radio" name="aiProv" value="local"><div><b>On this PC (Ollama)</b><small>Free and private: the report never leaves this PC. Needs Ollama (ollama.com) running with a model downloaded.</small></div></label>
+      </div>
+      <div class="ai-f" data-p="claude"><div class="row"><input type="password" id="aiKey" placeholder="Claude API key (sk-ant-…)" autocomplete="off" spellcheck="false" style="flex:1 1 220px"><select id="aiModel" style="flex:0 1 200px"><option value="claude-sonnet-5-5">Sonnet 5.5 (recommended)</option><option value="claude-haiku-5-5">Haiku 5.5 (cheapest)</option><option value="claude-opus-5-5">Opus 5.5 (deepest)</option></select></div></div>
+      <div class="ai-f" data-p="openrouter">
+       <div class="row"><input type="password" id="aiOrKey" placeholder="OpenRouter key (sk-or-…)" autocomplete="off" spellcheck="false" style="flex:1 1 220px"><button type="button" class="ghost small" id="aiOrGet">Get a key</button></div>
+       <div class="row" style="margin-top:8px"><input type="search" id="aiOrQ" placeholder="Search models" spellcheck="false" style="flex:1 1 200px"><label class="ai-chk"><input type="checkbox" id="aiOrFree"> Free only</label></div>
+       <div id="aiOrList" class="ai-ml"><div class="kv">Loading OpenRouter's list of models…</div></div>
+       <div class="kv" id="aiOrPick"></div>
+       <label class="toggle" style="margin-top:6px"><input type="checkbox" id="aiOrWeb"> Let "Find fixes" search the web through OpenRouter <span class="dim">Paid even with a free model: OpenRouter charges for each web search (about 2 cents for 5 results). Off: "Find fixes" needs Claude.</span></label>
+      </div>
+      <div class="ai-f" data-p="other"><div class="row"><input type="text" id="aiOtherUrl" placeholder="Address (https://api.example.com/v1)" spellcheck="false" style="flex:1 1 260px"></div><div class="row" style="margin-top:8px"><input type="password" id="aiOtherKey" placeholder="Key (if the service asks for one)" autocomplete="off" spellcheck="false" style="flex:1 1 200px"><input type="text" id="aiOtherModel" placeholder="Model name" spellcheck="false" style="flex:1 1 160px"></div><div class="kv" style="margin-top:6px">The app adds /chat/completions to the address. It must start with https:// (http:// only for a service on this PC).</div></div>
+      <div class="ai-f" data-p="local"><div class="row"><input type="text" id="aiLocalModel" placeholder="Model (qwen3:32b)" spellcheck="false" style="flex:1 1 160px"><input type="text" id="aiLocalUrl" placeholder="http://127.0.0.1:11434" spellcheck="false" style="flex:1 1 200px"></div></div>
+      <div class="row" style="margin-top:10px"><button type="button" class="ghost small" id="aiTest">Test</button><span class="kv" id="aiTestOut"></span></div>
+      <label class="toggle" style="margin-top:8px"><input type="checkbox" id="aiAuto"> Explain each report by itself <span class="dim">The first time a crash report is opened, its explanation is asked for right away, from the AI chosen above, instead of pressing ✨ Explain.</span></label>
+     </div>
+     <div class="ai-r">
+      <div class="sec" style="margin-top:0">Where it goes</div>
+      <div class="ai-addr" id="aiAddr"></div>
+      <div class="sec">What is sent</div>
+      <div class="kv">The report's summary, its important log lines and the end of the game's log, only when you press ✨ Explain (or when "Explain each report by itself" is on), and the question when you press ✨ Ask on the PC tab. Never your files, and your key goes only to the address above.</div>
+      <div class="ai-warn" id="aiWarn" hidden>⚠ Free models are run by providers that may keep what you send or train on it (here: the crash report's summary and log lines). In your OpenRouter account, <b>Settings → Privacy</b> lets you turn off providers that train on your data; with that off, fewer free models are offered.</div>
+      <div class="ai-warn" id="aiWarnOther" hidden>⚠ The report goes to the address you typed. Check that service's privacy terms: some keep what is sent or train on it.</div>
+      <div class="sec">What it costs</div>
+      <div class="kv" id="aiCost"></div>
+      <div class="sec">Last test</div>
+      <div class="kv" id="aiLast">Not tested yet. Press Test on the left.</div>
+     </div>
+    </div></div>
     </div>
   </div>
   <div class="card"><div class="sec">Display</div><div class="ag-row"><div class="ag-t">Text size<small>Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.</small></div><div id="textsize-slot"></div></div></div>
@@ -1024,7 +1080,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       if (!t || re.test(t) || /^v(?:ersion)?\s*\d+(?:\.\d+)+$/i.test(t)) continue;
       e.style.display = ""; e.removeAttribute("data-agver"); par = e.parentNode;
       if (par && par.hasAttribute && par.hasAttribute("data-agverp")) { par.style.display = ""; par.removeAttribute("data-agverp"); } }
-    if (ver) { d.querySelector(".agv").textContent = "v" + ver; d.querySelector(".agv").style.display = ""; }
+    if (ver) { var av = d.querySelector(".agv"); if (av.textContent !== "v" + ver) av.textContent = "v" + ver; if (av.style.display) av.style.display = ""; }   // only when it changed: a rewrite each time woke the Settings sections, which woke this again (endless redraw, flicker)
   }
   /* Light or dark: from the colour actually behind the bar (the page's, or the window's when the page has none), checked
      again whenever the theme changes. On a light page the text is dark and the gold darker, so every part stays readable
@@ -1055,6 +1111,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     d.innerHTML = '<img alt="" width="24" height="24" style="border-radius:6px;display:block"><span>' + m[1] + '<span class="agg" style="color:#e3b341">' + m[2] + '</span>' + m[3] + '</span>' +
       '<span class="agv" style="display:none;font-size:12px;font-weight:700;color:#e3b341;border:1px solid rgba(227,179,65,.45);border-radius:999px;padding:2px 8px"></span>' +
       '<span style="font-size:12px;font-weight:600;color:inherit;opacity:.7">' + PLAT + '</span>' +
+      '<span class="agdiv" aria-hidden="true" style="align-self:stretch;width:1px;min-height:22px;margin:0 8px 0 6px;background:rgba(128,128,128,.45);flex:none"></span>' +    // a line after the platform, so it isn't taken for a tab
       '<span class="agr" style="margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap"></span>';
     d.firstChild.src = ICON;
     tone(d);
@@ -1658,7 +1715,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
 <!-- Updates card: "Check for updates" and "Force update", always at the bottom of Settings. -->
 <script>window.agHasUpdScreen = true;</script>
 <style id="ag-updscreen-css">
-#agus{position:fixed;inset:0;z-index:9000;background:var(--bg,#14161a);color:var(--text,#eceef2);overflow:auto;padding:26px 24px 30px;box-sizing:border-box;display:flex;flex-direction:column}
+#agus{position:fixed;inset:0;z-index:2147483100;background:var(--bg,#14161a);color:var(--text,#eceef2);overflow:auto;padding:26px 24px 30px;box-sizing:border-box;display:flex;flex-direction:column}
 #agus[hidden]{display:none}
 #agus .in{max-width:720px;width:100%;margin:auto;padding-bottom:8vh}
 #agus .hd{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
@@ -1685,9 +1742,93 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
 #agus .ubar{height:5px;margin:7px 0 0;max-width:420px;border-radius:3px;background:var(--card2,#252931);overflow:hidden}#agus .ubar i{display:block;height:100%;width:3%;background:var(--gold,#e3b341);transition:width .2s}#agus .e:not(.unow) .ubar{display:none}
 #agus .ask{display:flex;gap:10px;margin:18px 0 0;flex-wrap:wrap}
 @media (max-width:520px){#agus{padding:18px 14px 24px}#agus .e{grid-template-columns:58px 18px minmax(0,1fr);gap:8px}#agus .e::before{left:74px}#agus h2{font-size:21px}}
+
+#agus-pill{position:fixed;right:16px;bottom:64px;z-index:2147483000;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--bg,#14161a);border:1px solid var(--gold,#e3b341);color:var(--text,#eceef2);font:600 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5);cursor:pointer}
+#agus-pill[hidden]{display:none}#agus-pill i{width:12px;height:12px;border-radius:50%;border:2px solid var(--card2,#252931);border-top-color:var(--gold,#e3b341);animation:agusspin .9s linear infinite}
+/* Layout L (owner 18:35): a window over the dimmed app, not a full page: the app's name and ✕ on top, the result, the
+   steps, what went wrong, then the buttons along the bottom */
+#agus{background:rgba(0,0,0,.55);backdrop-filter:blur(2px);padding:clamp(16px,9vh,90px) 16px 24px;display:block}
+#agus .in{max-width:620px;margin:0 auto;padding:18px 22px 16px;background:var(--bg,#14161a);border:1px solid var(--gold-deep,rgba(227,179,65,.5));border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6);max-height:calc(100vh - clamp(16px,9vh,90px) - 30px);overflow:auto;box-sizing:border-box}
+#agus .uhd{display:flex;align-items:center;gap:10px;margin:0 0 14px}#agus .uhd .agup-app{margin:0;flex:1;min-width:0;font-size:18px}#agus .uhd .agup-app img{width:26px;height:26px}
+#agus .ux{flex:none;height:32px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:700;line-height:1;letter-spacing:.02em}
+#agus .tl{margin-top:16px}#agus .e{padding-bottom:10px}
+#agus .act{max-width:none;margin-top:14px;justify-content:flex-end}#agus .act .uhint{order:-1;flex:1 1 auto;text-align:left}
+#agus .act .ask{margin:0;display:flex;gap:8px}
+#agus .agup-err{margin-top:12px}
+@media (max-width:520px){#agus{padding:12px 10px}#agus .in{padding:14px 14px 12px;max-height:calc(100vh - 24px)}}
+/* the window always fits the screen you see (owner 19:11): name, result and buttons stay; only the list of steps scrolls */
+#agus{display:flex;flex-direction:column;align-items:center}#agus .in{display:flex;flex-direction:column;width:100%;max-height:100%;min-height:0;overflow:hidden;flex:0 1 auto;margin:0}
+#agus .in>*{flex:none}#agus .in>.tl{flex:1 1 auto;min-height:60px;overflow-y:auto;overscroll-behavior:contain;padding-right:6px}
+
 </style>
+<style id="ag-updproblem-css">
+.agup-app{display:flex;align-items:center;gap:10px;margin:0 0 18px;font:800 20px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text,#f3ecdc)}
+.agup-app img{width:30px;height:30px;border-radius:7px;display:block}.agup-app .agup-gold{color:var(--gold,#e3b341);background:none;border:0;padding:0;margin:0;border-radius:0;font:inherit}
+.agup-app .v{font-size:12px;font-weight:700;color:var(--gold,#e3b341);border:1px solid rgba(227,179,65,.45);border-radius:999px;padding:2px 8px}
+.agup-err{margin-top:18px;border:1px solid var(--bad,#ff7b72);border-radius:12px;padding:14px 16px;background:rgba(255,123,114,.06)}
+.agup-err h3{margin:0 0 8px;font-size:15px;color:var(--bad,#ff7b72);letter-spacing:0;text-transform:none}
+.agup-err ul{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:8px;max-height:40vh;overflow:auto}
+.agup-err li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:2px 10px;align-items:start}
+.agup-err code{font:700 11.5px/1.6 ui-monospace,Consolas,monospace;background:#000;border:1px solid var(--bad,#ff7b72);color:var(--bad,#ff7b72);border-radius:6px;padding:1px 7px;white-space:nowrap;user-select:all}
+.agup-err li b{font-size:14px}.agup-err li small{grid-column:2;color:var(--dim,var(--muted,#9aa1ad));font-size:12.5px;overflow-wrap:anywhere}
+.agup-err .agup-b{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.agup-err .agup-n{color:var(--dim,var(--muted,#9aa1ad));font-size:12px;flex:1 1 220px}
+</style>
+<script id="ag-updproblem">
+/* aGolden update screens: the app's name on top, and when something goes wrong, what went wrong with an error code per
+   app, to copy or save (user names, the PC name, e-mails, keys and IP addresses blanked first). Nothing is sent anywhere by this. */
+if (!window.AGUP) window.AGUP = (function () {
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&#38;", "<": "&#60;", ">": "&#62;", '"': "&#34;" }[c]; }); }
+  function code(m) { m = String(m || "").toLowerCase();
+    if (/rate.?limit|hourly limit|api rate|too many|\b429\b/.test(m)) return "AG-UPD-RATE";
+    if (/\b401\b|refused the key|unauthori|bad credentials|token/.test(m)) return "AG-UPD-KEY";
+    if (/\b403\b|forbidden/.test(m)) return "AG-UPD-403";
+    if (/\b404\b|not found|no release|no such/.test(m)) return "AG-UPD-404";
+    if (/enospc|no space|disk is full|not enough space/.test(m)) return "AG-UPD-DISK";
+    if (/eperm|eacces|ebusy|denied|in use|locked|being used|administrator/.test(m)) return "AG-UPD-LOCK";
+    if (/answered 5|\b5\d\d\b|server error|bad gateway|unavailable/.test(m)) return "AG-UPD-SRV";
+    if (/reach|network|timed? ?out|enotfound|econn|offline|fetch failed|internet|dns|socket|getaddrinfo/.test(m)) return "AG-UPD-NET";
+    if (/download|checksum|hash|corrupt|incomplete|size/.test(m)) return "AG-UPD-DL";
+    if (/install|rename|replace|unpack|extract|verify|signature/.test(m)) return "AG-UPD-INST";
+    if (/build|still being built|workflow/.test(m)) return "AG-UPD-BUILD";
+    return "AG-UPD-OTHER"; }
+  function clean(s) { var pc = String(window.agPcName || "");   // the PC's own name when the app knows it (set by the app), plus Windows' usual DESKTOP-/LAPTOP- names and \\NAME\ paths
+    s = String(s || "").replace(/\\\\[^\\\s"':]+/g, "\\\\<pc>").replace(/\b(DESKTOP|LAPTOP|WIN|PC)-[A-Z0-9]{4,15}\b/gi, "<pc>"); if (pc.length >= 3) s = s.split(pc).join("<pc>").replace(new RegExp(pc.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "<pc>");
+    return String(s || "").replace(/([A-Za-z]:\\+(?:Users|Documents and Settings)\\+)[^\\/"':\r\n]+/gi, "$1<you>").replace(/(\/(?:home|Users)\/)[^\/"':\r\n]+/g, "$1<you>")
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "<email>").replace(new RegExp("\\b(g" + "h[pousr]_|git" + "hub_pat_|s" + "k-ant-|AI" + "za)[A-Za-z0-9_-]{6,}", "g"), "<key>").replace(/\b(\d{1,3}\.){3}\d{1,3}\b/g, "<ip>").replace(/\b([0-9a-f]{1,4}:){4,7}[0-9a-f]{1,4}\b/gi, "<ip>"); }
+  function plat() { var u = navigator.userAgent, m; if ((m = /Windows NT ([\d.]+)/.exec(u))) return "Windows " + m[1]; if ((m = /Android ([\d.]+)/.exec(u))) return "Android " + m[1]; if (/Linux/.test(u)) return "Linux"; if (/Mac OS X/.test(u)) return "macOS"; return "?"; }
+  function app() { var s = document.querySelector("script[data-agname]"), nb = document.getElementById("agname"), img = nb && nb.querySelector("img"), v = nb && nb.querySelector(".agv");
+    return { name: (s && s.getAttribute("data-agname")) || (window.APPCFG && window.APPCFG.name) || document.title || "", icon: img ? img.src : "", ver: v ? v.textContent.trim() : "" }; }
+  function head() { var a = app(), d = document.createElement("div"), m = /^(a)(Golden)(.*)$/.exec(a.name) || ["", a.name, "", ""]; d.className = "agup-app";
+    d.innerHTML = (a.icon ? '<img alt="">' : "") + "<span>" + esc(m[1]) + '<span class="agup-gold">' + esc(m[2]) + "</span>" + esc(m[3]) + "</span>" + (a.ver ? '<span class="v">' + esc(a.ver) + "</span>" : "");
+    if (a.icon) d.querySelector("img").src = a.icon; return d; }
+  function text(items) { var a = app(), t = ["aGolden update problem report", "From: " + a.name + (a.ver ? " " + a.ver : "") + " · " + plat(), "When: " + (function (d) { var z = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + ":" + z(d.getMinutes()); })(new Date())];
+    items.forEach(function (x) { t.push(""); t.push("[" + x.code + "] " + x.app + (x.ver ? " " + x.ver : "") + " · " + x.step); if (x.msg) t.push("  " + x.msg); });
+    t.push(""); t.push("Personal details were blanked: user names, the PC name, e-mails, keys and IP addresses show as <you>, <pc>, <email>, <key>, <ip>."); return clean(t.join("\n")); }
+  function box(items) {
+    items = (items || []).filter(Boolean).map(function (x) { return { app: x.app || "", ver: x.ver || "", step: x.step || "", msg: clean(x.msg || ""), code: x.code || code((x.msg || "") + " " + (x.step || "")) }; });
+    var d = document.createElement("div"); d.className = "agup-err"; d.setAttribute("role", "region"); d.setAttribute("aria-label", "What went wrong");
+    if (!items.length) return d;
+    d.innerHTML = "<h3>What went wrong</h3><ul>" + items.map(function (x) { return "<li><code>" + esc(x.code) + "</code><b>" + esc(x.app + (x.ver ? " " + x.ver : "") + " · " + x.step) + "</b>" + (x.msg ? "<small>" + esc(x.msg) + "</small>" : "") + "</li>"; }).join("") + "</ul>" +
+      '<div class="agup-b"><button type="button" class="small" data-p="copy">Copy the details</button>' + (window.showSaveFilePicker ? '<button type="button" class="ghost small" data-p="save">Save as a file…</button>' : "") + '<span class="agup-n">Send them to whoever helps you. Nothing is sent by the app itself.</span></div>';
+    var txt = text(items), say = function (b, t) { var o = b.textContent; b.textContent = t; setTimeout(function () { b.textContent = o; }, 1800); };
+    d.addEventListener("click", function (e) { var b = e.target.closest("button[data-p]"); if (!b) return;
+      if (b.getAttribute("data-p") === "copy") { var p = (window.native && window.native.copyText) ? Promise.resolve(window.native.copyText(txt)) : navigator.clipboard.writeText(txt); p.then(function () { say(b, "Copied"); }, function () { say(b, "Couldn't copy"); }); }
+      else window.showSaveFilePicker({ suggestedName: "aGolden update problem " + (function (d) { var z = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); })(new Date()) + ".txt", types: [{ description: "Text", accept: { "text/plain": [".txt"] } }] }).then(function (h) { return h.createWritable().then(function (w) { return w.write(txt).then(function () { return w.close(); }); }); }).then(function () { say(b, "Saved"); }, function (er) { if (!er || er.name !== "AbortError") say(b, "Couldn't save"); }); });
+    try { var L = window["al" + "og"]; if (typeof L === "function") L("update problem: " + txt.split("\n").slice(3).join(" | "), true); } catch (e) {}   // the app's own log, when it has one
+    return d; }
+  return { code: code, clean: clean, head: head, box: box, app: app };
+})();
+</script>
 <script id="ag-updscreen">
 (function () {
+  function agWheelLock(ov) {          // the wheel never scrolls the page behind an open window: only the window's own content, when it's long
+    if (ov._wl) return; ov._wl = 1;
+    var stop = function (e) { var t = e.target, dy = e.deltaY || 0;
+      for (var n = t; n && n !== ov; n = n.parentElement) { var cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1) { if ((dy < 0 && n.scrollTop > 0) || (dy > 0 && n.scrollTop + n.clientHeight < n.scrollHeight - 1)) return; } }
+      e.preventDefault(); };
+    ov.addEventListener("wheel", stop, { passive: false }); ov.addEventListener("touchmove", function (e) { if (e.target === ov) e.preventDefault(); }, { passive: false });
+    ov.style.overscrollBehavior = "contain";
+  }
   function has(n) { try { return eval("typeof " + n + " !== 'undefined'"); } catch (e) { return false; } }
   function g(n) { try { return eval(n); } catch (e) { return undefined; } }       // the app's own top-level names (let/const included)
   if (!has("checkUpdates") || !has("installUpdate") || !has("updUI") || !has("NATIVE")) return;
@@ -1704,33 +1845,42 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   function build() {
     if (o) return;
     o = document.createElement("div"); o.id = "agus"; o.hidden = true; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Check for updates");
-    o.innerHTML = '<div class="in"><div class="hd"><div class="sp"></div><div class="ct"><h2></h2><p class="ln"></p></div><div class="act"><button type="button" class="ghost small" data-u="back" hidden>Back to the app</button><small class="uhint"></small></div></div><div class="tl" aria-live="polite"></div></div>';
+    o.innerHTML = '<div class="in"><div class="hd"><div class="sp"></div><div class="ct"><h2></h2><p class="ln"></p></div><div class="act"><button type="button" class="ghost small" data-u="bg" hidden title="Close this window; the update goes on, and a small box in the corner shows how far it is">Update in the background</button><button type="button" class="ghost small" data-u="back" hidden>Back to the app</button><small class="uhint"></small></div></div><div class="tl" aria-live="polite"></div></div>';
     o.addEventListener("click", function (e) { var b = e.target.closest("button[data-u]"); if (!b) return; var a = b.getAttribute("data-u");
-      if (a === "back" || a === "later") close(); else if (a === "retry") run(); else if (a === "go") install(); });
-    o.addEventListener("keydown", function (e) { if (e.key === "Escape" && !busy) { e.preventDefault(); e.stopPropagation(); close(); } });
-    document.body.appendChild(o);
+      if (a === "bg") toBg(); else if (a === "back" || a === "later") close(); else if (a === "retry") run(); else if (a === "go") install(); });
+    o.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (busy && inInstall) toBg(); else if (!busy) close(); } });
+    document.body.appendChild(o); agWheelLock(o);
   }
   function clock() { try { return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }); } catch (e) { return ""; } }
   function line(key, st, title, sub) {
     var e = els[key];
-    if (!e) { e = document.createElement("div"); e.className = "e"; e.innerHTML = '<time></time><i class="dt"></i><div><b></b><small></small><div class="ubar"><i></i></div></div>'; o.querySelector(".tl").appendChild(e); els[key] = e; }
+    if (!e) { e = document.createElement("div"); e.className = "e"; e.innerHTML = '<time></time><i class="dt"></i><div><b></b><small></small><div class="ubar"><i></i></div></div>'; o.querySelector(".tl").prepend(e); els[key] = e; }   // newest on top (owner 19:55)
     e.className = "e u" + st; if (!e.querySelector("time").textContent || st === "now") e.querySelector("time").textContent = clock();
     if (title != null) e.querySelector("b").textContent = title;
     e.querySelector("small").textContent = sub || "";
     return e;
   }
   function head(title, note, state) { o.querySelector("h2").textContent = title; o.querySelector(".ln").textContent = note || ""; o.classList.toggle("done", !!state); o.classList.toggle("ubad", state === "bad"); o.classList.toggle("uask", state === "ask"); }
-  function ask(html) { var a = o.querySelector(".ask"); if (a) a.remove(); if (!html) return; a = document.createElement("div"); a.className = "ask"; a.innerHTML = html; o.querySelector(".in").appendChild(a); var f = a.querySelector("button"); if (f) try { f.focus(); } catch (e) {} }
+  function ask(html) { var a = o.querySelector(".ask"); if (a) a.remove(); if (!html) return; a = document.createElement("div"); a.className = "ask"; a.innerHTML = html; var act = o.querySelector(".act"); act.insertBefore(a, act.querySelector('[data-u="back"]')); var f = a.querySelector("button"); if (f) try { f.focus(); } catch (e) {} }
   /* Under "Back to the app": the seconds left before the screen closes by itself (that switch on, and everything went
      through), or a line saying that switch exists (when it is off). */
   var hintT = 0;
   function hint(secs, tip) { clearInterval(hintT); hintT = 0; var h = o.querySelector(".uhint"); if (!h) return;
     if (secs) { var left = secs, say = function () { h.textContent = "Closes by itself in " + left + " s"; }; say(); hintT = setInterval(function () { left--; if (left <= 0) { clearInterval(hintT); hintT = 0; return; } say(); }, 1000); }
     else h.textContent = tip ? "Tip: this screen can close by itself. Turn it on in Settings, under Updates." : ""; }
-  function back(on, ok) { o.querySelector('[data-u="back"]').hidden = !on; var s = window.agUpdClose ? window.agUpdClose() : 0; hint(on && ok ? s : 0, on && !!ok && !s && !!window.agUpdClose); }
-  function open() { build(); clearTimeout(closeT); hint(0, false); els = {}; o.querySelector(".tl").textContent = ""; ask(""); back(false); o.hidden = false; o.tabIndex = -1; try { o.focus(); } catch (e) {} window.agUpdScreenOpen = true; }
+  function back(on, ok) { o.querySelector('.act [data-u="back"]').hidden = !on; var ux = o.querySelector(".ux"); if (ux) ux.disabled = !on && busy; var s = window.agUpdClose ? window.agUpdClose() : 0; hint(on && ok ? s : 0, on && !!ok && !s && !!window.agUpdClose); }
+  function open() { build(); clearTimeout(closeT); hint(0, false); els = {}; o.querySelector(".tl").textContent = ""; ask(""); back(false); problem(null); var oh = o.querySelector(".uhd"); if (oh) oh.remove(); var uh = document.createElement("div"); uh.className = "uhd"; if (window.AGUP) uh.appendChild(AGUP.head()); else uh.appendChild(document.createElement("span")).style.flex = "1"; var ux = document.createElement("button"); ux.type = "button"; ux.className = "ghost small ux"; ux.setAttribute("data-u", "back"); ux.title = "Close (or press Esc)"; ux.textContent = "Esc"; uh.appendChild(ux); o.querySelector(".in").insertBefore(uh, o.querySelector(".hd")); o.querySelector(".in").appendChild(o.querySelector(".act")); o.hidden = false; o.tabIndex = -1; try { o.focus(); } catch (e) {} window.agUpdScreenOpen = true; }
   function close() { if (!o || busy) return; clearTimeout(closeT); hint(0, false); o.hidden = true; window.agUpdScreenOpen = false; }
+  /* Update in the background: the window goes, the update goes on; a small box in the corner says how far it is (click: the window again) */
+  var pill = null;
+  function pillSet(t) { if (pill) pill.querySelector("span").textContent = t; }
+  function toBg() { if (!o) return; o.hidden = true; window.agUpdScreenOpen = false;
+    if (!pill) { pill = document.createElement("button"); pill.type = "button"; pill.id = "agus-pill"; pill.title = "Show the update"; pill.innerHTML = "<i></i><span></span>"; pill.onclick = function () { pill.hidden = true; o.hidden = false; window.agUpdScreenOpen = true; }; document.body.appendChild(pill); }
+    pill.hidden = false; var d = els.dl && els.dl.querySelector("small"); pillSet("Updating… " + ((d && d.textContent) || "")); }
+  function fromBg(show) { if (pill) pill.hidden = true; if (show && o && o.hidden) { o.hidden = false; window.agUpdScreenOpen = true; } }
   function closeSoon() { var s = window.agUpdClose ? window.agUpdClose() : 0; if (s > 0) closeT = setTimeout(close, s * 1000); }
+  /* what went wrong, with its error code, to copy or save (shared AGUP block) */
+  function problem(items) { var b = o && o.querySelector(".agup-err"); if (b) b.remove(); if (!items || !window.AGUP) return; var A = AGUP.app(); var at = o.querySelector(".act"); o.querySelector(".in").insertBefore(AGUP.box(items.map(function (x) { x.app = x.app || A.name; return x; })), at); }
   function said() { var U = g("updUI"); return U && U.txt ? U.txt.textContent : ""; }       // the app's own sentence (already in your language)
   async function run() {
     if (busy) return; busy = true; open(); head("Checking for updates…", ""); line("check", "now", "Checking for updates…");
@@ -1738,7 +1888,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     try { await origCheck.call(window, true); } catch (e) { lastCheck = lastCheck || { ok: false, error: "network" }; }
     busy = false;
     var r = lastCheck, U = g("updUI");
-    if (!r || !r.ok) { line("check", "bad", "Couldn't check for updates", said()); head("Something went wrong", "", "bad"); ask('<button type="button" class="small" data-u="retry">Try again</button>'); back(true); return; }
+    if (!r || !r.ok) { line("check", "bad", "Couldn't check for updates", said()); head("Something went wrong", "", "bad"); ask('<button type="button" class="small" data-u="retry">Try again</button>'); back(true); problem([{ step: "Checking for updates", ver: (r && r.current) || "", msg: [said(), r && r.error, r && r.status ? "HTTP " + r.status : ""].filter(Boolean).join(" · ") }]); return; }
     if (!r.available) { line("check", "ok", "Checked"); line("end", "ok", "Up to date", "You have " + r.current); head("Up to date", "", "ok"); back(true, true); closeSoon(); return; }
     line("check", "ok", "Checked"); line("ver", "ok", "Version " + r.latest + " is available", "You have " + r.current);
     if (nowOn()) return install();
@@ -1746,14 +1896,15 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   }
   async function install() {
     if (busy) return; busy = true; build(); if (o.hidden) { open(); var U0 = g("updUI"); line("ver", "ok", "Version " + ((U0 && U0.latest) || "") + " is available", U0 && U0.current ? "You have " + U0.current : ""); }
-    ask(""); back(false); head("Updating…", ""); var d = line("dl", "now", "Downloading the update…"); d.querySelector(".ubar i").style.width = "3%";
+    ask(""); back(false); head("Updating…", ""); var d = line("dl", "now", "Downloading the update…"); d.querySelector(".ubar i").style.width = "3%"; var bgb = o.querySelector('[data-u="bg"]'); if (bgb) bgb.hidden = false;
     lastInstall = undefined; inInstall = true;
-    try { if (window.agUpdInstall) await window.agUpdInstall(); else await origInstall.call(window); } catch (e) {} finally { inInstall = false; busy = false; }
+    try { if (window.agUpdInstall) await window.agUpdInstall(); else await origInstall.call(window); } catch (e) {} finally { inInstall = false; busy = false; } { var bgb2 = o.querySelector('[data-u="bg"]'); if (bgb2) bgb2.hidden = true; }
+    var wasBg = !!(pill && !pill.hidden); fromBg(!(lastInstall && lastInstall.ok));   // in the background: back on screen only when something went wrong
     if (lastInstall && lastInstall.ok) { line("dl", "ok", "Downloaded"); line("inst", "now", "Installing. The app reopens in a moment."); head("Updating…", ""); return; }
     if (lastInstall === undefined) { line("dl", "ok", "Not installed", "You can update later with Check for updates."); head("Update available", "", "ask"); ask('<button type="button" class="small" data-u="go">Update now</button><button type="button" class="ghost small" data-u="later">Later</button>'); return; }
-    line("dl", "bad", "Couldn't install the update", said()); head("Something went wrong", "", "bad"); ask('<button type="button" class="small" data-u="go">Try again</button>'); back(true);
+    line("dl", "bad", "Couldn't install the update", said()); head("Something went wrong", "", "bad"); ask('<button type="button" class="small" data-u="go">Try again</button>'); back(true); var U1 = g("updUI"); problem([{ step: "Installing " + ((U1 && U1.latest) || "the update"), ver: (U1 && U1.current) || "", msg: [said(), lastInstall && lastInstall.error].filter(Boolean).join(" · ") }]);
   }
-  try { if (window.native && window.native.onUpdateProgress) window.native.onUpdateProgress(function (pct) { var e = els.dl; if (e && busy) { e.querySelector(".ubar i").style.width = Math.max(3, Math.min(100, pct)) + "%"; e.querySelector("small").textContent = pct + "%"; } }); } catch (e) {}
+  try { if (window.native && window.native.onUpdateProgress) window.native.onUpdateProgress(function (pct) { var e = els.dl; if (e && busy) { e.querySelector(".ubar i").style.width = Math.max(3, Math.min(100, pct)) + "%"; e.querySelector("small").textContent = pct + "%"; pillSet("Updating… " + pct + "%"); } }); } catch (e) {}
   var wc = function (manual) { if (!manual) return origCheck.apply(this, arguments); return run(); };
   wc.agScreen = true; wc.agNow = true;         // (agNow: the Updates card leaves installing right away to this screen)
   var wi = function () { if (inInstall) return origInstall.apply(this, arguments); return install(); };
@@ -2135,7 +2286,10 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   function go() {
     var st = document.createElement("style"); st.id = "ag-sections-css"; st.textContent = css; document.head.appendChild(st);
     run();
-    var t = 0; new MutationObserver(function () { if (busy || t) return; t = setTimeout(function () { t = 0; run(); }, 250); }).observe(document.body, { childList: true, subtree: true });
+    var t = 0; new MutationObserver(function (ms) { if (busy || t) return;
+      // changes only inside the name bar (top left) or the rolling aGoldenHub lines (bottom bar, Settings card) are not ours to redo
+      if (![].some.call(ms, function (m) { var n = m.target.nodeType === 1 ? m.target : m.target.parentNode; return !(n && n.closest && n.closest("#agname,#ag-hb,.agh-roll,.agh-box")); })) return;
+      t = setTimeout(function () { t = 0; run(); }, 250); }).observe(document.body, { childList: true, subtree: true });
     document.addEventListener("ag-setup-screen", function () { setTimeout(run, 0); });
     // a safety net for cards drawn while this block was busy: anything not dressed yet gets its turn
     var needs = function () { var r = root(); if (!r) return false;
@@ -2317,5 +2471,11 @@ details.card>summary::marker{content:""}
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 })();
 </script>
+<script id="ag-div-center">/* the line after the platform name sits halfway between that name and the first tab, in every app and at any text size (owner 19:37) */
+(function(){function f(){for(const d of document.querySelectorAll(".agdiv")){const r=d.getBoundingClientRect();if(!r.height)continue;const k=(d.offsetHeight&&r.height/d.offsetHeight)||1,cur=parseFloat(d.dataset.sh||"0")*k,base=r.left-cur,y=r.top+r.height/2;
+let p=d.previousElementSibling;while(p&&!p.getBoundingClientRect().width)p=p.previousElementSibling;if(!p)continue;const pr=p.getBoundingClientRect().right;let nl=Infinity;
+for(const b of document.querySelectorAll("button,a,[role=tab],.tab,.tabs>*,nav>*")){if(d.contains(b)||b.contains(d))continue;const q=b.getBoundingClientRect();if(!q.width||q.top>y||q.bottom<y||q.left<base+1)continue;if(q.left<nl)nl=q.left;}
+if(!isFinite(nl)||nl-base>200){for(let x=base+r.width+2;x<base+200;x+=2){const e=document.elementFromPoint(x,y);if(!e||e===document.body||e===document.documentElement||e.contains(d))continue;const q=e.getBoundingClientRect();if(q.left>base+1){nl=q.left;break;}}}if(!isFinite(nl)||nl-base>200)continue;const sh=Math.max(-60,Math.min(60,((nl-(base+r.width))-(base-pr))/2))/k,v=String(Math.round(sh*10)/10);if(d.dataset.sh!==v){d.dataset.sh=v;d.style.transform="translateX("+v+"px)";}}}
+addEventListener("resize",f);addEventListener("load",f);setTimeout(f,300);setInterval(f,2000);})();</script>
 </body>
 </html>

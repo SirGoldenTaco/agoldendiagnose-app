@@ -145,5 +145,8 @@
  "Folds every group of settings down to its title": "모든 설정 그룹을 제목만 남기고 접습니다",
  "No setting has those words.": "그 단어가 들어간 설정이 없습니다.",
  "Opens every group of settings": "모든 설정 그룹을 엽니다",
- "Search the settings": "설정 검색"
+ "Search the settings": "설정 검색",
+ "The open copy runs as administrator.": "열려 있는 사본이 관리자 권한으로 실행 중입니다.",
+ "To close it, {1} would start Windows PowerShell once, without a window, to ask Windows for administrator rights (Windows then shows its own question). It only closes that copy; nothing else is run. Close it this way?": "이를 닫기 위해 {1}이(가) Windows PowerShell을 창 없이 한 번 실행하여 Windows에 관리자 권한을 요청합니다(그러면 Windows가 자체 확인 창을 표시합니다). 해당 사본만 닫으며 다른 것은 실행되지 않습니다. 이 방법으로 닫을까요?",
+ "Yes": "예"
 }

@@ -145,5 +145,8 @@
  "Folds every group of settings down to its title": "Згортає кожну групу налаштувань до її заголовка",
  "No setting has those words.": "Жодне налаштування не містить цих слів.",
  "Opens every group of settings": "Відкриває кожну групу налаштувань",
- "Search the settings": "Шукати в налаштуваннях"
+ "Search the settings": "Шукати в налаштуваннях",
+ "The open copy runs as administrator.": "Відкрита копія працює від імені адміністратора.",
+ "To close it, {1} would start Windows PowerShell once, without a window, to ask Windows for administrator rights (Windows then shows its own question). It only closes that copy; nothing else is run. Close it this way?": "Щоб закрити її, {1} один раз запустить Windows PowerShell без вікна, щоб попросити у Windows права адміністратора (Windows покаже власний запит). Це лише закриває ту копію; більше нічого не запускається. Закрити її в такий спосіб?",
+ "Yes": "Так"
 }

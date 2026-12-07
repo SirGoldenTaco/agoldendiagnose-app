@@ -145,5 +145,8 @@
  "Moved {1} item{2} to the new folder.": "新しいフォルダーに移動しました：{1} 件。",
  "No setting has those words.": "その言葉を含む設定はありません。",
  "Opens every group of settings": "設定のグループをすべて開きます",
- "Search the settings": "設定を検索"
+ "Search the settings": "設定を検索",
+ "The open copy runs as administrator.": "開いているコピーは管理者として実行されています。",
+ "To close it, {1} would start Windows PowerShell once, without a window, to ask Windows for administrator rights (Windows then shows its own question). It only closes that copy; nothing else is run. Close it this way?": "それを閉じるために、{1} は Windows PowerShell をウィンドウなしで 1 回だけ起動し、Windows に管理者権限を求めます（その後 Windows 自身の確認が表示されます）。そのコピーを閉じるだけで、ほかには何も実行されません。この方法で閉じますか？",
+ "Yes": "はい"
 }

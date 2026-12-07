@@ -1,5 +1,36 @@
 /* aGoldenDiagnose: the page. Games being watched, the reports, and reading one report.
  * The watching and collecting happen in the app itself (desktop/watch.js + the helper); analyze.js reads a report. */
+/* "Made with" line (owner 12-06): pictures and texts made to share can carry a small line saying which app made them, with
+   its public page. Chosen before sharing with the "Add a 'Made with' link" tick box beside the share buttons (remembered).
+   Your copy: ticked at first; public copies: not ticked (MADE_DEFAULT false). */
+const MADE = { app: "aGoldenDiagnose", link: "github.com/SirGoldenTaco/agoldendiagnose-app" }, MADE_DEFAULT = false;
+const madeOn = () => { try { const v = localStorage.getItem("agMadeWith"); return v == null ? MADE_DEFAULT : v === "1"; } catch (e) { return MADE_DEFAULT; } };
+const madeSet = (on) => { try { localStorage.setItem("agMadeWith", on ? "1" : "0"); } catch (e) {} };
+const madeLine = () => "Made with " + MADE.app + " · " + MADE.link;
+const madeText = (t) => madeOn() ? String(t).replace(/\s+$/, "") + "\n\n" + madeLine() : t;
+/* the line in a small dark box in the bottom-right corner of a picture */
+async function madeStamp(blob, type) {
+  if (!madeOn() || !blob || (blob.type && !/^image\/(png|jpeg|webp)$/.test(blob.type))) return blob;   // pictures only (an animated GIF or a video is left as it is)
+  const bm = await createImageBitmap(blob), c = document.createElement("canvas"); c.width = bm.width; c.height = bm.height;
+  const g = c.getContext("2d"); g.drawImage(bm, 0, 0);
+  const t = madeLine(); let fs = Math.max(10, Math.round(Math.min(c.width, c.height) * 0.022)), w;
+  const set = () => { g.font = "600 " + fs + "px system-ui,'Segoe UI',Roboto,sans-serif"; w = g.measureText(t).width; };
+  set(); while (w + fs * 2 > c.width && fs > 7) { fs--; set(); }
+  const pad = Math.round(fs * 0.45), x = c.width - w - pad * 3, y = c.height - fs - pad * 3;
+  g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(x, y, w + pad * 2, fs + pad * 2);
+  g.fillStyle = "rgba(255,255,255,.92)"; g.textBaseline = "top"; g.fillText(t, x + pad, y + pad + 1);
+  const out = type || blob.type || "image/png";
+  return await new Promise((r) => c.toBlob((b) => r(b || blob), out, 0.92));
+}
+/* the tick box, put after a row of share buttons */
+function madeBox(after) {
+  if (!after) return; const old = document.getElementById("agMadeBox"); if (old) old.remove();
+  const l = document.createElement("label"); l.id = "agMadeBox"; l.title = "Adds \"" + madeLine() + "\" to what you save, copy or share";
+  l.style.cssText = "display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--dim,#9aa1ad);cursor:pointer;user-select:none;margin:0 4px";
+  l.innerHTML = '<input type="checkbox" style="accent-color:#e3b341;width:15px;height:15px;margin:0"> Add a "Made with" link';
+  const i = l.querySelector("input"); i.checked = madeOn(); i.onchange = () => madeSet(i.checked);
+  after.insertAdjacentElement("afterend", l);
+}
 "use strict";
 const D = window.Diagnose, N = (window.native && window.native.diag) || null;
 const PHONE = /Android/i.test(navigator.userAgent);
@@ -49,7 +80,9 @@ async function refresh() {
 }
 let SELG = "";          // the game shown under the table
 try { SELG = store.get("selGame", "") || ""; } catch (e) {}
-let RENAMING = "";          // the game whose name is being edited: the list holds still meanwhile
+let RENAMING = "", GPAGE = -1;          // GPAGE: the shelf page shown (-1: the one with the chosen game)
+/* the drawer reaches down to the bottom of the window */
+function fitDraw() { const d = document.querySelector("#games > .gdraw"); if (!d || !d.isConnected || !d.offsetParent) return; d.style.minHeight = ""; d.style.height = ""; d.classList.remove("fit"); const left = d.querySelector(":scope > .g"), lh = left ? left.offsetHeight : 0, r = d.getBoundingClientRect(), bar = [...document.querySelectorAll("body > *")].filter((x) => { const cs = getComputedStyle(x); return cs.position === "fixed" && x.getBoundingClientRect().top > innerHeight - 80 && x.offsetHeight < 80; }).reduce((m, x) => Math.max(m, innerHeight - x.getBoundingClientRect().top), 0); const cs = getComputedStyle(d), pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 2; d.style.height = Math.max(lh + pad, innerHeight - r.top - Math.max(bar, 46) - 72, 320) + "px"; d.classList.add("fit"); }   // what happened scrolls inside it when it is longer          // the game whose name is being edited: the list holds still meanwhile
 function drawGames() {
   if (RENAMING && document.querySelector(".g.renaming")) return;
   const running = ST.games.filter((g) => g.running), bn = $("banner");
@@ -143,28 +176,47 @@ function drawGames() {
       { const inp = feed.querySelector(":scope > input.lsearch"), days = () => feed.querySelectorAll(".gday").forEach((d) => { d.style.display = [...feed.querySelectorAll(".gev")].some((e) => e.dataset.day === d.dataset.day && e.style.display !== "none") ? "" : "none"; }); if (inp) { feed.insertBefore(inp, feed.firstChild); inp.addEventListener("input", days); days(); } }
       box.appendChild(wrap);
     } else {
-    const gt = el("div", "gt"), gh = el("div", "gr gh"), gtb = el("div", "gtb");
-    for (const [t, cls] of [["", ""], ["Game", ""], ["Last problem", "c3"], ["State", ""], ["Reports", "c5"], ["Last seen", "c6"], ["", ""]]) gh.appendChild(el("span", cls, t));
-    gt.appendChild(gh); gt.appendChild(gtb);
+    /* Computer: a shelf of game covers (like a game launcher), the one you click opens in the drawer under it (owner pick G). */
+    const shelf = el("div", "gshelf");
     for (const g of GL) {
-      const r = el("div", "gr" + (g.key === SELG ? " sel" : "") + (g.running ? " run" : "")); r.dataset.key = g.key; r.tabIndex = 0; r.setAttribute("role", "button");
-      r.appendChild(gAv(g, "gav"));
-      const nm = el("div", "gn"); nm.appendChild(el("b", null, g.name)); nm.appendChild(el("small", null, g.exe + (g.keys.length > 1 ? " + " + g.others.join(", ") : ""))); r.appendChild(nm);
-      const lp = el("span", "c3"); if (g.last && g.last.kind !== "normal") { const b = badge(g.last.kind); b.title = g.last.title + " · " + when(g.last.end); lp.appendChild(b); } else lp.appendChild(el("span", "badge", "No problem seen")); r.appendChild(lp);
-      { const c = el("span"); c.appendChild(gState(g)); r.appendChild(c); }
-      r.appendChild(el("small", "c5", g.reports ? g.reports + " report" + (g.reports > 1 ? "s" : "") : "No reports"));
-      r.appendChild(el("small", "c6", g.running ? "Started " + ago(g.running.since) : g.lastSeen ? ago(g.lastSeen) : "Never"));
-      const go = el("span", "ga");
-      go.appendChild(g.reports ? btn("small", "Reports", (e) => { if (e) e.stopPropagation(); repFilter = g.repKey || g.key; REPLIST = false; closeReport(); show("rep"); drawReports(); }) : btn("ghost small", "Details", () => {}));
-      r.appendChild(go);
+      const hue = gHue(g), p = el("div", "gpost" + (g.key === SELG ? " sel" : "") + (g.running ? " run" : "") + (!g.watch ? " off" : "")); p.dataset.key = g.key; p.tabIndex = 0; p.setAttribute("role", "button");
+      p.style.background = "linear-gradient(160deg,hsl(" + hue + ",55%,46%),hsl(" + hue + ",45%,26%) 60%,#0b0c10)";
+      p.title = g.name + " · " + g.exe + (g.keys.length > 1 ? " + " + g.others.join(", ") : "");
+      p.appendChild(el("span", "ini", gAv(g, "").textContent));
+      // its cover picture (yours, else Steam, Epic, GOG or the Steam store by name: Settings → Game covers); none: its letters stay
+      paintCover(p, g);
+      if (g.running) p.appendChild(el("span", "bdg ok", "Playing"));
+      else if (g.last && g.last.kind !== "normal") { const b = el("span", "bdg", g.reports ? g.reports + " report" + (g.reports > 1 ? "s" : "") : "Problem"); b.title = g.last.title + " · " + when(g.last.end); p.appendChild(b); }
+      else if (g.reports) p.appendChild(el("span", "bdg dim", g.reports + " report" + (g.reports > 1 ? "s" : "")));
+      p.appendChild(el("b", null, g.name));
+      p.appendChild(el("small", null, g.running ? "Started " + ago(g.running.since) : !g.watch ? "Not watched" : g.lastSeen ? "Last seen " + ago(g.lastSeen) : "Waiting for it to start"));
       const sel = () => { if (RENAMING) return; SELG = g.key; store.set("selGame", SELG); drawGames(); };
-      r.onclick = (e) => { if (e.target.closest("button") && g.reports) return; sel(); };
-      r.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === r) { e.preventDefault(); sel(); } };
-      gtb.appendChild(r);
+      p.oncontextmenu = (e) => { e.preventDefault(); gameMenu(g, e.clientX, e.clientY); };
+      p.onclick = sel; p.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === p) { e.preventDefault(); sel(); } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); const n = e.key === "ArrowRight" ? p.nextElementSibling : p.previousElementSibling; if (n && n.classList.contains("gpost")) { if (n.classList.contains("pgoff")) { GPAGE += e.key === "ArrowRight" ? 1 : -1; shelf._pages && shelf._pages(); } n.focus(); } } };
+      shelf.appendChild(p);
     }
-    box.appendChild(gt);
-    listSearch(gtb, ".gr", "games", "Search games");
-    { const inp = gtb.querySelector(":scope > input.lsearch"); if (inp) gt.insertBefore(inp, gh); }
+    /* two rows of covers across the whole width; more than that: ‹ › page through them (the wheel too), "2 / 3" between */
+    const sw = el("div", "gshelfw"), nav = el("div", "gsnav"), prev = btn("ghost small gsarr", "‹", () => go(-1), "Previous games"), next = btn("ghost small gsarr", "›", () => go(1), "More games"), pn = el("span", "gspn");
+    const mid = el("div", "gsmid"); mid.appendChild(shelf); sw.appendChild(prev); sw.appendChild(mid); sw.appendChild(next); box.appendChild(sw);
+    listSearch(shelf, ".gpost", "games", "Search games");
+    { const inp = shelf.querySelector(":scope > input.lsearch"); if (inp) { nav.appendChild(inp); inp.addEventListener("input", () => { GPAGE = 0; pages(); }); } }
+    nav.appendChild(el("span", "grow")); nav.appendChild(pn); box.insertBefore(nav, sw);
+    // covers per page: two rows across the box around the shelf (its own width isn't final when first measured, which gave
+    // one row per page), counted again whenever that box changes width
+    const per = () => { const w = mid.clientWidth || shelf.clientWidth || 1; return Math.max(1, Math.floor((w + 14) / (150 + 14))) * 2; };
+    try { let lw = 0; new ResizeObserver(() => { const w = mid.clientWidth; if (w && w !== lw) { lw = w; pages(); } }).observe(mid); } catch (e) { }
+    function pages() {
+      const all = [...shelf.querySelectorAll(".gpost")], vis = all.filter((p) => p.style.display !== "none"), n = per(), np = Math.max(1, Math.ceil(vis.length / n));
+      if (GPAGE >= np) GPAGE = np - 1; if (GPAGE < 0) GPAGE = 0;
+      for (const p of all) p.classList.add("pgoff"); vis.slice(GPAGE * n, GPAGE * n + n).forEach((p) => p.classList.remove("pgoff"));
+      prev.disabled = GPAGE === 0; next.disabled = GPAGE >= np - 1; prev.hidden = next.hidden = np < 2; pn.textContent = np > 1 ? (GPAGE + 1) + " / " + np : ""; sw.classList.toggle("paged", np > 1); shelf.style.minHeight = (205 * 2 + 14 + 4) + "px";   // always two rows of space: the drawer under it never moves (owner 18:47)   // the drawer under it stays put from page to page
+    }
+    function go(d) { GPAGE += d; pages(); }
+    if (GPAGE < 0) { const i = [...shelf.querySelectorAll(".gpost")].findIndex((p) => p.classList.contains("sel")); GPAGE = 0; requestAnimationFrame(() => { GPAGE = Math.max(0, Math.floor(i / per())); pages(); }); }
+    requestAnimationFrame(pages);
+    sw.addEventListener("wheel", (e) => { if (sw.classList.contains("paged")) { e.preventDefault(); if (!sw._wt) { go(e.deltaY + e.deltaX > 0 ? 1 : -1); sw._wt = setTimeout(() => sw._wt = 0, 350); } } }, { passive: false });
+    if (!window._gsRz) { window._gsRz = 1; addEventListener("resize", () => { const sh = document.querySelector(".gshelf"); if (sh && sh.isConnected && sh._pages) sh._pages(); fitDraw(); }); }
+    shelf._pages = pages;
     const g = GL.find((x) => x.key === SELG), dr = el("div", "gdraw" + (g.running ? " run" : "")), right = el("div", "gwhat");
     const card = gameCard(g); if (!g.running) card.insertBefore(el("div", "kv gnote", "Not running right now. Its readings show here while it runs."), card.querySelector(".acts"));
     dr.appendChild(card);
@@ -175,8 +227,8 @@ function drawGames() {
     if (!evs.length) feed.appendChild(el("div", "kv", "Nothing recorded yet for this game. From now on, each time it is played and each crash shows here."));
     drawFeed(feed, evs);
     right.appendChild(feed); listSearch(feed, ".gev", "gameFeed", "Search what happened");
-    { const inp = feed.querySelector(":scope > input.lsearch"), days = () => feed.querySelectorAll(".gday").forEach((d) => { d.style.display = [...feed.querySelectorAll(".gev")].some((e) => e.dataset.day === d.dataset.day && e.style.display !== "none") ? "" : "none"; }); if (inp) { inp.addEventListener("input", days); days(); } }
-    dr.appendChild(right); box.appendChild(dr);
+    { const inp = feed.querySelector(":scope > input.lsearch"), days = () => feed.querySelectorAll(".gday").forEach((d) => { d.style.display = [...feed.querySelectorAll(".gev")].some((e) => e.dataset.day === d.dataset.day && e.style.display !== "none") ? "" : "none"; }); if (inp) { feed.before(inp); inp.style.marginBottom = "8px"; inp.addEventListener("input", days); days(); } }
+    dr.appendChild(right); box.appendChild(dr); requestAnimationFrame(fitDraw);
     }
   }
   $("ignoredCard").hidden = !ST.ignore.length; const ig = $("ignored"); ig.textContent = "";
@@ -210,6 +262,49 @@ function gAv(g, cls) {
   let h = 0; for (const c of String(g.key || g.exe || t)) h = (h * 31 + c.charCodeAt(0)) % 360;
   const a = el("span", cls, t); a.style.background = "hsl(" + h + ",70%,68%)"; a.style.color = "#14110a"; return a;
 }
+const ARTC = new Map();          // the cover found for each game, kept while the app is open
+function paintCover(p, g) {
+  // late: the answer came after the shelf was drawn again, so this card is gone (skip it); a cover already known is put
+  // on the new card straight away, before the card is placed on the page (owner 19:17: cover showed, then the letters)
+  const put = (v, late) => {
+    if (typeof v !== "string" || !v || (late && !p.isConnected)) return;
+    const id = v.startsWith("steam:") ? v.slice(6) : "", urls = id ? ["https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/" + id + "/library_600x900_2x.jpg", "https://cdn.cloudflare.steamstatic.com/steam/apps/" + id + "/library_600x900_2x.jpg", "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/" + id + "/header.jpg"] : [v];
+    const im = el("img", "gart"); im.alt = ""; im.referrerPolicy = "no-referrer"; let t = 0;
+    im.onload = () => p.classList.add("art"); im.onerror = () => { if (++t < urls.length) im.src = urls[t]; else im.remove(); };
+    im.src = urls[0]; p.insertBefore(im, p.firstChild);
+  };
+  if (!N || !N.art) return;
+  if (ARTC.has(g.key)) return put(ARTC.get(g.key));
+  N.art(g.key).then((v) => { ARTC.set(g.key, v || ""); put(v, true); }).catch(() => {});
+}
+/* Right-click on a game's cover: what you can do with it, the working parts first; its look (cover picture) last. Each
+   choice is the same as its button in the drawer (the game is opened there first). */
+function gameMenu(g, x, y) {
+  document.querySelectorAll(".gmenu").forEach((m) => m.remove());
+  const m = el("div", "gmenu"); m.setAttribute("role", "menu");
+  const close = () => { m.remove(); document.removeEventListener("pointerdown", outside, true); document.removeEventListener("keydown", esc, true); removeEventListener("blur", close); };
+  const outside = (e) => { if (!m.contains(e.target)) close(); }, esc = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
+  const viaDrawer = (label) => async () => { if (SELG !== g.key) { SELG = g.key; store.set("selGame", SELG); drawGames(); } const b = [...document.querySelectorAll("#games .gdraw .acts button")].find((x) => x.textContent.trim() === label); if (b) b.click(); };
+  const item = (label, fn, cls, tip) => { const d = el("button", "gmi" + (cls ? " " + cls : ""), label); d.type = "button"; d.setAttribute("role", "menuitem"); if (tip) d.title = tip; d.onclick = async () => { close(); try { await fn(); } catch (e) { toast(e.message || String(e), true); } }; m.appendChild(d); };
+  const line = () => m.appendChild(el("hr"));
+  m.appendChild(el("b", "gmh", g.name));
+  if (g.reports) item("Open its reports (" + g.reports + ")", () => { repFilter = g.repKey || g.key; REPLIST = false; closeReport(); show("rep"); drawReports(); });
+  item("Show it here", () => { SELG = g.key; store.set("selGame", SELG); drawGames(); });
+  line();
+  if (!/Linux/.test(navigator.userAgent) && !PHONE) item("Crash dumps…", viaDrawer("Crash dumps…"), "", "Have Windows keep a small crash dump each time this game crashes");
+  item("Rename", viaDrawer("Rename"));
+  if (N.steamfind) item("Choose the game…", viaDrawer("Choose the game…"), "", "The app took it for another game? Choose its name and which game it is on Steam yourself");
+  item(g.watch ? "Stop watching" : "Watch", viaDrawer(g.watch ? "Stop watching" : "Watch"));
+  if ((g.hist || []).length) item("Clear the normal sessions", async () => { await gameAll(g, { histClear: true }); refresh(); });
+  item("Remove", viaDrawer("Remove"), "bad");
+  if (N.cover && !PHONE) { line(); item("Cover picture…", async () => { const r = await N.cover({ key: g.key }); if (r && r.ok) { ARTC.delete(g.key); toast("Cover picture saved for " + g.name + "."); refresh(); } else if (r && r.error) throw new Error(r.error); }, "dim", "Use a picture of your own for this game's cover (kept small in the app's folder)");
+    if (g.cover) item("Remove my picture", async () => { await N.cover({ key: g.key, clear: true }); ARTC.delete(g.key); refresh(); }, "dim"); }
+  document.body.appendChild(m);
+  const r = m.getBoundingClientRect(); m.style.left = Math.max(6, Math.min(x, innerWidth - r.width - 6)) + "px"; m.style.top = Math.max(6, Math.min(y, innerHeight - r.height - 6)) + "px";
+  setTimeout(() => { document.addEventListener("pointerdown", outside, true); document.addEventListener("keydown", esc, true); addEventListener("blur", close); }, 0);
+  const f = m.querySelector(".gmi"); if (f) f.focus();
+}
+function gHue(g) { let h = 0; for (const c of String(g.key || g.exe || g.name || "?")) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
 function gState(g) { return el("span", "gs" + (g.running ? " on" : ""), g.running ? "Playing now" : !g.watch ? "Not watched" : "Not running"); }
 /* While a game runs: one tile per reading, each with a small graph of the last few minutes (kept in the page only). */
 const LIVEH = {};
@@ -508,10 +603,11 @@ function drawReport() {
   const facts = el("div", "facts"); for (const [k, val] of a.facts) { const f = el("div", "fact"); f.appendChild(el("small", null, k)); f.appendChild(el("b", null, val)); facts.appendChild(f); } ver.appendChild(facts);
   const acts = el("div", "row"); acts.style.marginTop = "12px";
   acts.appendChild(btn("", "Export as a .zip", async () => { toast("Packing the report…", false, 60000); const x = await N.exportZip(id); if (x && x.cancelled) { toast("", false, 1); return; } if (!x.ok) throw new Error(x.error || "The .zip couldn't be made."); toast("Saved in " + (x.path ? x.path.replace(/[\\/][^\\/]*$/, "") : "Documents") + " (" + fmtSize(x.size) + ")" + (x.hidden ? ", with your user name and PC name hidden" : "") + ".", false, 6000); }, "Everything in one file, to send to the game's support or a friend"));
-  acts.appendChild(btn("ghost", "Copy the summary", async () => { await window.native.copyText((window.agI18n ? agI18n.text : (x) => x)(D.summaryText(r, a))); toast("Summary copied. Paste it anywhere."); }));
+  acts.appendChild(btn("ghost", "Copy the summary", async () => { await window.native.copyText(madeText((window.agI18n ? agI18n.text : (x) => x)(D.summaryText(r, a)))); toast("Summary copied. Paste it anywhere."); }));
   acts.appendChild(btn("ghost", "Open the folder", () => N.folder(id)));
   // for asking for help on Discord: short, with the error lines in a code block; your user and PC names are hidden
-  acts.appendChild(btn("ghost", "Copy for Discord", async () => { const t = await N.tools("hide", { text: (window.agI18n ? agI18n.text : (x) => x)(D.discordText(r, a)) }); await window.native.copyText((t && t.text) || ""); toast("Copied for Discord (your user and PC names are hidden). Paste it in a message."); }));
+  acts.appendChild(btn("ghost", "Copy for Discord", async () => { const t = await N.tools("hide", { text: (window.agI18n ? agI18n.text : (x) => x)(D.discordText(r, a)) }); await window.native.copyText(madeText((t && t.text) || "")); toast("Copied for Discord (your user and PC names are hidden). Paste it in a message."); }));
+  { const cps = acts.querySelectorAll("button"); madeBox(cps[cps.length - 1]); }
   // Verify the game's files: Steam does it by itself; Epic and GOG Galaxy open the game's page; the others get their steps
   const vb = btn("ghost", "Verify the game's files", async () => {
     const x = await N.tools("verify", { id }); if (!x || !x.ok) throw new Error((x && x.error) || "The launcher couldn't be asked.");
@@ -529,8 +625,7 @@ function drawReport() {
     const c = await N.tools("shaders-clear", { id }); if (!c || !c.ok) throw new Error("The caches couldn't be cleared.");
     toast("Cleared " + mb(c.freed) + (c.kept ? " (" + c.kept + " files in use were left)" : "") + ".");
   }));
-  if (aiLocalOn()) acts.appendChild(btn("ghost", "✨ Explain (local AI)", () => explain()));
-  else if (hasClaude()) acts.appendChild(btn("ghost", "✨ Explain with Claude", () => explain()));
+  if (aiReady()) acts.appendChild(btn("ghost", aiProv() === "local" ? "✨ Explain (local AI)" : aiProv() === "claude" || aiProv() === "srv" ? "✨ Explain with Claude" : "✨ Explain with AI", () => explain()));
   acts.appendChild(el("span", "grow"));
   acts.appendChild(btn("ghost small gdanger", "Delete", async () => { if (!await agConfirm("Delete this report and the files collected with it?\n\nThis can't be undone.")) return; await N.del(id); closeReport(); refresh(); }));
   v.appendChild(ver);
@@ -544,10 +639,10 @@ function drawReport() {
   v.appendChild(mas);
   if (N && N.fix && r.platform !== "linux" && r.platform !== "android") mid.appendChild(undoFixesCard(id, r));
   if (N && N.sources) colKnown.appendChild(knownIssuesCard(id, r, a));
-  const ai = el("div", "card"); ai.id = "aiCard"; ai.hidden = true; ai.style.marginTop = "10px"; ai.appendChild(el("div", "sec", "Claude's reading")); ai.firstChild.style.marginTop = "0"; const aiText = el("div"); aiText.id = "ai"; ai.appendChild(aiText); colKnown.appendChild(ai);
+  const ai = el("div", "card"); ai.id = "aiCard"; ai.hidden = true; ai.style.marginTop = "10px"; ai.appendChild(el("div", "sec", aiProv() === "claude" || aiProv() === "srv" ? "Claude's reading" : "The AI's reading")); ai.firstChild.style.marginTop = "0"; const aiText = el("div"); aiText.id = "ai"; ai.appendChild(aiText); colKnown.appendChild(ai);
   const kept = store.get("ai:" + id, ""); if (kept) { ai.hidden = false; aiText.textContent = kept; }
   // Settings → AI → "Explain each report by itself": the first time a report is opened, its explanation is asked for right away
-  else if (aiShown() && store.get("aiAuto", false) && (hasClaude() || aiLocalOn()) && (r.kind || (a && a.kind)) !== "normal") setTimeout(() => { if (OPEN && OPEN.id === id) explain(); }, 300);
+  else if (aiShown() && store.get("aiAuto", false) && aiReady() && (r.kind || (a && a.kind)) !== "normal") setTimeout(() => { if (OPEN && OPEN.id === id) explain(); }, 300);
   colWeb.appendChild(fixesCard(r, a, id));
   if (a.tips.length) { const c = el("div", "card"); c.style.marginTop = "10px"; c.appendChild(el("div", "sec", "Things to try, in this order")); c.firstChild.style.marginTop = "0"; const ul = el("ol", "tips"); for (const t of a.tips) ul.appendChild(el("li", null, t)); c.appendChild(ul); colTry.appendChild(c); }
   let alsoCard = null;
@@ -881,21 +976,51 @@ function fixesCard(r, a, id) {
     warn.style.cssText = "margin-top:4px;font-size:12.5px"; c.appendChild(warn); }
   const out = el("div"); out.id = "fixOut"; out.style.marginTop = "10px"; c.appendChild(out);
   const kept = store.get("fix:" + id, null); if (kept && kept.text && aiShown()) drawFixes(out, kept);
-  if (hasClaude()) more.appendChild(btn("", kept && kept.text ? "✨ Search again with Claude" : "✨ Find fixes with Claude", () => findFixes(), "Claude searches the web for this game and this error (a few cents from your API balance)"));
-  else if (aiShown()) more.appendChild(el("span", "kv", "Add a Claude API key in Settings and Claude can search and sum up the fixes here."));
+  // ✨ its own row at the bottom of the card, above where the answer appears (it reads the whole page and the logs)
+  const ai = el("div", "fixai");
+  if (hasClaude()) ai.append(btn("", kept && kept.text ? "✨ Search again with Claude" : "✨ Find fixes with Claude", () => findFixes(), "Claude reads this whole report (the logs too) and searches the web for this game and this error (a few cents from your API balance)"), el("span", "kv", "Reads this whole report and the collected logs, then searches the web."));
+  else if (orWeb()) ai.append(btn("", kept && kept.text ? "✨ Search again" : "✨ Find fixes on the web", () => findFixes(), "OpenRouter reads this whole report (the logs too) and searches the web (paid: about 2 cents per search, even with a free model)"), el("span", "kv", "Reads this whole report and the collected logs, then searches the web."));
+  else if (aiShown()) ai.appendChild(el("span", "kv", "Searching the web for fixes needs Claude (Settings → AI), or OpenRouter with \"Let Find fixes search the web\" on."));
+  if (ai.children.length) c.insertBefore(ai, out);
   return c;
 }
 function drawFixes(out, x) {
   out.textContent = ""; const t = el("div", "fixtext", x.text); out.appendChild(t);
   if ((x.links || []).length) { out.appendChild(el("div", "sec", "Where this comes from")); const ul = el("ol", "tips"); for (const l of x.links) { const li = el("li"), aEl = el("a", null, l.title || l.url); aEl.href = l.url; aEl.target = "_blank"; aEl.rel = "noopener"; li.appendChild(aEl); li.appendChild(el("small", "kv", "  " + String(l.url).replace(/^https?:\/\/(www\.)?/, "").split("/")[0])); ul.appendChild(li); } out.appendChild(ul); }
-  out.appendChild(el("div", "kv", "Found on the web by Claude" + (x.at ? " on " + new Date(x.at).toLocaleDateString() : "") + ". These are other players' fixes: check a page before following it, and never turn off your antivirus or download a \"fix\" program because a forum post says so."));
+  out.appendChild(el("div", "kv", "Found on the web by " + (x.by || "Claude") + (x.at ? " on " + new Date(x.at).toLocaleDateString() : "") + ". These are other players' fixes: check a page before following it, and never turn off your antivirus or download a \"fix\" program because a forum post says so."));
+}
+/* everything the report page shows (what happened, the numbers, things to try, fixes already turned on and how they did,
+   what else was running, the log lines that matter…) plus the important part of each log it collected (every error line
+   and the last lines), for "Find fixes": user and PC names are hidden first, like Copy for Discord */
+async function pageContext() {
+  const { r } = OPEN; let page = "";
+  const v = $("repView"); if (v) { const c = v.cloneNode(true); for (const x of c.querySelectorAll("button,#fixOut,.fixtext,input,select,canvas,svg")) x.remove();
+    page = c.innerText.split(/\n+/).map((l) => l.trim()).filter((l) => l.length > 2).join("\n").slice(0, 9000); }
+  const logs = []; let room = 14000;
+  for (const f of (r.files || []).filter((f) => f.name && !/\.(dmp|mdmp|hdmp)$/i.test(f.name) && !f.skipped).slice(0, 6)) {
+    if (room < 500) break; let x; try { x = await N.file(OPEN.id, f.name); } catch (e) { continue; } if (!x || !x.ok) continue;
+    const lines = String(x.text).split(/\r?\n/), errs = []; lines.forEach((l, i) => { if (l.length < 2000 && D.LOG_PATTERNS.some(([, re]) => re.test(l))) errs.push((i + 1) + ": " + l.trim()); });
+    const part = "=== " + f.name + " (" + lines.length + " lines) ===\nError lines:\n" + (errs.slice(-40).join("\n") || "(none)") + "\nLast lines:\n" + lines.slice(-50).join("\n");
+    const cut = part.slice(0, Math.min(room, 4000)); logs.push(cut); room -= cut.length;
+  }
+  let all = "Everything on the report page:\n" + page + (logs.length ? "\n\nThe logs it collected (error lines and the end of each):\n" + logs.join("\n\n") : "");
+  try { const t = await N.tools("hide", { text: all }); if (t && t.text) all = t.text; } catch (e) {}
+  return all;
 }
 async function findFixes() {
-  const { r, a, id } = OPEN, out = $("fixOut"); if (!hasClaude() || !out) return;
-  out.textContent = "Claude is searching the web for this game and this error… (this can take a minute)";
+  const { r, a, id } = OPEN, out = $("fixOut"); if (!canFix() || !out) return;
+  out.textContent = (hasClaude() ? "Claude" : "OpenRouter") + " is searching the web for this game and this error… (this can take a minute)";
+  const ctxText = await pageContext();
   const sys = r.system || {}, gpu = ((sys.gpus || [])[0] || {}).name || "", terms = fixTerms(r, a).map((x) => x[0]).join(" | ");
   const hits = (r.logHits || []).slice(-12).map((h) => h.text).join("\n").slice(0, 2500);
-  const prompt = "A PC game has a problem and I need fixes that other players or the developer have reported on the web for THIS game and THIS problem. Look first on PCGamingWiki (pcgamingwiki.com), which keeps per-game fixes; then the game's Steam discussions and patch notes, the graphics driver's release notes (known issues for this game), and for ultrawide or multi-monitor problems the Widescreen Gaming Forum (wsgf.org); on Linux also ProtonDB. Also look for fixes that are mods or community patches (an unofficial patch, a crash, stutter, ultrawide or frame-rate fix): on Nexus Mods (nexusmods.com), GitHub, ModDB and the Steam Workshop, and in the Essential improvements section of the PCGamingWiki page. When a fix is a mod, say so plainly, name it and its author, link only its own page on one of those sites (never a re-upload site), say which files it adds or replaces, and warn that in an online game with anti-cheat a mod can get the account banned. Put official patches and settings first and mods after them.\n\nGame: " + r.game.name + (r.game.version ? " (version " + r.game.version + ")" : "") + (r.game.company ? ", by " + r.game.company : "") + "\nProgram: " + r.game.exe + "\nWhat happened: " + a.title + ". " + a.why + (a.errName ? "\nError: " + a.errName + (a.errCode ? " 0x" + (a.errCode >>> 0).toString(16) : "") : "") + (a.module ? "\nFile it crashed in: " + a.module : "") + (hits ? "\nLines from the game's log:\n" + hits : "") + ((r.crashFiles || []).length ? "\nCrash files left behind: " + r.crashFiles.join(", ") : "") + "\nPC: " + [sys.os, gpu, sys.gpuDriver ? "driver " + sys.gpuDriver : ""].filter(Boolean).join(", ") + "\nSearches to start from: " + terms + "\n\nSearch the web (the game's Steam discussions, Reddit, PCGamingWiki, the developer's or publisher's support pages, patch notes). Then answer in plain text, no markdown symbols: first one sentence saying whether this is a known problem for this game. Then a numbered list of at most 6 fixes, most likely first; for each: what to do in concrete steps, and where it was reported (site name). Only include fixes that pages you found actually describe for this game or this exact error; if you found nothing specific to this game, say so plainly and give the fixes for the error in general instead. Never suggest turning off antivirus or security features, or downloading files from unofficial sites." + (window.agI18n ? agI18n.answerIn() : "");
+  const prompt = "A PC game has a problem and I need fixes that other players or the developer have reported on the web for THIS game and THIS problem. Look first on PCGamingWiki (pcgamingwiki.com), which keeps per-game fixes; then the game's Steam discussions and patch notes, the graphics driver's release notes (known issues for this game), and for ultrawide or multi-monitor problems the Widescreen Gaming Forum (wsgf.org); on Linux also ProtonDB. Also look for fixes that are mods or community patches (an unofficial patch, a crash, stutter, ultrawide or frame-rate fix): on Nexus Mods (nexusmods.com), GitHub, ModDB and the Steam Workshop, and in the Essential improvements section of the PCGamingWiki page. When a fix is a mod, say so plainly, name it and its author, link only its own page on one of those sites (never a re-upload site), say which files it adds or replaces, and warn that in an online game with anti-cheat a mod can get the account banned. Put official patches and settings first and mods after them.\n\nGame: " + r.game.name + (r.game.version ? " (version " + r.game.version + ")" : "") + (r.game.company ? ", by " + r.game.company : "") + "\nProgram: " + r.game.exe + "\nWhat happened: " + a.title + ". " + a.why + (a.errName ? "\nError: " + a.errName + (a.errCode ? " 0x" + (a.errCode >>> 0).toString(16) : "") : "") + (a.module ? "\nFile it crashed in: " + a.module : "") + (hits ? "\nLines from the game's log:\n" + hits : "") + ((r.crashFiles || []).length ? "\nCrash files left behind: " + r.crashFiles.join(", ") : "") + "\nPC: " + [sys.os, gpu, sys.gpuDriver ? "driver " + sys.gpuDriver : ""].filter(Boolean).join(", ") + "\nSearches to start from: " + terms + "\n\n" + ctxText + "\n\nUse everything above (the whole report page and the logs, not only the first error) to tell what really went wrong, then search the web (the game's Steam discussions, Reddit, PCGamingWiki, the developer's or publisher's support pages, patch notes). Then answer in plain text, no markdown symbols: first one sentence saying whether this is a known problem for this game. Then a numbered list of at most 6 fixes, most likely first; for each: what to do in concrete steps, and where it was reported (site name). Only include fixes that pages you found actually describe for this game or this exact error; if you found nothing specific to this game, say so plainly and give the fixes for the error in general instead. Never suggest turning off antivirus or security features, or downloading files from unofficial sites." + (window.agI18n ? agI18n.answerIn() : "");
+  if (!hasClaude()) {          // OpenRouter with its paid web search (Settings → AI): the same question, its own citations
+    const res = await aiChat([{ role: "user", content: prompt }], 3000, true);
+    if (!res.ok) { out.textContent = res.error; return; }
+    if (!res.text) { out.textContent = "The answer was empty. Try again."; return; }
+    const seen = new Set(), links = (res.links || []).filter((l) => /^https:\/\//.test(String(l.url)) && !seen.has(l.url) && seen.add(l.url)).slice(0, 12).map((l) => ({ url: l.url, title: String(l.title || "").slice(0, 140) }));
+    const x = { text: res.text, links, at: Date.now(), by: "OpenRouter (" + store.get("aiOrModel", "") + ")" }; store.set("fix:" + id, x); drawFixes(out, x); return;
+  }
   const tools = [{ type: "web_search_20250305", name: "web_search", max_uses: 5 }];
   const messages = [{ role: "user", content: prompt }]; let blocks = [];
   for (let turn = 0; turn < 4; turn++) {                 // a long search can pause: the paused answer is sent back as it is and it carries on
@@ -914,78 +1039,148 @@ async function findFixes() {
   const x = { text, links, at: Date.now() }; store.set("fix:" + id, x); drawFixes(out, x);
 }
 
-/* ---------------------------------------------------------------- Explain with Claude */
-/* Claude: straight to Anthropic with the key entered in Settings. Answer: { ok, status, body }. */
-/* "Show AI features" (public copies only, off at first): while it is off nothing about AI shows and nothing goes to an AI */
+/* ---------------------------------------------------------------- Explain with AI */
+/* Settings → AI → who explains the reports (aiProv): "claude" (the person's Claude key, straight to Anthropic),
+   "openrouter" (their OpenRouter key; free models marked), "other" (any OpenAI-compatible address, key and model),
+   "local" (Ollama on this PC). Every key is a setting ending in "Key", so it is kept encrypted (store, common.js). */
+const aiSrvOk = () => false
+  ;
 const aiShown = () => !CFG.share || store.get("aiShow", false) === true; window.agAiShown = aiShown;
-const aiLocalOn = () => aiShown() && !!store.get("aiLocal", false);
-const hasClaude = () => aiShown() && !!String(store.get("aiKey", "") || "").trim();
+const PROVS = { claude: "Claude", openrouter: "OpenRouter", other: "the other service", local: "the local AI model" };
+function aiProv() {
+  let p = store.get("aiProv", "");
+  if (!p) p = store.get("aiLocal", false) ? "local" : "claude";          // set before there was a choice: the local switch, or Claude
+  if (p === "srv" && !aiSrvOk()) p = "claude";
+  return PROVS[p] ? p : "claude";
+}
+const aiWho = () => (aiProv() === "local" ? "The local AI model" : aiProv() === "srv" ? "Claude" : aiProv() === "claude" ? "Claude" : aiProv() === "openrouter" ? "OpenRouter (" + (store.get("aiOrModel", "") || "no model") + ")" : "The other service");
+window.agAiWho = () => (aiProv() === "local" ? "the local AI" : aiProv() === "openrouter" || aiProv() === "other" ? String(store.get(aiProv() === "openrouter" ? "aiOrModel" : "aiOtherModel", "") || "the AI") : "Claude");
+const keyOf = (k) => String(store.get(k, "") || "").trim();
+const aiLocalOn = () => aiShown() && aiProv() === "local";
+const hasClaude = () => aiShown() && (aiProv() === "claude" && !!keyOf("aiKey"));
+function aiReady() {
+  if (!aiShown()) return false;
+  const p = aiProv();
+  return p === "srv" ? true : p === "claude" ? !!keyOf("aiKey") : p === "openrouter" ? !!keyOf("aiOrKey") && !!store.get("aiOrModel", "") : p === "other" ? !!otherBase() && !!String(store.get("aiOtherModel", "") || "").trim() : true;
+}
+const orWeb = () => aiShown() && aiProv() === "openrouter" && aiReady() && store.get("aiOrWeb", false) === true;
+const canFix = () => hasClaude() || orWeb();
+function otherBase() { const u = String(store.get("aiOtherUrl", "") || "").trim().replace(/\/+$/, "").replace(/\/chat\/completions$/, ""); return /^https:\/\/|^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+/i.test(u) ? u : ""; }
 async function claude(request) {
-  const headers = { "content-type": "application/json", "x-api-key": String(store.get("aiKey", "") || "").trim(), "anthropic-version": "2023-06-01" };
+  const headers = { "content-type": "application/json", "x-api-key": keyOf("aiKey"), "anthropic-version": "2023-06-01" };
   return window.native.httpPost("https://api.anthropic.com/v1/messages", headers, JSON.stringify(request));
 }
-/* For the PC tab's "Ask about it" box: one question, answered by whichever AI is set up in Settings → AI.
-   { ok, text } or { ok: false, error }. */
-window.askAI = async function (prompt) {
-  if (aiLocalOn()) {
+/* One question to the chosen AI: { ok, text, more (cut off by the length limit), links } or { ok: false, error }. */
+async function aiChat(messages, max, web) {
+  const p = aiProv(), who = aiWho();
+  if (p === "local") {
     const base = String(store.get("aiLocalUrl", "") || "http://127.0.0.1:11434").trim().replace(/\/+$/, ""), model = String(store.get("aiLocalModel", "") || "qwen3:32b").trim();
-    const lr = await window.native.httpPost(base + "/api/chat", { "content-type": "application/json" }, JSON.stringify({ model, stream: false, messages: [{ role: "user", content: prompt }] }));
+    const lr = await window.native.httpPost(base + "/api/chat", { "content-type": "application/json" }, JSON.stringify({ model, stream: false, messages }));
     let lj = null; try { lj = JSON.parse(lr.body); } catch (e) {}
-    if (!lr.ok || lr.status !== 200) return { ok: false, error: "The local AI model isn't answering at " + base + "." };
+    if (!lr.ok || lr.status !== 200) return { ok: false, error: lr.error === "not-allowed" ? "The local AI address must be on this PC (http://127.0.0.1:port)." : !lr.ok ? "Ollama isn't answering at " + base + ". Start it (it runs next to the clock), or install it from ollama.com." : /not found/i.test((lj && lj.error) || "") ? "Ollama doesn't have " + model + " yet. In a terminal: ollama pull " + model : "The local AI answered " + lr.status + ": " + ((lj && lj.error) || "").slice(0, 200) };
     return { ok: true, text: String((lj && lj.message && lj.message.content) || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim() };
   }
-  if (!hasClaude()) return { ok: false, error: "none" };
+  if (p === "claude" || p === "srv") {
+    const res = await claude({ model: store.get("aiModel", "claude-sonnet-5-5"), max_tokens: max || 4000, messages });
+    let j = null; try { j = JSON.parse(res.body); } catch (e) {}
+    if (!res.ok || res.status !== 200) { const m = (j && j.error && j.error.message) || ""; return { ok: false, error: !res.ok ? "Couldn't reach Claude. Check the internet connection." : res.status === 401 ? "That Claude API key isn't accepted. Check it in Settings." : /credit balance/i.test(m) ? "Your Claude API balance is empty (Claude Console > Billing)." : m || "Claude answered with an error (" + res.status + ")." }; }
+    return { ok: true, text: ((j && j.content) || []).filter((c) => c.type === "text").map((c) => c.text).join("").trim(), more: j.stop_reason === "max_tokens" };
+  }
+  // OpenRouter and other OpenAI-compatible services: the same chat format
+  const or = p === "openrouter", url = or ? "https://openrouter.ai/api/v1/chat/completions" : otherBase() + "/chat/completions", key = keyOf(or ? "aiOrKey" : "aiOtherKey");
+  const body = { model: String(store.get(or ? "aiOrModel" : "aiOtherModel", "") || "").trim(), messages, max_tokens: max || 4000 };
+  if (or && web) body.plugins = [{ id: "web", max_results: 5 }];
+  const headers = { "content-type": "application/json" }; if (key) headers.authorization = "Bearer " + key;
+  const res = await window.native.httpPost(url, headers, JSON.stringify(body));
+  let j = null; try { j = JSON.parse(res.body); } catch (e) {}
+  if (!res.ok || res.status !== 200) { const m = (j && j.error && (j.error.message || j.error)) || ""; return { ok: false, error: res.error === "not-allowed" ? "That address isn't allowed: it must start with https:// (http:// only on this PC)." : !res.ok ? "Couldn't reach " + (or ? "OpenRouter" : "the service") + ". Check the internet connection and the address." : res.status === 401 ? "That " + (or ? "OpenRouter" : "") + " key isn't accepted. Check it in Settings." : res.status === 402 ? (or ? "Your OpenRouter credit is empty (openrouter.ai > Credits), or this model isn't free." : "The service says payment is needed.") : res.status === 429 ? "Too many questions for now (free models have a limit per minute and per day). Try again later or pick another model." : (String(m).slice(0, 300) || who + " answered with an error (" + res.status + ").") }; }
+  const c = ((j && j.choices) || [])[0] || {}, msg = c.message || {};
+  const links = (msg.annotations || []).filter((a) => a && a.type === "url_citation" && a.url_citation).map((a) => ({ url: a.url_citation.url, title: a.url_citation.title }));
+  return { ok: true, text: String(msg.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim(), more: c.finish_reason === "length", links };
+}
+/* For the PC tab's "Ask about it" box: one question, answered by whichever AI is set up in Settings → AI. */
+window.askAI = async function (prompt) {
+  if (!aiReady()) return { ok: false, error: "none" };
   // an answer that reaches the length limit isn't shown cut off: it is asked to carry on from where it stopped (twice at most)
   const messages = [{ role: "user", content: prompt }]; let text = "";
   for (let turn = 0; turn < 3; turn++) {
-    const res = await claude({ model: store.get("aiModel", "claude-sonnet-5-5"), max_tokens: 4000, messages });
-    let j = null; try { j = JSON.parse(res.body); } catch (e) {}
-    if (!res.ok || res.status !== 200) { if (text) break; return { ok: false, error: !res.ok ? "Couldn't reach Claude." : res.status === 401 ? "That Claude API key isn't accepted. Check it in Settings." : (j && j.error && j.error.message) || "Claude answered " + res.status + "." }; }
-    const part = ((j && j.content) || []).filter((c) => c.type === "text").map((c) => c.text).join("");
-    text += part;
-    if (j.stop_reason !== "max_tokens" || !part.trim()) break;
-    messages.push({ role: "assistant", content: part }, { role: "user", content: "Your answer was cut off by the length limit. Continue exactly where it stopped, starting with the next word. Don't repeat anything and don't add an introduction." });
+    const r = await aiChat(messages, 4000); if (!r.ok) { if (text) break; return r; }
+    text += r.text; if (!r.more || !r.text) break;
+    messages.push({ role: "assistant", content: r.text }, { role: "user", content: "Your answer was cut off by the length limit. Continue exactly where it stopped, starting with the next word. Don't repeat anything and don't add an introduction." });
   }
   return { ok: true, text: text.trim() };
 };
 async function explain() {
-  const { r, a, id } = OPEN, local = aiLocalOn(); if (!hasClaude() && !local) return;
-  const card = $("aiCard"), out = $("ai"); card.hidden = false; out.textContent = (local ? "The local AI model" : "Claude") + " is reading the report…"; card.scrollIntoView({ block: "nearest" });
+  const { r, a, id } = OPEN; if (!aiReady()) return;
+  const card = $("aiCard"), out = $("ai"); card.hidden = false; out.textContent = aiWho() + " is reading the report…"; card.scrollIntoView({ block: "nearest" });
   const hits = (r.logHits || []).slice(-50).map((h) => "[" + h.file + ":" + h.n + "] " + h.text).join("\n");
   let tailText = ""; const main = (r.files || []).filter((f) => f.name && f.kind === "game-log" && !/\.(dmp|mdmp|hdmp)$/i.test(f.name)).sort((x, y) => (y.hits || 0) - (x.hits || 0) || y.mtime - x.mtime)[0];
   if (main) { const x = await N.file(id, main.name); if (x.ok) tailText = x.text.split(/\r?\n/).slice(-120).join("\n").slice(-9000); }
   const evs = (r.events || []).filter((e) => e.level <= 3).slice(-12).map((e) => new Date(e.t).toLocaleTimeString() + " " + e.provider + " " + e.id + ": " + String(e.message || (e.data || []).join(" | ")).replace(/\s+/g, " ").slice(0, 500)).join("\n");
   const prompt = "A PC game ended abnormally. Below is an automatic report from a monitoring tool. Explain to the player, in plain words and without jargon, (1) what most likely happened, (2) how sure you are and what the evidence is, (3) what to try, most likely fix first (at most 6 steps, concrete: which setting, which driver, which file). If the evidence points to a bug in the game itself, say so plainly and say what to send to the developer. Do not invent facts that are not in the report. Plain text, short paragraphs and a numbered list; no markdown symbols.\n\n=== SUMMARY ===\n" + D.summaryText(r, a) + "\n\n=== THINGS THE TOOL NOTICED ===\n" + (a.findings.map((f) => f.title + ": " + f.text).join("\n") || "nothing else") + "\n\n=== ERROR LINES FROM THE GAME'S LOGS ===\n" + (hits || "none found") + (tailText ? "\n\n=== LAST LINES OF " + main.name + " ===\n" + tailText : "") + "\n\n=== WINDOWS EVENTS ===\n" + (evs || "none") + "\n\n=== ALSO RUNNING ===\n" + ((r.others || []).join(", ") || "nothing notable") + (window.agI18n ? agI18n.answerIn() : "");
-  if (local) {
-    // Ollama on this PC: the report doesn't leave it
-    const base = String(store.get("aiLocalUrl", "") || "http://127.0.0.1:11434").trim().replace(/\/+$/, ""), model = String(store.get("aiLocalModel", "") || "qwen3:32b").trim();
-    const lr = await window.native.httpPost(base + "/api/chat", { "content-type": "application/json" }, JSON.stringify({ model, stream: false, messages: [{ role: "user", content: prompt }] }));
-    let lj = null; try { lj = JSON.parse(lr.body); } catch (e) {}
-    if (!lr.ok || lr.status !== 200) { out.textContent = lr.error === "not-allowed" ? "The local AI address must be on this PC (http://127.0.0.1:port)." : !lr.ok ? "Ollama isn't answering at " + base + ". Start it (it runs next to the clock), or install it from ollama.com." : /not found/i.test((lj && lj.error) || "") ? "Ollama doesn't have " + model + " yet. In a terminal: ollama pull " + model : "The local AI answered " + lr.status + ": " + ((lj && lj.error) || "").slice(0, 200); return; }
-    const text = String((lj && lj.message && lj.message.content) || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim() || "The local AI sent an empty answer.";
-    out.textContent = text; store.set("ai:" + id, text); return;
-  }
-  const res = await claude({ model: store.get("aiModel", "claude-sonnet-5-5"), max_tokens: 4000, messages: [{ role: "user", content: prompt }] });
-  let j = null; try { j = JSON.parse(res.body); } catch (e) {}
-  if (!res.ok || res.status !== 200) { out.textContent = res.ok ? (res.status === 401 ? "That Claude API key isn't accepted. Check it in Settings." : /credit balance/i.test((j && j.error && j.error.message) || "") ? "Your Claude API balance is empty (Claude Console > Billing)." : (j && j.error && j.error.message) || "Claude answered with an error (" + res.status + ").") : "Couldn't reach Claude. Check the internet connection."; return; }
-  const text = ((j && j.content) || []).filter((c) => c.type === "text").map((c) => c.text).join("").trim() || "Claude sent an empty answer.";
+  const res = await aiChat([{ role: "user", content: prompt }], 4000);
+  if (!res.ok) { out.textContent = res.error; return; }
+  const text = res.text || aiWho() + " sent an empty answer.";
   out.textContent = text; store.set("ai:" + id, text);
 }
 
 /* ---------------------------------------------------------------- Settings */
 function drawSettings() {
   const s = ST.settings || {};
-  for (const [id, k] of [["oAuto", "auto"], ["oStartup", "startup"], ["oNotify", "notify"], ["oNormal", "keepNormal"]]) { $(id).checked = !!s[k]; $(id).onchange = guard(async () => { await N.settings({ [k]: $(id).checked }); refresh(); }); }
+  for (const [id, k] of [["oAuto", "auto"], ["oStartup", "startup"], ["oNotify", "notify"], ["oNormal", "keepNormal"], ["oCovers", "covers"]]) { $(id).checked = !!s[k]; $(id).onchange = guard(async () => { if (k === "covers") ARTC.clear(); await N.settings({ [k]: $(id).checked }); refresh(); }); }
   const chips = (box, key, opts) => { box.textContent = ""; for (const [val, label] of opts) { const b = el("button", s[key] === val ? "on" : "", label); b.type = "button"; b.onclick = guard(async () => { await N.settings({ [key]: val }); refresh(); }); box.appendChild(b); } };
   chips($("oInterval"), "interval", [[1000, "1 s"], [2000, "2 s"], [5000, "5 s"]]); chips($("oKeep"), "keep", [[10, "10"], [25, "25"], [50, "50"], [100, "100"]]);
 }
-$("aiKey").value = store.get("aiKey", ""); $("aiKey").onchange = () => { store.set("aiKey", $("aiKey").value.trim()); if (OPEN) drawReport(); };
+/* Settings → AI (mock-up pick D): the choice on the left with its fields, where it goes on the right */
+const AI_ADDR = [
+  ["claude", "Claude", "api.anthropic.com"], ["openrouter", "OpenRouter", "openrouter.ai/api/v1"], ["other", "Other service", () => otherBase() || "the address you type"], ["local", "On this PC", () => String(store.get("aiLocalUrl", "") || "http://127.0.0.1:11434").replace(/^https?:\/\//, "") + " (Ollama)"]];
+function drawAi() {
+  const p = aiProv();
+  for (const r of document.querySelectorAll('#aiProvs input[name="aiProv"]')) r.checked = r.value === p;
+  for (const f of document.querySelectorAll("#aiRest .ai-f")) f.hidden = f.dataset.p !== p;
+  $("aiAddr").textContent = "";
+  for (const [k, n, a] of AI_ADDR) { if (k === "srv" && !aiSrvOk()) continue; const on = k === p; $("aiAddr").appendChild(el("span", on ? "on" : "", n + (on ? " ✓" : ""))); $("aiAddr").appendChild(el("code", on ? "on" : "", typeof a === "function" ? a() : a)); }
+  const freeM = /:free$/.test(String(store.get("aiOrModel", "")));
+  $("aiWarn").hidden = p !== "openrouter"; $("aiWarn").style.borderColor = freeM ? "" : "var(--line)";
+  $("aiWarnOther").hidden = p !== "other";
+  const COST = { srv: "Paid from your server's Claude credit, within each app's monthly budget.", claude: "Paid from your Claude API balance (console.anthropic.com): about 2 cents a report with Sonnet, less with Haiku, more with Opus. \"Find fixes\" adds a few cents for the web searches.", openrouter: "Free models: nothing, with a limit on questions per minute and per day. Paid models: the price shown beside each one, per million tokens in and out (a report is about 10,000 in and 1,000 out). Web search for \"Find fixes\": about 2 cents.", other: "Whatever that service charges for the model you named.", local: "Nothing: it runs on this PC's graphics card." };
+  $("aiCost").textContent = COST[p] || "";
+  const last = store.get("aiLastTest", null); $("aiLast").textContent = last ? last.text + " (" + new Date(last.at).toLocaleString() + ")" : "Not tested yet. Press Test on the left.";
+  if (p === "openrouter") orModels();
+  if (OPEN) drawReport();
+}
+for (const r of document.querySelectorAll('#aiProvs input[name="aiProv"]')) r.onchange = () => { if (r.checked) { store.set("aiProv", r.value); $("aiTestOut").textContent = ""; drawAi(); } };
+const aiField = (id, key, after) => { const x = $(id); if (!x) return; x.value = store.get(key, "") || ""; x.onchange = () => { store.set(key, x.value.trim()); if (after) after(); else drawAi(); }; };
+aiField("aiKey", "aiKey"); aiField("aiOrKey", "aiOrKey"); aiField("aiOtherUrl", "aiOtherUrl"); aiField("aiOtherKey", "aiOtherKey"); aiField("aiOtherModel", "aiOtherModel"); aiField("aiLocalModel", "aiLocalModel"); aiField("aiLocalUrl", "aiLocalUrl");
 $("aiModel").value = store.get("aiModel", "claude-sonnet-5-5"); $("aiModel").onchange = () => store.set("aiModel", $("aiModel").value);
+$("aiOrGet").onclick = () => window.native.openUrl("https://openrouter.ai/settings/keys");
+$("aiOrWeb").checked = store.get("aiOrWeb", false) === true; $("aiOrWeb").onchange = () => { store.set("aiOrWeb", $("aiOrWeb").checked); if (OPEN) drawReport(); };
+$("aiOrFree").checked = store.get("aiOrFree", false) === true; $("aiOrFree").onchange = () => { store.set("aiOrFree", $("aiOrFree").checked); drawOrList(); };
+$("aiOrQ").oninput = () => drawOrList();
+// OpenRouter's list of models: read once each time the app opens (no key sent), searchable, free ones marked
+let OR_LIST = null, OR_BUSY = false;
+async function orModels() { if (OR_LIST || OR_BUSY || !window.native.aiModels) { drawOrList(); return; } OR_BUSY = true; const r = await window.native.aiModels(); OR_BUSY = false; if (r && r.ok) OR_LIST = r.list.sort((a, b) => (b.free - a.free) || a.name.localeCompare(b.name)); else $("aiOrList").innerHTML = `<div class="kv" style="padding:8px 10px">${(r && r.error) || "Couldn't read OpenRouter's list."}</div>`; drawOrList(); }
+function drawOrList() {
+  const box = $("aiOrList"), cur = String(store.get("aiOrModel", "") || ""); if (!OR_LIST) return;
+  const q = String($("aiOrQ").value || "").toLowerCase().trim(), free = $("aiOrFree").checked;
+  const price = (m) => m.free ? "" : m.inM == null ? "" : "$" + (m.inM < 1 ? m.inM.toFixed(2) : m.inM.toFixed(1)) + " / $" + (m.outM < 1 ? m.outM.toFixed(2) : m.outM.toFixed(1)) + " per M";
+  const rows = OR_LIST.filter((m) => (!free || m.free) && (!q || (m.name + " " + m.id).toLowerCase().includes(q))).slice(0, 200);
+  box.textContent = "";
+  if (!rows.length) { box.appendChild(el("div", "kv", "No model matches.")).style.padding = "8px 10px"; }
+  for (const m of rows) { const b = el("button", m.id === cur ? "on" : ""); b.type = "button"; b.title = m.id; b.appendChild(el("span", null, m.name)); b.appendChild(el("small", m.free ? "fr" : "", m.free ? "Free" : price(m))); b.appendChild(el("small", null, m.ctx ? Math.round(m.ctx / 1000) + "k" : "")); b.onclick = () => { store.set("aiOrModel", m.id); drawOrList(); drawAi(); }; box.appendChild(b); }
+  const m = OR_LIST.find((x) => x.id === cur);
+  $("aiOrPick").textContent = cur ? "Chosen: " + (m ? m.name + (m.free ? " (free)" : " (paid: " + price(m) + " tokens in / out)") : cur) : "Pick a model in the list.";
+}
+$("aiTest").onclick = guard(async () => {
+  if (!aiReady()) { $("aiTestOut").textContent = "Fill in the fields above first."; return; }
+  $("aiTestOut").textContent = "Asking " + aiWho() + "…"; const t0 = Date.now();
+  const r = await aiChat([{ role: "user", content: "Reply with the single word OK." }], 20);
+  const sec = ((Date.now() - t0) / 1000).toFixed(1);
+  const text = r.ok ? aiWho() + " answered in " + sec + " s." : r.error;
+  $("aiTestOut").textContent = r.ok ? "✓ " + text : text; if (r.ok) store.set("aiLastTest", { text, at: Date.now() }); drawAi();
+});
 $("aiAuto").checked = !!store.get("aiAuto", false); $("aiAuto").onchange = () => store.set("aiAuto", $("aiAuto").checked);
-$("aiLocal").checked = !!store.get("aiLocal", false); $("aiLocalRow").hidden = !$("aiLocal").checked;
-$("aiLocal").onchange = () => { store.set("aiLocal", $("aiLocal").checked); $("aiLocalRow").hidden = !$("aiLocal").checked; if (OPEN) drawReport(); };
-$("aiLocalModel").value = store.get("aiLocalModel", ""); $("aiLocalModel").onchange = () => store.set("aiLocalModel", $("aiLocalModel").value.trim());
-$("aiLocalUrl").value = store.get("aiLocalUrl", ""); $("aiLocalUrl").onchange = () => store.set("aiLocalUrl", $("aiLocalUrl").value.trim());
+drawAi();
 $("bFolder").onclick = () => N && N.folder("");
 // Settings → AI → "Show AI features": only in public copies; off hides the rest of the AI settings and every AI button
 (function aiSwitch() {
@@ -993,7 +1188,7 @@ $("bFolder").onclick = () => N && N.folder("");
   const row = $("aiShowRow"), box = $("aiShow"), rest = $("aiRest"); if (!row || !box || !rest) return;
   const draw = () => { const on = aiShown(); box.checked = on; rest.hidden = !on; };
   row.hidden = false; draw();
-  box.onchange = () => { store.set("aiShow", box.checked); if (!box.checked) for (const id of ["aiAuto", "aiLocal"]) { const c = $(id); if (c && c.checked) c.click(); }          // off: its AI settings go off too
+  box.onchange = () => { store.set("aiShow", box.checked); if (!box.checked) for (const id of ["aiAuto", "aiOrWeb"]) { const c = $(id); if (c && c.checked) c.click(); }          // off: its AI settings go off too
     draw(); if (OPEN) drawReport(); if (window.agPcRedraw) window.agPcRedraw(); };
 })();
 
@@ -1052,7 +1247,7 @@ window.__agBack = () => { if (!$("viewer").hidden) { $("viewBack").click(); retu
   function build() {
     if (rail.parentNode !== root || root.firstElementChild !== rail) root.insertBefore(rail, root.firstChild);
     const gs = groups(); gs.forEach((c, i) => { if (!c.dataset.setg) c.dataset.setg = "g" + i + "-" + (c.id || "x"); });
-    const html = gs.map((c) => '<button type="button" data-g="' + c.dataset.setg + '"' + (c.id === "ag-danger" ? ' class="red"' : "") + ' title="' + E(title(c)) + '">' + E(title(c).replace(/^⚠\s*/, "")) + "</button>").join("");
+    const html = gs.map((c) => '<button type="button" data-g="' + c.dataset.setg + '"' + (c.id === "ag-danger" ? ' class="red"' : "") + (title(c).length > 28 ? ' title="' + E(title(c)) + '"' : "") + '>' + E(title(c).replace(/^⚠\s*/, "")) + "</button>").join("");   // a tip only for a long name that may be cut, never one that just repeats it
     if (rail.__h !== html) { rail.innerHTML = html; rail.__h = html; }
     if (!gs.some((c) => c.dataset.setg === cur)) cur = gs[0] ? gs[0].dataset.setg : "";
     mark(); spy();

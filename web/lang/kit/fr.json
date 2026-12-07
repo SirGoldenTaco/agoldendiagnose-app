@@ -145,5 +145,8 @@
  "Collapse all": "Tout replier",
  "No setting has those words.": "Aucun paramètre ne contient ces mots.",
  "Opens every group of settings": "Ouvre tous les groupes de paramètres",
- "Folds every group of settings down to its title": "Replie chaque groupe de paramètres jusqu'à son titre"
+ "Folds every group of settings down to its title": "Replie chaque groupe de paramètres jusqu'à son titre",
+ "The open copy runs as administrator.": "La copie ouverte s'exécute en tant qu'administrateur.",
+ "To close it, {1} would start Windows PowerShell once, without a window, to ask Windows for administrator rights (Windows then shows its own question). It only closes that copy; nothing else is run. Close it this way?": "Pour la fermer, {1} lancerait Windows PowerShell une fois, sans fenêtre, afin de demander à Windows les droits d'administrateur (Windows affiche alors sa propre question). Cela ne fait que fermer cette copie ; rien d'autre n'est exécuté. La fermer de cette façon ?",
+ "Yes": "Oui"
 }

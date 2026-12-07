@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld("native", {
   copyText: (t) => ipcRenderer.invoke("copy-text", t),
   openUrl: (u) => ipcRenderer.invoke("open-url", u),
   httpPost: (url, headers, body) => ipcRenderer.invoke("http-post", url, headers, body),
+  aiModels: () => ipcRenderer.invoke("ai-models"),
   diag: {
     state: () => ipcRenderer.invoke("diag-state"),
     procs: () => ipcRenderer.invoke("diag-procs"),
@@ -28,6 +29,8 @@ contextBridge.exposeInMainWorld("native", {
     sources: (id, what) => ipcRenderer.invoke("diag-sources", id, what),
     fixlist: (what) => ipcRenderer.invoke("diag-fixlist", what),
     steamfind: (term) => ipcRenderer.invoke("diag-steamfind", term),
+    art: (key) => ipcRenderer.invoke("diag-art", key),
+    cover: (a) => ipcRenderer.invoke("diag-cover", a),
     pcgwfind: (term) => ipcRenderer.invoke("diag-pcgwfind", term),
     linux: (what, a) => ipcRenderer.invoke("diag-linux", what, a),
     on: (ch, cb) => { if (/^diag-(update|live|report-ready|open|building|log|closed|note)$|^pc-(update|live|open)$/.test(ch)) ipcRenderer.on(ch, (_e, a) => cb(a)); },
@@ -35,3 +38,5 @@ contextBridge.exposeInMainWorld("native", {
 });
 contextBridge.exposeInMainWorld("trayOpt", (v) => ipcRenderer.invoke("tray-opt", v));
 contextBridge.exposeInMainWorld("agVault", { get: (k) => ipcRenderer.sendSync("ag-vault", "get", String(k)), set: (k, v) => ipcRenderer.sendSync("ag-vault", "set", String(k), v == null ? "" : String(v)), safe: () => ipcRenderer.sendSync("ag-vault", "safe") });      // secrets, kept encrypted (home.js)
+// the PC's name, only so an update problem report can blank it before it is copied or saved
+try { contextBridge.exposeInMainWorld("agPcName", String(ipcRenderer.sendSync("ag-pcname") || "")); } catch (e) {}

@@ -145,5 +145,8 @@
  "Moved {1} item{2} to the new folder.": "已移到新資料夾：{1} 項。",
  "No setting has those words.": "沒有設定包含這些字詞。",
  "Opens every group of settings": "開啟每個設定群組",
- "Search the settings": "搜尋設定"
+ "Search the settings": "搜尋設定",
+ "The open copy runs as administrator.": "已開啟的副本正以系統管理員身分執行。",
+ "To close it, {1} would start Windows PowerShell once, without a window, to ask Windows for administrator rights (Windows then shows its own question). It only closes that copy; nothing else is run. Close it this way?": "要關閉它，{1} 會在沒有視窗的情況下啟動一次 Windows PowerShell，向 Windows 要求系統管理員權限（接著 Windows 會顯示它自己的詢問）。這只會關閉該副本，不會執行其他任何東西。要用這種方式關閉嗎？",
+ "Yes": "是"
 }

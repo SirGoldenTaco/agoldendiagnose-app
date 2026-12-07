@@ -277,7 +277,7 @@
         const prompt = "You are helping someone use aGoldenDiagnose, a Windows app that watches PC games and the PC for problems. It found the problem below and suggested what to do. The person has a question, or says something doesn't match what they see. Answer in plain words, briefly, with concrete numbered steps for their exact hardware and settings. If the app's suggestion doesn't fit their setup, say so plainly and give the right step instead. Don't invent settings that aren't listed; if you're unsure, say what to look for.\n\nWhat the app shows:\n" + ctxText()
           + (hist.length ? "\n\nEarlier in this conversation:\n" + hist.slice(-4).map((h) => "Q: " + h.q + "\nA: " + h.a).join("\n") : "") + "\n\nTheir message: " + q + (window.agI18n ? agI18n.answerIn() : "");
         const r = window.askAI ? await window.askAI(prompt) : { ok: false, error: "none" };
-        if (!r.ok) { out.hidden = false; out.textContent = r.error === "none" ? "No AI is set up yet: Settings → AI (your own Claude key, or a local AI model on this PC). You can still report it with the other button." : r.error; return; }
+        if (!r.ok) { out.hidden = false; out.textContent = r.error === "none" ? "No AI is set up yet: Settings → AI (Claude, OpenRouter, another service or a local AI model on this PC). You can still report it with the other button." : r.error; return; }
         const all = (store.get("ask:" + key, []) || []).concat([{ q, a: r.text || "(no answer)", t: Date.now() }]).slice(-12); store.set("ask:" + key, all);
         alog("pc ask: " + title + " | Q: " + q.slice(0, 300));
         const nd = askBox(key, title, ctx); nd.open = true; d.replaceWith(nd);
@@ -299,7 +299,7 @@
   function aiBox(key, title, ctx) {
     if (window.agAiShown && !window.agAiShown()) return el("span");          // "Show AI features" off (public copies)
     const w = el("div", "aiexp"), saved = store.get("aiexp:" + key, null);
-    const who = () => store.get("aiLocal", false) ? "the local AI" : "Claude";
+    const who = () => (window.agAiWho ? window.agAiWho() : "the AI");
     const draw = (a) => {
       w.textContent = "";
       if (a) {
@@ -317,8 +317,8 @@
         let c = ""; try { c = String(ctx() || "").slice(0, 7000); } catch (x) { c = title; }
         const prompt = "You are helping someone use aGoldenDiagnose, a Windows app that watches PC games and the PC for problems. It noticed the problem below on their PC and gathered what it could. Explain in plain words, without jargon: (1) what most likely happened and why, (2) how sure you are and what in the details points to it (say if something in the details is harmless or unrelated, like a log line that isn't the cause), (3) what to do, most likely fix first, as at most 6 concrete numbered steps for their exact hardware, drivers and settings. If it's most likely outside the PC (router, modem, provider, the game's servers), say so and say how to check. Don't invent settings or facts that aren't in the details; if you're unsure, say what to look for. Plain text, short paragraphs and a numbered list; no markdown symbols.\n\nWhat the app found:\n" + c + (window.agI18n ? agI18n.answerIn() : "");
         const r = window.askAI ? await window.askAI(prompt) : { ok: false, error: "none" };
-        if (!r.ok) throw new Error(r.error === "none" ? "No AI is set up yet: Settings → AI (your own Claude key, or a local AI model on this PC)." : r.error);
-        const a = { text: r.text || "(no answer)", t: Date.now(), who: who() === "Claude" ? "Claude" : "the local AI" };
+        if (!r.ok) throw new Error(r.error === "none" ? "No AI is set up yet: Settings → AI (Claude, OpenRouter, another service or a local AI model on this PC)." : r.error);
+        const a = { text: r.text || "(no answer)", t: Date.now(), who: who() };
         store.set("aiexp:" + key, a); alog("pc ai explain: " + title); draw(a);
       } finally { if (b && b.isConnected) { b.disabled = false; b.textContent = "✨ Ask AI about this"; } }
     }

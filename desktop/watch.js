@@ -87,7 +87,7 @@ function recentInside(d, start) {
   try { for (const e of fs.readdirSync(d, { withFileTypes: true }).slice(0, 300)) { const p = path.join(d, e.name); if (fs.statSync(p).mtimeMs >= start - 60000) return true; } } catch {}
   return false;
 }
-let CFG = { games: {}, ignore: [], auto: false, keepNormal: false, keep: 25, interval: 2000, notify: false, startup: false };
+let CFG = { games: {}, ignore: [], auto: false, keepNormal: false, keep: 25, interval: 2000, notify: false, startup: false, covers: false };
 try { CFG = Object.assign(CFG, JSON.parse(fs.readFileSync(CFG_FILE, "utf8"))); } catch {}
 const saveCfg = (quiet) => {
   try { fs.mkdirSync(path.dirname(CFG_FILE), { recursive: true }); fs.writeFileSync(CFG_FILE, JSON.stringify(CFG, null, 1)); } catch {}
@@ -387,10 +387,10 @@ function state() {
   const reports = listReports(), byKey = {};
   for (const r of reports) { const k = r.key || keyOf(r.exe); (byKey[k] = byKey[k] || []).push(r); }
   const games = Object.entries(CFG.games).map(([key, g]) => { const s = [...live.values()].find((x) => x.key === key); const rs = byKey[key] || [];
-    return { key, exe: g.exe, name: g.name, steam: g.steam || "", pcgw: g.pcgw || "", path: g.path || "", watch: g.watch !== false, how: g.how || "", lastSeen: g.lastSeen || 0, sessions: g.sessions || 0, hist: Array.isArray(g.hist) ? g.hist.slice(-30) : [], reports: rs.length, last: rs[0] ? { id: rs[0].id, kind: rs[0].kind, title: rs[0].title, end: rs[0].end } : null,
+    return { key, exe: g.exe, name: g.name, steam: g.steam || "", cover: !!g.cover, pcgw: g.pcgw || "", path: g.path || "", watch: g.watch !== false, how: g.how || "", lastSeen: g.lastSeen || 0, sessions: g.sessions || 0, hist: Array.isArray(g.hist) ? g.hist.slice(-30) : [], reports: rs.length, last: rs[0] ? { id: rs[0].id, kind: rs[0].kind, title: rs[0].title, end: rs[0].end } : null,
       running: s ? { pid: s.pid, since: s.start, title: s.title, cpu: s.last ? s.last.cpu : -1, pm: s.last ? s.last.pm : -1, gpu: s.last ? s.last.gpu : -1, vram: s.last ? s.last.vram : -1, gt: s.last ? s.last.gt : -1, hung: s.last ? s.last.hung : 0 } : null };
   }).sort((a, b) => (!!b.running - !!a.running) || (b.lastSeen - a.lastSeen));
-  return { ok: process.platform === "win32" || LINUX, helper: helperOk, games, reports: reports.slice(0, 300), settings: { auto: CFG.auto, keepNormal: CFG.keepNormal, keep: CFG.keep, interval: CFG.interval, notify: CFG.notify, startup: CFG.startup }, ignore: CFG.ignore, folder: DATA };
+  return { ok: process.platform === "win32" || LINUX, helper: helperOk, games, reports: reports.slice(0, 300), settings: { auto: CFG.auto, keepNormal: CFG.keepNormal, keep: CFG.keep, interval: CFG.interval, notify: CFG.notify, startup: CFG.startup, covers: CFG.covers !== false }, ignore: CFG.ignore, folder: DATA };
 }
 function applyStartup() { try { AUTOSTART.set(app, !!CFG.startup || !!(CFG.pc && CFG.pc.keepAlive)); } catch {} }
 let quitting = false;
@@ -441,7 +441,7 @@ exports.start = function (o) {
     saveCfg(); pushWatch(); return { ok: true };
   });
   ipcMain.handle("diag-unignore", (_e, key) => { CFG.ignore = CFG.ignore.filter((x) => x !== key); saveCfg(); pushWatch(); return { ok: true }; });
-  ipcMain.handle("diag-settings", (_e, v) => { for (const k of ["auto", "keepNormal", "notify", "startup"]) if (typeof v[k] === "boolean") CFG[k] = v[k]; if (v.keep) CFG.keep = Math.max(3, Math.min(200, v.keep | 0)); if (v.interval) CFG.interval = Math.max(1000, Math.min(10000, v.interval | 0)); saveCfg(); pushWatch(); applyStartup(); return state().settings; });
+  ipcMain.handle("diag-settings", (_e, v) => { for (const k of ["auto", "keepNormal", "notify", "startup", "covers"]) if (typeof v[k] === "boolean") CFG[k] = v[k]; if (v.keep) CFG.keep = Math.max(3, Math.min(200, v.keep | 0)); if (v.interval) CFG.interval = Math.max(1000, Math.min(10000, v.interval | 0)); saveCfg(); pushWatch(); applyStartup(); return state().settings; });
   ipcMain.handle("diag-report", (_e, id) => {
     try {
       const f = folderOf(id), report = JSON.parse(fs.readFileSync(path.join(f, "report.json"), "utf8"));
@@ -615,8 +615,22 @@ exports.start = function (o) {
     try {
       if (what === "pcgw") {
         const API = "https://www.pcgamingwiki.com/w/api.php?format=json&"; let page = clip(mine.pcgw, 200);          // the page you chose by hand comes first
-        if (!page && steam) { const j = await getJson(API + "action=cargoquery&tables=Infobox_game&fields=" + encodeURIComponent("Infobox_game._pageName=Page") + "&where=" + encodeURIComponent('Infobox_game.Steam_AppID HOLDS "' + steam + '"') + "&limit=1"); page = clip((((j.cargoquery || [])[0] || {}).title || {}).Page, 200); }
-        if (!page && name) { const j = await getJson(API + "action=query&list=search&srlimit=1&srsearch=" + encodeURIComponent(name)); page = clip(((((j.query || {}).search) || [])[0] || {}).title, 200); }
+        // the wiki no longer answers anonymous table (Cargo) queries or full-text search, so the page is found by the game's
+        // name (opensearch, then shorter forms of it) and, for a Steam game, only kept when its page lists that Steam number
+        if (!page && name) {
+          const base = name.replace(/[™®©]/g, "").trim(), forms = [...new Set([base, base.replace(/\s+(collection|edition|remastered|definitive edition|game of the year edition|goty edition|complete edition|enhanced edition|anniversary edition)$/i, ""), base.split(/:\s| - | – /)[0]].map((x) => x.trim()).filter((x) => x.length > 1))];
+          const idRe = steam ? new RegExp("^\\|[ \\t]*steam appid(?: side)?[ \\t]*=[^\\n]*\\b" + steam + "\\b", "m") : null, tried = new Set();
+          for (const f of forms) {
+            let o = null; try { o = await getJson(API + "action=opensearch&limit=5&search=" + encodeURIComponent(f)); } catch {}
+            for (const t of [f, ...((o && o[1]) || [])]) {
+              if (page || tried.has(t) || tried.size >= 8) continue; tried.add(t);
+              let w = null; try { w = await getJson(API + "action=parse&prop=wikitext&redirects=1&page=" + encodeURIComponent(t)); } catch {}
+              const tx = (w && w.parse && w.parse.wikitext && w.parse.wikitext["*"]) || "";
+              if (/\{\{Infobox game/.test(tx) && (!idRe || idRe.test(tx))) page = clip(w.parse.title, 200);
+            }
+            if (page) break;
+          }
+        }
         if (!page) return { ok: true, page: "", items: [], note: "PCGamingWiki has no page for this game (or it's listed under another name)." };
         const url = "https://www.pcgamingwiki.com/wiki/" + encodeURIComponent(page.replace(/ /g, "_")).replace(/%2F/gi, "/").replace(/%3A/gi, ":");
         const j = await getJson(API + "action=parse&prop=sections&page=" + encodeURIComponent(page));
@@ -663,6 +677,113 @@ exports.start = function (o) {
   });
   /* "Not the right game?": the games Steam's shop lists for a name you type, to pick the right one from. Asked only when
      you press Search (store.steampowered.com, the words you typed and nothing else). */
+  /* A game's cover picture for the Games tab, from the first of these that has one:
+       1. the picture you chose for it (Cover picture…), kept small in the app's folder: nothing online
+       2. Steam: the game chosen by hand (Choose the game…) or the Steam library it sits in
+       3. Epic Games: its install manifest (written by the Epic launcher) names it; Epic's store gives its tall picture
+       4. GOG: the goggame-<id>.info file in its folder; GOG's own catalogue gives its box picture
+       5. the Steam store, by the game's exact name (many games from other launchers are on Steam too)
+     2 to 5 only while Settings → Game covers is on. What was found is remembered; nothing found is asked again after a week. */
+  const COVERS = path.join(DATA, "covers");
+  const steamCover = (id) => "steam:" + id;
+  async function artJson(u) { const r = await fetch(u, { signal: AbortSignal.timeout(12000), headers: { "User-Agent": "aGoldenDiagnose" } }); return r.ok ? r.json() : null; }
+  function upFrom(exePath, n) { const out = []; let d = path.dirname(String(exePath || "")); for (let i = 0; i < n && d && path.dirname(d) !== d; i++, d = path.dirname(d)) out.push(d); return out; }
+  async function epicArt(g) {
+    if (LINUX) return "";
+    const md = path.join(process.env.ProgramData || "C:\\ProgramData", "Epic", "EpicGamesLauncher", "Data", "Manifests"), exe = path.resolve(String(g.path || "")).toLowerCase();
+    let names = []; try { names = fs.readdirSync(md).filter((n) => /\.item$/i.test(n)); } catch { return ""; }
+    for (const n of names) {
+      let j = null; try { j = JSON.parse(fs.readFileSync(path.join(md, n), "utf8")); } catch { continue; }
+      const loc = path.resolve(String(j.InstallLocation || "")).toLowerCase(); if (!loc || !(exe + "\\").startsWith(loc + "\\")) continue;
+      const ns = String(j.CatalogNamespace || ""), id = String(j.CatalogItemId || ""); if (!/^[\w-]+$/.test(ns) || !/^[\w-]+$/.test(id)) return "";
+      const x = await artJson("https://catalog-public-service-prod06.ol.epicgames.com/catalog/api/shared/namespace/" + ns + "/bulk/items?id=" + id + "&country=CA&locale=en-US&includeMainGameDetails=true").catch(() => null);
+      const it = x && x[id]; const imgs = (it && it.keyImages) || [];
+      const pickT = (t) => (imgs.find((k) => k.type === t) || {}).url || "";
+      return pickT("DieselGameBoxTall") || pickT("OfferImageTall") || pickT("DieselStoreFrontTall") || pickT("Thumbnail") || pickT("DieselGameBox") || "";
+    }
+    return "";
+  }
+  async function gogArt(g) {
+    for (const d of upFrom(g.path, 4)) {
+      let f = []; try { f = fs.readdirSync(d).filter((n) => /^goggame-\d+\.info$/i.test(n)); } catch { continue; }
+      if (!f.length) continue;
+      let id = ""; for (const n of f) { try { const j = JSON.parse(fs.readFileSync(path.join(d, n), "utf8")); if (String(j.gameId) === String(j.rootGameId || j.gameId)) { id = String(j.gameId); break; } } catch {} }
+      if (!/^\d+$/.test(id)) return "";
+      const v2 = await artJson("https://api.gog.com/v2/games/" + id + "?locale=en-US").catch(() => null), L = (v2 && v2._links) || {};
+      const u = (L.boxArtImage && L.boxArtImage.href) || (L.image && L.image.href) || (L.galaxyBackgroundImage && L.galaxyBackgroundImage.href) || "";
+      if (u) return u;
+      const v1 = await artJson("https://api.gog.com/products/" + id + "?expand=images").catch(() => null), im = (v1 && v1.images) || {};
+      return im.logo2x ? (String(im.logo2x).startsWith("//") ? "https:" + im.logo2x : im.logo2x) : "";
+    }
+    return "";
+  }
+  async function steamNameArt(name) {
+    const clean = (x) => String(x || "").toLowerCase().replace(/[™®©:'’\-_.!,]/g, " ").replace(/\s+/g, " ").trim(), want = clean(name); if (want.length < 2) return "";
+    const j = await artJson("https://store.steampowered.com/api/storesearch/?l=english&cc=CA&term=" + encodeURIComponent(name)).catch(() => null);
+    for (const it of ((j && j.items) || []).slice(0, 8)) if (clean(it.name) === want) return steamCover(String(it.id));
+    return "";
+  }
+  /* Steam keeps every game's library pictures in its own folder (appcache\librarycache): old layout <id>_library_600x900.jpg,
+     newer layout a folder per game (<id>\library_600x900.jpg, sometimes one level deeper). Read from there, made small. */
+  function steamRoots(gamePath) {
+    const out = new Set(), add = (p) => { try { if (p && fs.existsSync(path.join(p, "appcache"))) out.add(p); } catch {} };
+    const m = /^(.*)[\\/]steamapps[\\/]/i.exec(String(gamePath || "")); if (m) add(m[1]);
+    if (LINUX) { const h = require("os").homedir(); add(path.join(h, ".steam", "steam")); add(path.join(h, ".local", "share", "Steam")); add(path.join(h, ".var", "app", "com.valvesoftware.Steam", ".local", "share", "Steam")); }
+    else { add(path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Steam")); add(path.join(process.env.ProgramFiles || "C:\\Program Files", "Steam")); }
+    return [...out];
+  }
+  function steamLocalArt(sid, gamePath) {
+    try {
+      const { nativeImage } = require("electron"), names = ["library_600x900_2x.jpg", "library_600x900.jpg", "library_capsule.jpg", "header.jpg"];
+      for (const root of steamRoots(gamePath)) {
+        const lc = path.join(root, "appcache", "librarycache"), cands = [];
+        for (const n of names) cands.push(path.join(lc, sid + "_" + n));
+        const dir = path.join(lc, String(sid));
+        try { for (const n of names) cands.push(path.join(dir, n)); for (const e of fs.readdirSync(dir, { withFileTypes: true })) if (e.isDirectory()) for (const n of names) cands.push(path.join(dir, e.name, n)); } catch {}
+        for (const f of cands) {
+          if (!fs.existsSync(f)) continue;
+          let im = nativeImage.createFromPath(f); if (im.isEmpty()) continue;
+          const sz = im.getSize(); if (sz.width > 600) im = im.resize({ width: 600, quality: "best" });
+          return "data:image/jpeg;base64," + im.toJPEG(86).toString("base64");
+        }
+      }
+    } catch {}
+    return "";
+  }
+  /* Steam's own picture addresses (it moved most games' pictures to a newer one; the old one still has some) */
+  async function steamRemoteArt(sid) {
+    const tries = ["https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/" + sid + "/library_600x900_2x.jpg", "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/" + sid + "/library_600x900.jpg",
+      "https://cdn.cloudflare.steamstatic.com/steam/apps/" + sid + "/library_600x900_2x.jpg", "https://cdn.akamai.steamstatic.com/steam/apps/" + sid + "/library_600x900.jpg"];
+    for (const u of tries) { try { const r = await fetch(u, { method: "HEAD", signal: AbortSignal.timeout(8000) }); if (r.ok && /image/.test(r.headers.get("content-type") || "")) return u; } catch {} }
+    const j = await artJson("https://store.steampowered.com/api/appdetails?appids=" + sid + "&filters=basic").catch(() => null), d = j && j[sid] && j[sid].data;
+    return d && /^https:\/\//.test(d.header_image || "") ? d.header_image : "";
+  }
+  async function coverOf(key) {
+    const g = CFG.games[key]; if (!g) return "";
+    try { const f = path.join(COVERS, path.basename(String(key)) + ".jpg"); if (g.cover && fs.existsSync(f)) return "data:image/jpeg;base64," + fs.readFileSync(f).toString("base64"); } catch {}
+    if (CFG.covers === false) return "";
+    const sid = g.steam || steamIdOf(g.path);
+    if (sid) { const loc = steamLocalArt(sid, g.path); if (loc) return loc;                     // the picture Steam itself keeps on this PC: no internet needed
+      if (g.art && g.art.sid === sid && (g.art.u || Date.now() - (g.art.at || 0) < 864e5)) return g.art.u || steamCover(sid);
+      let u = ""; try { u = await steamRemoteArt(sid); } catch {}
+      g.art = { sid, u, at: Date.now() }; saveCfg(true); return u || steamCover(sid); }
+    if (g.art && (g.art.u || Date.now() - (g.art.at || 0) < 7 * 864e5)) return g.art.u || "";
+    let u = ""; try { u = (await epicArt(g)) || (await gogArt(g)) || (await steamNameArt(g.name || "")); } catch {}
+    if (u && !/^(https:\/\/|steam:\d+$)/.test(u)) u = "";
+    g.art = { u, at: Date.now() }; saveCfg(true); return u;
+  }
+  ipcMain.handle("diag-art", (_e, key) => coverOf(String(key || "")));
+  ipcMain.handle("diag-cover", async (_e, a) => {
+    const key = String((a && a.key) || ""), g = CFG.games[key]; if (!g) return { ok: false, error: "That game isn't on the list." };
+    const f = path.join(COVERS, path.basename(key) + ".jpg");
+    if (a.clear) { try { fs.rmSync(f, { force: true }); } catch {} delete g.cover; delete g.art; saveCfg(true); return { ok: true }; }
+    const { dialog, nativeImage } = require("electron");
+    const r = await dialog.showOpenDialog(getWin(), { title: "Choose a cover picture for " + (g.name || g.exe), properties: ["openFile"], filters: [{ name: "Pictures", extensions: ["jpg", "jpeg", "png", "webp", "bmp", "gif"] }] });
+    if (r.canceled || !r.filePaths[0]) return { ok: false, canceled: true };
+    let im = nativeImage.createFromPath(r.filePaths[0]); if (im.isEmpty()) return { ok: false, error: "That file couldn't be read as a picture." };
+    const sz = im.getSize(); if (sz.width > 600) im = im.resize({ width: 600, quality: "best" });
+    fs.mkdirSync(COVERS, { recursive: true }); fs.writeFileSync(f, im.toJPEG(88)); g.cover = true; saveCfg(true); return { ok: true };
+  });
   ipcMain.handle("diag-steamfind", async (_e, term) => {
     const t = clip(term, 80); if (t.length < 2) return { ok: true, items: [] };
     try { const j = await getJson("https://store.steampowered.com/api/storesearch/?cc=us&l=english&term=" + encodeURIComponent(t));
@@ -698,10 +819,21 @@ exports.start = function (o) {
     try { fs.unlinkSync(f); } catch {}
   }); } catch {}
   ipcMain.handle("diag-dumps", async (_e, exe, on) => { const name = path.basename(String(exe)); const r = await ask("localdumps", { exe: name, mode: on === null ? "get" : on ? "on" : "off", dir: DUMP_DIR, elevate: 1 }, 60000); return r; });
-  // Settings > AI: only ever to Anthropic's API, or to a local AI model (Ollama) on this same PC
+  // Settings > AI: only ever to the provider chosen there: Anthropic's API, OpenRouter, an OpenAI-compatible service
+  // (its chat address, which always ends in /chat/completions; plain http only on this same PC), or Ollama on this PC
+  const AI_URL = (u) => /^https:\/\/api\.anthropic\.com\/v1\/messages$/.test(u) || /^https:\/\/openrouter\.ai\/api\/v1\/chat\/completions$/.test(u)
+    || /^https:\/\/[a-z0-9.-]+(:\d{2,5})?(\/[\w.~-]+)*\/chat\/completions$/i.test(u) || /^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d{2,5}((\/[\w.~-]+)*\/chat\/completions|\/api\/chat)$/.test(u);
   ipcMain.handle("http-post", async (_e, url, headers, body) => {
-    if (!/^https:\/\/api\.anthropic\.com\//.test(String(url)) && !/^http:\/\/(127\.0\.0\.1|localhost):\d{2,5}\/api\/chat$/.test(String(url))) return { ok: false, error: "not-allowed" };
+    if (!AI_URL(String(url))) return { ok: false, error: "not-allowed" };
     try { const r = await fetch(url, { method: "POST", headers: headers || {}, body: String(body || ""), signal: AbortSignal.timeout(180000) }); return { ok: true, status: r.status, body: await r.text() }; } catch (e) { return { ok: false, error: "network" }; }
+  });
+  // Settings > AI > OpenRouter: its public list of models (names, prices, context). No key and nothing about you is sent.
+  ipcMain.handle("ai-models", async () => {
+    try { const r = await fetch("https://openrouter.ai/api/v1/models", { signal: AbortSignal.timeout(20000) }); if (!r.ok) return { ok: false, error: "OpenRouter answered " + r.status + "." }; const j = await r.json();
+      const num = (v) => { const n = parseFloat(v); return isFinite(n) ? n : null; };
+      return { ok: true, list: (j.data || []).filter((m) => m && m.id && ((m.architecture && m.architecture.output_modalities) || ["text"]).includes("text")).map((m) => { const pi = num(m.pricing && m.pricing.prompt), po = num(m.pricing && m.pricing.completion);
+        return { id: String(m.id).slice(0, 120), name: String(m.name || m.id).slice(0, 120), ctx: +m.context_length || 0, free: /:free$/.test(m.id) || (pi === 0 && po === 0), inM: pi == null ? null : pi * 1e6, outM: po == null ? null : po * 1e6 }; }) }; }
+    catch (e) { return { ok: false, error: "Couldn't reach OpenRouter. Check the internet connection." }; }
   });
   applyStartup();
   if (RUN) setInterval(() => { try { const r = RUN.scan(); if ((r.changed || r.active.length) && helperOk) ask("runs", { pids: r.active }); for (const x of r.orphans) reportRun(x); } catch (e) { log("runs: " + e.message); } }, 3000);
@@ -715,6 +847,9 @@ function mainGpu(sys) {
   return g ? { name: g.name, driver: g.driver || "" } : null;
 }
 /** A game inside a Steam library: its app id (from the library's appmanifest files) and the library folder. */
+/* which Steam game it is, for its cover picture: the one chosen by hand, else the Steam library it sits in (remembered) */
+const SIDS = new Map();
+function steamIdOf(p) { if (!p) return ""; if (!SIDS.has(p)) { const st = steamApp(p); SIDS.set(p, st ? st.id : ""); } return SIDS.get(p); }
 function steamApp(gamePath) {
   const p = String(gamePath || "").replace(/\\/g, "/"), m = /^(.*\/steamapps)\/common\/([^/]+)\//i.exec(p);
   if (!m) return null;

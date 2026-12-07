@@ -102,8 +102,17 @@ exports.claim = function (app, name, opts) {
           else { try { execFileSync("taskkill.exe", ["/PID", String(pid), "/T", "/F"], { windowsHide: true, timeout: 15000 }); } catch (e) { } }
           await wait(50);
         }
-        // 3: Windows refused (it runs as administrator): the same, with administrator rights (one Windows prompt)
+        // 3: Windows refused (it runs as administrator): the same, with administrator rights (one Windows prompt).
+        //    It starts Windows PowerShell once, so the app says so first and does it only after a Yes.
+        let asAdmin = false;
         if (alive(pid) && process.platform === "win32" && /^\d+$/.test(String(pid))) {
+          const q = await require("./agdialog").box(null, { type: "question", title: name, noLink: true, defaultId: 1, cancelId: 1,
+            message: tt("The open copy runs as administrator."),
+            detail: tt("To close it, {1} would start Windows PowerShell once, without a window, to ask Windows for administrator rights (Windows then shows its own question). It only closes that copy; nothing else is run. Close it this way?", name),
+            buttons: [tt("Yes"), tt("No")] });
+          asAdmin = q.response === 0;
+        }
+        if (asAdmin && alive(pid)) {
           try { execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "Start-Process -FilePath taskkill.exe -ArgumentList '/PID','" + pid + "','/T','/F' -Verb RunAs -WindowStyle Hidden -Wait"], { windowsHide: true, timeout: 90000 }); } catch (e) { }
           await wait(30);
         }
