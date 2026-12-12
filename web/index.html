@@ -12,7 +12,7 @@
   .ai-two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:stretch;margin-top:6px}@media (max-width:1100px){.ai-two{grid-template-columns:minmax(0,1fr)}}
   .ai-rad{display:flex;flex-direction:column;gap:6px;margin:10px 0}.ai-rad label{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;padding:9px 10px;border-radius:10px;border:1px solid transparent;cursor:pointer;align-items:start}.ai-rad label[hidden]{display:none}.ai-rad label:has(input:checked){border-color:var(--gold,#e3b341);background:rgba(227,179,65,.06)}.ai-rad input{margin-top:3px;accent-color:var(--gold,#e3b341)}.ai-rad small{display:block;color:var(--dim,#8a909c);margin-top:2px;line-height:1.4}
   .ai-f[hidden]{display:none}.ai-chk{display:flex;gap:6px;align-items:center;white-space:nowrap;font-weight:600}
-  .ai-ml{border:1px solid var(--line,#1e222a);border-radius:10px;max-height:240px;overflow:auto;margin-top:8px}.ai-ml button{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;width:100%;text-align:left;background:transparent!important;border:0!important;border-top:1px solid var(--line,#1e222a)!important;border-radius:0;padding:7px 10px;color:var(--fg,#ececee)!important;font-weight:500;box-shadow:none!important}.ai-ml button:first-child{border-top:0!important}.ai-ml button.on{background:rgba(227,179,65,.12)!important}.ai-ml button small{color:var(--dim,#8a909c)}.ai-ml .fr{color:#56d364;font-weight:700}html.ag-light .ai-ml button{color:#1a1d23!important}
+  .ai-ml{border:1px solid var(--line,#1e222a);border-radius:10px;max-height:240px;overflow:auto;margin-top:8px}.ai-ml button{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;width:100%;text-align:left;background:transparent!important;border:0!important;border-top:1px solid var(--line,#1e222a)!important;border-radius:0;padding:7px 10px;color:var(--fg,#ececee)!important;font-weight:500;box-shadow:none!important}.ai-ml button:first-child{border-top:0!important}.ai-ml button.on{background:rgba(227,179,65,.12)!important}.ai-ml button small{color:var(--dim,#8a909c)}.ai-ml button small.cx{min-width:92px;text-align:right}.ai-mh{display:grid;grid-template-columns:minmax(0,1fr) auto 92px;gap:10px;padding:8px 10px 0;font-size:.8em;color:var(--dim,#8a909c);font-weight:700}.ai-mh span:last-child{text-align:right;cursor:help}.ai-mh+.ai-ml{margin-top:4px}.ai-ml .fr{color:#56d364;font-weight:700}html[data-agtheme=light] .ai-ml button{color:#1a1d23!important}
   .ai-r{border:1px solid var(--line,#1e222a);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}.ai-addr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:13px}.ai-addr span{color:var(--dim,#8a909c)}.ai-addr code{overflow-wrap:anywhere}.ai-addr .on{color:var(--gold,#e3b341);font-weight:700}
   .ai-warn{border:1px solid #6b5520;background:rgba(227,179,65,.08);border-radius:10px;padding:10px 12px;color:#f0c14b;font-size:13px;line-height:1.45}.ai-warn[hidden]{display:none}
   .sw{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -38,9 +38,9 @@
   .srcgrid.mason{display:block;columns:300px;column-gap:10px}
   .srcgrid.mason .srccard{break-inside:avoid;margin-bottom:10px}
   .morecols{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 28px}
-  .foldhd{background:transparent;border:0;padding:0;text-align:left;cursor:pointer}
-  .foldsec{display:block;width:100%;background:transparent;border:0;padding:0;text-align:left;cursor:pointer;font-family:inherit}
-  .foldcard.shut>:not(.foldsec){display:none!important}
+
+
+
   .srccard{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card2,transparent);display:flex;flex-direction:column;gap:4px;min-width:0}
   .srchd{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:13.5px;margin-bottom:2px}
   .srcdef{background:transparent;border:0;color:var(--dim);font-size:12.5px;padding:0;text-decoration:underline;cursor:pointer}
@@ -55,10 +55,10 @@
   .morerow{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:2px 0}
   .morerow .s{color:var(--dim);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .srcs .chips button:disabled{opacity:1;cursor:default}
-  .sws{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-  .sws button{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid var(--line)}
-  .sws button.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(227,179,65,.35)}
-  .sws input[type=color]{width:34px;height:32px;padding:0;border:0;background:none;cursor:pointer}
+
+
+
+
   #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;max-width:92vw;background:var(--card,#1e2127);border:1px solid var(--gold);color:var(--text);padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
   #toast.bad{border-color:var(--bad)}
   html{scrollbar-color:rgba(227,179,65,.45) transparent}
@@ -79,14 +79,14 @@
   .gt>input.lsearch{margin:10px 10px 4px;width:calc(100% - 20px);box-sizing:border-box}
   .gr{display:grid;grid-template-columns:32px minmax(150px,1.4fr) minmax(110px,1fr) minmax(100px,.7fr) minmax(80px,.6fr) minmax(90px,.7fr) minmax(88px,auto);gap:12px;align-items:center;padding:9px 12px;border-top:1px solid var(--line);cursor:pointer;min-width:0}
   .gr.gh{border-top:0;cursor:default;color:var(--dim);font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding-top:10px;padding-bottom:8px}
-  .gtb .gr:nth-child(even){background:var(--card2)}
-  .gtb .gr:hover{box-shadow:inset 3px 0 0 var(--line)}.gtb .gr.sel{box-shadow:inset 3px 0 0 var(--gold);background:rgba(227,179,65,.07)}
-  .gtb .gr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+
+
+
   .gav{width:32px;height:32px;border-radius:9px;display:inline-grid;place-items:center;font-weight:800;font-size:12.5px;letter-spacing:.02em;flex:none}.gav.big{width:48px;height:48px;border-radius:12px;font-size:18px}
   .gr .gn{min-width:0}.gr .gn b,.gr .gn small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gr small{color:var(--dim);font-size:12.5px}
   .gs{display:inline-block;font-size:12.5px;font-weight:700;color:var(--dim);white-space:nowrap;padding:3px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line)}.gs.on{color:var(--good);background:rgba(86,211,100,.12);border-color:rgba(86,211,100,.35)}
   .gr .ga{display:flex;justify-content:flex-end}.gr .ga button{white-space:nowrap}
-  .gtb>.lsnone{padding:10px 12px}
+
   .gsnav{display:flex;align-items:center;gap:10px;margin-bottom:10px}.gsnav>input.lsearch{margin:0;max-width:360px;flex:1 1 260px}.gspn{color:var(--dim);font-weight:700;font-variant-numeric:tabular-nums}
   .gmenu{position:fixed;z-index:9500;min-width:220px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.55);display:flex;flex-direction:column}
   .gmenu .gmh{font-size:12px;color:var(--dim);padding:4px 10px 6px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:280px}
@@ -177,7 +177,7 @@
   button.rgh .n{font-weight:800;font-size:18px;color:var(--gold);font-variant-numeric:tabular-nums}button.rgh .ar{color:var(--dim);font-size:20px;transition:transform .15s}button.rgh.on .ar{transform:rotate(90deg)}button.rgh.on{border-color:var(--gold)}
   html.ag-botnav .rl3{display:flex;flex-direction:column}html.ag-botnav .rl3>*{height:auto!important;max-height:none!important}html.ag-botnav .rl3>.rl3r{order:-1}html.ag-botnav .rl3r>.rlist{overflow:visible}
   .rlist>.rw{margin-bottom:8px}.rlist>.rw>.rrow{width:100%;margin:0}
-  .rlist.cols{columns:3 400px;column-gap:12px}.rlist.cols>.rw{break-inside:avoid}.rlist.cols>input.lsearch,.rlist.cols>.lsnone,.rlist.cols>.empty{column-span:all}.rlist.cols .rrow{padding:9px 12px}
+
   .rkinds{margin:0 0 10px}.rkinds button span+span{color:var(--dim);margin-left:6px}
   .rlist.two{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:0 12px}.rlist.two>input.lsearch,.rlist.two>.lsnone{grid-column:1/-1}
   .rarch{margin-top:12px!important}
@@ -207,14 +207,35 @@
   button.rtile.on{border-color:var(--gold);background:var(--card2);box-shadow:inset 0 -3px 0 var(--gold)}
   .rview.rtb .rmas{columns:2 340px}.rview.rtb .rmas>.rgrp[hidden]{display:none}.rview.rtb .rmas .rgrp>*,.rview.rtb .rmas .revw>.card{max-height:none;overflow:visible}
   .rmas .ulist>.find{margin:0 0 6px}.rmas .ulist>.ugroup{margin:12px 0 6px!important}
-  .rboard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px;align-items:start}
-  .rcol{display:flex;flex-direction:column;gap:12px;min-width:0}.rcol>*{margin:0!important}
+
+
   .rfile{margin:8px 0 4px;font-weight:600;overflow-wrap:anywhere}
   .ract{margin-top:12px}
-  @container (max-width:900px){.rboard{grid-template-columns:1fr}}
+  /* Reports on the computer: the dashboard (mock-up V) */
+  .rv5 .rvgrid{display:grid;grid-template-columns:minmax(250px,.75fr) minmax(0,1.6fr) minmax(230px,1fr);gap:12px;align-items:stretch;margin-top:12px}
+  .rv5 .rvL{grid-row:1/3;display:flex;flex-direction:column;gap:8px;margin:0;min-height:0;height:calc(100vh - 100px);max-height:100%;position:sticky;top:8px;align-self:start}
+  .rvbars{display:flex;gap:3px;align-items:flex-end;height:54px}.rvbars i{flex:1;border-radius:3px 3px 0 0;background:var(--line);min-height:4px}
+  .rvlist{display:flex;flex-direction:column;gap:2px;overflow:auto;min-height:0;flex:1;padding-right:2px}
+  .rvi{display:flex;gap:10px;align-items:center;text-align:left;background:none;border:1px solid transparent;border-radius:10px;padding:7px 8px;color:inherit;font:inherit;cursor:pointer;width:100%;min-width:0;height:auto;justify-content:flex-start}
+  .rvi:hover{border-color:var(--line)}.rvi.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 7%,transparent)}
+  .rvi .t{display:flex;flex-direction:column;min-width:0}.rvi .t b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rvi .t small{color:var(--dim);font-size:12px}
+  .rvb{flex:none;display:grid;place-items:center;border-radius:28%;border:1px solid currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+  .rv5 .rvM{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .rv5 .rvM .verdict{margin:0;background:linear-gradient(110deg,color-mix(in srgb,var(--bad) 10%,var(--card)),var(--card) 55%)}.rv5 .rvM .verdict.is-ok{background:var(--card)}
+  .rvvt{display:flex;gap:14px;align-items:center;margin-bottom:10px}.rvvh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}.rvvh small{color:var(--dim)}
+  .rvpill{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 45%,transparent);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+  .rvpill.ok{color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent);border-color:color-mix(in srgb,var(--good) 45%,transparent)}.rvpill.warn{color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent);border-color:color-mix(in srgb,var(--gold) 45%,transparent)}
+  .rv5 .rchart{margin:0!important}.rv5 .rchart #chart{height:220px}
+  .rv5 .rvR{margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+  .rvrings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;place-items:center;flex:1;align-content:space-evenly}.rvrings.n1{grid-template-columns:minmax(0,1fr)}.rvrings.n3>.rvring:last-child{grid-column:1/-1}
+  .rvring{position:relative;width:min(190px,100%);aspect-ratio:1}.rvrings.n1 .rvring{width:min(240px,100%)}.rvring svg{width:100%;height:100%;display:block}
+  .rvrt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 16%}.rvrt b{font-size:clamp(15px,1.4vw,22px);line-height:1.1}.rvrt small{color:var(--dim);font-size:12px;line-height:1.2}
+  .rv5 .rvmas{grid-column:2/4;columns:2 360px;margin-top:0}
+  .rv5 .ract{margin-top:12px}
+  @container (max-width:1100px){.rv5 .rvgrid{grid-template-columns:minmax(0,1.5fr) minmax(220px,1fr)}.rv5 .rvL{grid-row:auto;grid-column:1/-1;position:static;height:auto;max-height:300px}.rv5 .rvmas{grid-column:1/-1}}
+  @container (max-width:700px){.rv5 .rvgrid{grid-template-columns:minmax(0,1fr)}.rv5 .rvmas{columns:1}}
   /* PC: a table on top (every part and every drive on one line), the details under it in three columns */
-  .ptable{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;margin:10px 0 12px}
-  #pcTiles.pctiles,#pcTiles{display:block;margin:0}#pcDrives{display:block!important}#pcDrives>.kv{padding:10px 12px}
+  .ptable{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;margin:10px 0 12px}#pcTiles{display:block;margin:0}#pcDrives{display:block!important}#pcDrives>.kv{padding:10px 12px}
   .prow,.pctile.prow{display:grid;grid-template-columns:minmax(150px,1.2fr) minmax(96px,.6fr) minmax(90px,1.4fr) minmax(70px,.5fr) minmax(70px,.5fr) minmax(130px,1.2fr);gap:14px;align-items:center;padding:9px 12px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;min-width:0;flex-direction:initial}
   .prow.ph{border-top:0;color:var(--dim);font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding-top:10px;padding-bottom:8px}
   .pctile.prow{cursor:pointer}.pctile.prow:hover{box-shadow:inset 3px 0 0 var(--line)}.pctile.prow.sel{box-shadow:inset 3px 0 0 var(--gold);background:rgba(227,179,65,.07)}.pctile.prow:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
@@ -224,7 +245,7 @@
   .pctile.prow canvas.spark{margin:0;padding:0;width:100%;height:26px;display:block}
   .pbar{height:9px;border-radius:5px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;border-radius:5px}
   .prow .c4,.prow .c5{font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}.prow small.c4,.prow small.c5{color:var(--dim)}
-  .pst{display:flex;gap:7px;align-items:center;font-size:13px;font-weight:600;min-width:0}.pst span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pst i{width:9px;height:9px;border-radius:50%;background:var(--good);flex:none}.pst small{color:var(--dim);font-weight:400;white-space:nowrap;flex:none}.pst.s-warn i{background:#e3b341}.pst.s-bad i{background:var(--bad)}
+  .pst{display:flex;gap:7px;align-items:center;font-size:13px;font-weight:600;min-width:0}.pst span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pst i{width:9px;height:9px;border-radius:50%;background:var(--good);flex:none}.pst small{color:var(--dim);font-weight:400;white-space:nowrap;flex:none}.pst.s-warn i{background:#e3b341}.pst.past span{font-weight:400;color:var(--dim)}.pst small.was{color:#e3b341;font-weight:600}.pst.s-bad i{background:var(--bad)}
   .pk3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;align-items:stretch}
   .pkl,.pkr{display:flex;flex-direction:column;gap:12px;min-width:0}.pkl>.card,.pkr>.card,.pk2>.card{margin:0!important;min-width:0}
   .pk2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
@@ -341,22 +362,23 @@
   .ddcaret{flex:none;color:var(--gold);transition:transform .15s}.dd.open .ddcaret{transform:rotate(180deg)}
   .ddpanel{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--gold);border-radius:12px;padding:8px;box-shadow:0 14px 34px rgba(0,0,0,.55)}
   .ddsearch{width:100%;box-sizing:border-box;margin-bottom:6px}
+  .ddsort{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}.ddsort button{flex:1 1 auto;padding:4px 8px;font-size:12px;font-weight:600;border-radius:6px;background:transparent;color:var(--dim);border:1px solid var(--line)}.ddsort button.on{background:rgba(227,179,65,.16);color:var(--gold);border-color:var(--gold)}
+  .ddopt .w{flex:none;font-size:11px;color:var(--dim)}.ddopt .c.cr{color:#ff7b72;border-color:rgba(255,123,114,.4)}
   .ddlist{max-height:min(50vh,340px);overflow-y:auto;display:flex;flex-direction:column;gap:2px}
   .ddopt{display:flex;align-items:center;gap:10px;width:100%;background:transparent;color:var(--text);border:0;border-radius:8px;padding:8px 10px;font-weight:500;text-align:left;cursor:pointer}
   .ddopt:hover{background:var(--card2)}.ddopt.on{background:rgba(227,179,65,.16);color:var(--gold)}
   .ddopt .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ddnone{color:var(--dim);padding:10px;font-size:14px}
-  /* the PC tab */
-  .pctiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:10px}
+
   .pctile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0;display:flex;flex-direction:column;cursor:pointer;transition:border-color .15s}
   .pctile:hover,.pctile:focus-visible{border-color:var(--gold);outline:0}
   .pctile .lbl,.topcol .lbl{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
   .pctile .big{font-size:26px;font-weight:800;line-height:1.2;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
   #tLink .big{font-size:22px}
   .pctile .rows{margin:8px 0 2px;display:grid;gap:3px}
-  .pctile .trow{display:flex;justify-content:space-between;gap:8px;font-size:13px;line-height:1.35}
-  .pctile .trow .k{color:var(--dim);white-space:nowrap;flex:none}
-  .pctile .trow .v{color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;text-align:right;min-width:0}
+
+
+
   .pctile canvas.spark{margin-top:auto;padding-top:6px}
   .pctile .sub{font-size:12.5px;color:var(--dim);min-height:1.3em;overflow-wrap:anywhere}
   .pctile.warn{border-color:rgba(227,179,65,.6)}.pctile.warn .big{color:var(--gold)}
@@ -420,6 +442,13 @@
   .lsnone{margin:0 0 10px}
   .g .top input.rename{flex:1 1 220px;min-width:0;font:inherit;font-weight:600;padding:5px 9px;border-radius:8px;border:1px solid var(--gold,#e3b341);background:var(--card2,#1b1e24);color:inherit}.g .top input.rename~button{margin-left:6px}
 .fixai{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line,#262626)}.fixai .kv{font-size:12.5px;color:var(--dim,#9aa1ad)}
+
+/* the pop-up before Internet or AI goes off (Settings → AI/Internet, owner 12-08) */
+.agoff{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.agoffc{background:var(--card,#16181c);border:1px solid var(--gold,#e3b341);border-radius:14px;padding:18px 20px;max-width:560px;width:100%;max-height:85vh;overflow:auto}
+.agoffc h3{margin:0 0 8px;font-size:18px}.agoffc p{margin:0 0 6px;color:var(--dim,#8b93a1)}.agoffc ul{margin:8px 0 14px;padding-left:18px}.agoffc li{margin:3px 0}
+.agoffc .dng{color:#ff7b72;border-color:#6b1f1f}
+#gsLookRes button{display:flex;align-items:center;gap:8px}#gsLookRes .gs-src{margin-left:auto;flex:none;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;border:1px solid var(--line,#2c3038);color:var(--dim,#9aa1ad)}
 </style>
 <script>/* AMOLED: on a phone the dark background becomes pure black (those pixels switch off) */if(/Android/i.test(navigator.userAgent))document.documentElement.classList.add("amoled")</script><style>html.amoled{--bg:#000;--card:#0c0d10;--card2:#15171b}html.amoled,html.amoled body{background-color:#000}</style>
 <!-- UI standard: the same settings rows, section headings, inner-screen Back and Display card. -->
@@ -440,9 +469,8 @@ label.toggle>input[type=checkbox]:checked{background:rgba(227,179,65,.35)}
 label.toggle>input[type=checkbox]:checked::after{transform:translateX(20px)!important;background:var(--gold,#e3b341)}
 label.toggle>input[type=checkbox]:disabled{opacity:.45;cursor:default}
 label.toggle>.dim,label.toggle>small{grid-column:1;display:block;font-size:12.5px;color:var(--dim,#9aa1ad);margin-top:2px}
-/* an inner screen: "← Back" on the left, its name beside it */
-.subhead{display:flex;align-items:center;gap:10px;margin:0 0 12px;min-width:0}
-.subhead>b,.subhead>.t{flex:1;min-width:0;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* an inner screen: "← Back" on the left{display:flex;align-items:center;gap:10px;margin:0 0 12px;min-width:0}
+
 /* the Display card in Settings */
 #textsize-slot .agts{margin:0!important;padding:6px 10px}
 #textsize-slot .agts>span:first-child{display:none}
@@ -702,6 +730,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
 <div class="tabs" id="tabs">
   <button type="button" data-tab="games" class="on">Games</button>
   <button type="button" data-tab="rep">Reports</button>
+  <button type="button" data-tab="gset">Game settings</button>
   <button type="button" data-tab="pc">PC</button>
   <button type="button" data-tab="set">Settings</button>
 </div>
@@ -714,6 +743,17 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   <div class="kv" style="margin-top:10px">aGoldenDiagnose only watches from the outside, the way Task Manager does. It puts nothing inside the game, so anti-cheat has nothing to object to.</div>
 </section>
 
+<section id="tab-gset" hidden data-ag-nocols>
+  <div class="gt-bar"><label class="gt-q"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="gtQ" placeholder="Search games, files or places" spellcheck="false"></label>
+    <div class="gt-seg" id="gtShow"><button type="button" data-v="all" class="on">Every place</button><button type="button" data-v="installed">Only installed games</button><button type="button" data-v="missing">Show where missing games would be</button></div></div>
+  <div class="gt-cap">Every place on this PC where games keep settings, and what is in each one. Greyed lines are games that aren't installed: where their files would be.</div>
+  <div class="gt-d" data-ag-nocols>
+    <div class="gt-left" data-ag-nocols><div id="gtMap" class="gt-map"></div>
+      <div class="gt-tools"><label class="gt-chk"><input type="checkbox" id="gtOnly"> Only what I changed</label><span class="grow"></span><button type="button" class="ghost small" id="gtAddF">Add a file…</button><button type="button" class="ghost small" id="gtAddD">Add a folder…</button><button type="button" class="ghost small" id="gtBak">Open the backups folder</button><button type="button" class="ghost small" id="gtAgain">Look again</button></div>
+      <div class="gt-pl" id="gtHidden" hidden></div></div>
+    <div class="gt-side" id="gtSide"></div>
+  </div>
+</section>
 <section id="tab-rep" hidden>
   <div id="repList">
     <div id="repFilter" style="margin-bottom:10px"></div>
@@ -782,6 +822,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     <div class="sw"><div class="t">Keep a report when a game closes normally too<small>Off: only crashes, freezes and error exits are kept.</small></div><label class="tg"><input type="checkbox" id="oNormal"><i></i></label></div>
     <div class="sw"><div class="t">Game covers from the stores<small>On the Games tab, each game shows its cover picture: Steam games from the picture Steam already keeps on your PC (its appcache\librarycache folder, nothing loaded), else from Steam's picture servers (steamstatic.com), Epic games from Epic's store (catalog-public-service-prod06.ol.epicgames.com), GOG games from GOG (api.gog.com), and other games from the Steam store when one there has exactly the same name (store.steampowered.com). Only the game's store number or its name is sent, nothing about you or your PC. Off: nothing is loaded; a picture you chose yourself (Cover picture… on a game) still shows, it never leaves your PC.</small></div><label class="tg"><input type="checkbox" id="oCovers"><i></i></label></div>
     <div class="sw"><div class="t">Reports kept per game<small>Older ones are removed by themselves.</small></div><div class="chips" id="oKeep"></div></div>
+    <div class="sw"><div class="t">Space for crash reports<small>When all reports together get bigger, the big crash dumps of older reports go first (what they said stays), then the oldest reports. The newest report of each game is always kept, and a big dump is only kept in a game's newest 2 reports.</small></div><div class="chips" id="oSpace"></div></div>
     <div class="row" style="margin-top:8px"><button type="button" class="ghost small" id="bFolder">Open the reports folder</button></div>
   </div>
   <div class="card" id="linuxCard" style="display:none">
@@ -791,14 +832,17 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     <div class="sw"><div class="t">Show in the applications menu<small>Adds aGoldenDiagnose to your desktop's applications menu (one small file in ~/.local/share/applications). Off removes it.</small></div><label class="tg"><input type="checkbox" id="lxMenu"><i></i></label></div>
     <div class="kv" id="lxMsg" style="margin-top:8px;overflow-wrap:anywhere"></div>
   </div>
-  <div class="card">
-    <div class="sec" style="margin-top:0">AI</div>
+  <div class="card" id="aiNetCard">
+    <div class="sec" style="margin-top:0">AI/Internet</div>
+    <div class="kv" style="margin-bottom:8px">Set up in this app. <b>Internet</b>: off (it asks first and lists what stops), nothing in this app goes online by itself. <b>AI</b>: who answers ✨, starting with Off; with Internet off only On this PC can still answer.</div>
+    <div class="sw" id="netRow"><div class="t">Internet<small id="netHint"></small></div><label class="tg"><input type="checkbox" id="netOn"><i></i></label></div>
     <!-- public copies only: everything about AI stays out of sight (and nothing is sent to an AI) until this is on -->
     <div class="sw" id="aiShowRow" hidden><div class="t">Show AI features<small>Off: nothing about AI shows anywhere in the app, and nothing is ever sent to an AI. On: the AI settings below appear, each one still off until you turn it on.</small></div><label class="tg"><input type="checkbox" id="aiShow"><i></i></label></div>
     <div id="aiRest"><div class="ai-two">
      <div class="ai-l">
       <div class="kv">Who explains a crash report when you press ✨ Explain (and answers "Ask about it" on the PC tab). Each one uses your own key, kept encrypted on this PC.</div>
       <div class="ai-rad" id="aiProvs">
+       <label><input type="radio" name="aiProv" value="off"><div><b>Off</b><small>No AI: every ✨ button is gone and nothing is ever sent to an AI (public copies start here). The internet features without AI keep working.</small></div></label>
        <label><input type="radio" name="aiProv" value="claude"><div><b>Claude</b><small>Your Claude API key. The best at crash logs; paid per report (about 2 cents with Sonnet). Can also search the web for fixes.</small></div></label>
        <label><input type="radio" name="aiProv" value="openrouter"><div><b>OpenRouter</b><small>Your OpenRouter key: one key for hundreds of models, some of them free.</small></div></label>
        <label><input type="radio" name="aiProv" value="other"><div><b>Other service</b><small>Any OpenAI-compatible address and key (LM Studio, Groq, Mistral, your own server…).</small></div></label>
@@ -807,7 +851,8 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       <div class="ai-f" data-p="claude"><div class="row"><input type="password" id="aiKey" placeholder="Claude API key (sk-ant-…)" autocomplete="off" spellcheck="false" style="flex:1 1 220px"><select id="aiModel" style="flex:0 1 200px"><option value="claude-sonnet-5-5">Sonnet 5.5 (recommended)</option><option value="claude-haiku-5-5">Haiku 5.5 (cheapest)</option><option value="claude-opus-5-5">Opus 5.5 (deepest)</option></select></div></div>
       <div class="ai-f" data-p="openrouter">
        <div class="row"><input type="password" id="aiOrKey" placeholder="OpenRouter key (sk-or-…)" autocomplete="off" spellcheck="false" style="flex:1 1 220px"><button type="button" class="ghost small" id="aiOrGet">Get a key</button></div>
-       <div class="row" style="margin-top:8px"><input type="search" id="aiOrQ" placeholder="Search models" spellcheck="false" style="flex:1 1 200px"><label class="ai-chk"><input type="checkbox" id="aiOrFree"> Free only</label></div>
+       <div class="row" style="margin-top:8px"><input type="search" id="aiOrQ" placeholder="Search models" spellcheck="false" style="flex:1 1 200px"><label class="ai-chk"><input type="checkbox" id="aiOrFree"> Free only</label><select id="aiOrSort" title="Order of the list" style="flex:0 0 auto;width:auto;min-width:210px"><option value="free">Free first</option><option value="ctx">Largest context first</option><option value="cheap">Cheapest first</option><option value="name">By name</option></select></div>
+       <div class="ai-mh"><span>Model</span><span>Price</span><span title="How much text the model can read in one question (the report and its logs), in tokens: a token is about three quarters of a word">Context</span></div>
        <div id="aiOrList" class="ai-ml"><div class="kv">Loading OpenRouter's list of models…</div></div>
        <div class="kv" id="aiOrPick"></div>
        <label class="toggle" style="margin-top:6px"><input type="checkbox" id="aiOrWeb"> Let "Find fixes" search the web through OpenRouter <span class="dim">Paid even with a free model: OpenRouter charges for each web search (about 2 cents for 5 results). Off: "Find fixes" needs Claude.</span></label>
@@ -824,13 +869,23 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       <div class="kv">The report's summary, its important log lines and the end of the game's log, only when you press ✨ Explain (or when "Explain each report by itself" is on), and the question when you press ✨ Ask on the PC tab. Never your files, and your key goes only to the address above.</div>
       <div class="ai-warn" id="aiWarn" hidden>⚠ Free models are run by providers that may keep what you send or train on it (here: the crash report's summary and log lines). In your OpenRouter account, <b>Settings → Privacy</b> lets you turn off providers that train on your data; with that off, fewer free models are offered.</div>
       <div class="ai-warn" id="aiWarnOther" hidden>⚠ The report goes to the address you typed. Check that service's privacy terms: some keep what is sent or train on it.</div>
+      <div class="sec">What turning Internet off stops</div>
+      <ul class="kv" id="netList" style="margin:4px 0 0;padding-left:18px"></ul>
+      <div class="sec">What AI does in this app</div>
+      <ul class="kv" id="aiList" style="margin:4px 0 0;padding-left:18px"></ul>
       <div class="sec">What it costs</div>
       <div class="kv" id="aiCost"></div>
       <div class="sec">Last test</div>
       <div class="kv" id="aiLast">Not tested yet. Press Test on the left.</div>
      </div>
     </div></div>
-    </div>
+  </div>
+  <div class="card">
+    <div class="sec" style="margin-top:0">Game settings</div>
+    <div class="sw"><div class="t">Look up where a game keeps its settings on PCGamingWiki<small>Finds settings files the usual places miss, and shows where a game that isn't on this PC would keep them. The game's name goes to www.pcgamingwiki.com, nothing else. Off: only the places on this PC are searched.</small></div><label class="tg"><input type="checkbox" id="gtLookupSet"><i></i></label></div>
+    <div class="sw"><div class="t">Wait while the game is running<small>A change saved while the game runs is written as soon as it closes, so the game doesn't overwrite it on exit.</small></div><label class="tg"><input type="checkbox" id="gtWaitSet"><i></i></label></div>
+    <div class="sw"><div class="t">Make a file read-only after saving it<small>Some games put their own values back when they start; read-only stops that. The game can't change its settings from its menu until you untick Read-only on that file.</small></div><label class="tg"><input type="checkbox" id="gtReadOnlySet"><i></i></label></div>
+    <div class="sw"><div class="t">Backups kept per file<small>A copy is made before every save; older ones are removed by themselves.</small></div><div class="chips" id="gtKeepSet"></div></div>
   </div>
   <div class="card"><div class="sec">Display</div><div class="ag-row"><div class="ag-t">Text size<small>Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.</small></div><div id="textsize-slot"></div></div></div>
 </section>
@@ -842,6 +897,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
 <script src="common.js"></script>
 <script src="analyze.js"></script>
 <script src="diagnose.js"></script>
+<script src="gamesettings.js"></script>
 <script src="pc.js"></script>
 <script>
 /* On Linux the screens use the Linux words (the system log, the system tray, sign-in…) and hide the Windows-only buttons.
@@ -963,7 +1019,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     var r = d.getBoundingClientRect(), top = r.top + (window.scrollY || 0);
     // how far one pixel of margin moves it on screen: not 1 when the text size isn't 100% (the row then slid off to the left)
     d.style.marginLeft = "-100px"; var k = (r.left - d.getBoundingClientRect().left) / 100; if (!(k > 0.2 && k < 5)) k = 1;
-    d.style.marginLeft = ((10 - r.left) / k) + "px"; d.style.marginTop = ((8 - top) / k) + "px";
+    d.style.marginLeft = ((10 - r.left) / k) + "px"; d.style.marginTop = ((14 - top) / k) + "px";
   }
   /* the top row: name and version on the left; Settings and Check for updates on the right.
      The app's own copies are moved here, and what's left of the box they sat in (an empty card, a repeat of the
@@ -1134,44 +1190,39 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
 <!-- start setup: the first time the app opens on a device, a step-by-step walk through every group of settings
      (the app's own Settings cards, live), with Back / Next / Skip the start setup; Settings → Start setup runs it again.
      -->
-<!-- start setup: the first time the app opens on a device, a step-by-step walk through every group of settings
-     (the app's own Settings cards, live), with Back / Next / Skip the start setup; Settings → Start setup runs it again.
-     -->
-<!-- start setup: the first time the app opens on a device, a step-by-step walk through every group of settings
-     (the app's own Settings cards, live), with Back / Next / Skip the start setup; Settings → Start setup runs it again.
-     -->
-<!-- start setup: the first time the app opens on a device, a step-by-step walk through every group of settings
-     (the app's own Settings cards, live), with Back / Next / Skip the start setup; Settings → Start setup runs it again.
-     -->
-<!-- start setup: the first time the app opens on a device, a step-by-step walk through every group of settings
-     (the app's own Settings cards, live), with Back / Next / Skip the start setup; Settings → Start setup runs it again.
-     -->
-<!-- start setup: the first time the app opens on a device, a step-by-step walk through every group of settings
-     (the app's own Settings cards, live), with Back / Next / Skip the start setup; Settings → Start setup runs it again.
-     -->
-<!-- start setup: the first time the app opens on a device, a step-by-step walk through every group of settings
-     (the app's own Settings cards, live), with Back / Next / Skip the start setup; Settings → Start setup runs it again.
-     -->
-<!-- start setup: the first time the app opens on a device, a step-by-step walk through every group of settings
-     (the app's own Settings cards, live), with Back / Next / Skip the start setup; Settings → Start setup runs it again.
-     -->
-<!-- start setup: the first time the app opens on a device, a step-by-step walk through every group of settings
-     (the app's own Settings cards, live), with Back / Next / Skip the start setup; Settings → Start setup runs it again.
-     -->
-<!-- start setup: the first time the app opens on a device, a step-by-step walk through every group of settings
-     (the app's own Settings cards, live), with Back / Next / Skip the start setup; Settings → Start setup runs it again.
-     -->
 <script id="ag-setup">
 (function () {
   var KEY = "ag-setup-done";
   var FR = /^fr/i.test(document.documentElement.lang || "");
   var APP = (document.querySelector("script[data-agname]") || { getAttribute: function () { return document.title; } }).getAttribute("data-agname") || document.title || "";
   var T = FR ? { h: "Configuration de départ", run: "Refaire la configuration de départ", runWhy: "Passe en revue tous les réglages, un groupe à la fois.", skip: "Passer la configuration", back: "Retour", next: "Suivant", done: "Terminer",
-      welcome: "Bienvenue dans ", upd: "Si vous venez de mettre l'app à jour, vos réglages sont gardés tels quels : ces écrans les montrent comme ils sont maintenant.", hello: "Quelques écrans passent en revue tous les réglages, un groupe à la fois. Changez ce que vous voulez, ou laissez tout comme c'est : rien ne change si vous ne le changez pas.", again: "Vous pourrez refaire cette configuration en tout temps : Réglages → Configuration de départ.",
-      step: "Étape ", of: " sur ", end: "Tout est prêt", endWhy: "Vos choix sont enregistrés. Tout se change plus tard dans Réglages.", start: "Commencer" }
+      welcome: "Bienvenue dans ", upnext: "Ensuite", upd: "Si vous venez de mettre l'app à jour, vos réglages sont gardés tels quels : ces écrans les montrent comme ils sont maintenant.", hello: "Quelques écrans passent en revue tous les réglages, un groupe à la fois. Changez ce que vous voulez, ou laissez tout comme c'est : rien ne change si vous ne le changez pas.", again: "Vous pourrez refaire cette configuration en tout temps : Réglages → Configuration de départ.",
+      step: "Étape ", of: " sur ", end: "Tout est prêt", endWhy: "Vos choix sont enregistrés. Tout se change plus tard dans Réglages.", start: "Commencer",
+      fast: "Tout est déjà réglé sur des choix sensés.", fastWhy: "Voici ce qui est activé en ce moment. Gardez tout, ou appuyez sur Modifier pour ajuster un groupe.", keep: "Tout garder et commencer", change: "Modifier", shut: "Fermer", on: "activé", off: "désactivé", lang: "Langue",
+      hello2: "Changez ce que vous voulez, ou laissez tout comme c'est : rien ne change si vous ne le changez pas.", swOn: "{1} sur {2} interrupteurs activés dans ce groupe", hi: "Bienvenue", begin: "C'est parti", langWhy: "La langue dans laquelle l'app s'affiche.", theme: "Thème", changed: "Ce que vous avez changé · {1}", nochange: "Rien n'a changé pour l'instant : tout reste comme avant.", undo: "Annuler",
+      look: "Voici à quoi l'app ressemblera", lookWhy: "Suit vos choix au fur et à mesure : thème, taille du texte, langue, la barre aGoldenHub.", leave: "changez ce que vous voulez, ou laissez tel quel",
+      bring: "Reprendre les réglages d'une autre app aGolden", bringWhy: "Son thème, sa langue, la barre aGoldenHub et les interrupteurs de Fenêtre. Désactivé au départ.", bringGo: "Les reprendre" }
     : { h: "Start setup", run: "Run the start setup again", runWhy: "Goes through every setting again, one group at a time.", skip: "Skip the start setup", back: "Back", next: "Next", done: "Done",
-      welcome: "Welcome to ", upd: "If you just updated from an older version, your settings are kept as they are: these screens show them as they are now.", hello: "A few screens go through every setting, one group at a time. Change what you want, or leave everything as it is: nothing changes unless you change it.", again: "You can run this again any time: Settings → Start setup.",
-      step: "Step ", of: " of ", end: "All set", endWhy: "Your choices are saved. Everything can be changed later in Settings.", start: "Start" };
+      welcome: "Welcome to ", upnext: "Up next", upd: "If you just updated from an older version, your settings are kept as they are: these screens show them as they are now.", hello: "A few screens go through every setting, one group at a time. Change what you want, or leave everything as it is: nothing changes unless you change it.", again: "You can run this again any time: Settings → Start setup.",
+      step: "Step ", of: " of ", end: "All set", endWhy: "Your choices are saved. Everything can be changed later in Settings.", start: "Start",
+      fast: "Everything is already set to sensible choices.", fastWhy: "Here is what is on right now. Keep it all, or press Change on a line to adjust that group.", keep: "Keep everything and start", change: "Change", shut: "Close", on: "on", off: "off", lang: "Language",
+      hello2: "Change what you want, or leave everything as it is: nothing changes unless you change it.", swOn: "{1} of {2} switches on in this group", hi: "Welcome", begin: "Let's go", langWhy: "The language the app shows itself in.", theme: "Theme", changed: "What you changed · {1}", nochange: "Nothing changed yet: everything stays as it was.", undo: "Undo",
+      look: "This is how the app will look", lookWhy: "Follows your choices as you make them: theme, text size, language, the aGoldenHub bar.", leave: "change what you want, or leave it as it is",
+      bring: "Bring settings from another aGolden app", bringWhy: "Its theme, language, aGoldenHub bar and Window switches. Off at first.", bringGo: "Bring them over" };
+  var TH = FR ? { light: "Clair", dark: "Sombre", amoled: "AMOLED" } : { light: "Light", dark: "Dark", amoled: "AMOLED" };
+  /* the step you were on, when the app closes in the middle of the start setup: it opens there again */
+  var remember = function (s) { try { localStorage.setItem("ag-setup-at", JSON.stringify({ k: s.k, t: s.t })); } catch (e) {} };
+  var recall = function () { try { return JSON.parse(localStorage.getItem("ag-setup-at") || "null"); } catch (e) { return null; } };
+  /* the steps' icons (the same line style as the apps' own) */
+  var ICO = { chat: '<path d="M4 5h16v11H9l-5 4z"/>', play: '<path d="M7 4l13 8-13 8z"/>', check: '<path d="M4 12l5 5L20 6"/>', flag: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', win: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>', mon: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+    grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    dl: '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', folder: '<path d="M3 6h6l2 2h10v11H3z"/>',
+    share: '<path d="M4 12v7h16v-7M12 3v12M7 8l5-5 5 5"/>', /* agsu-more-icons: the same icons as the Settings board */ sync: '<path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', coin: '<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5v1.5M12 16v1.5"/>', bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>', server: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>', tools: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>', sound: '<path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>', key: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>', shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', media: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>', game: '<rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 12h4M9 10v4M15 11h.01M18 13h.01"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>' };
+  var icon = function (k, z) { var n = document.createElementNS("http://www.w3.org/2000/svg", "svg"); n.setAttribute("viewBox", "0 0 24 24"); n.setAttribute("width", z); n.setAttribute("height", z); n.setAttribute("fill", "none"); n.setAttribute("stroke", "currentColor"); n.setAttribute("stroke-width", "1.8"); n.setAttribute("stroke-linecap", "round"); n.setAttribute("stroke-linejoin", "round"); n.style.flex = "none"; n.innerHTML = ICO[k] || ICO.gear; return n; };
+  var iconFor = function (s) { if (s.k === "lang") return "chat"; if (s.k === "welcome") return "play"; if (s.k === "end") return "flag"; var t = String(s.t || "");
+    return /ai|internet|ia\b/i.test(t) ? "globe" : /window|fen[eê]tre/i.test(t) ? "win" : /display|affichage/i.test(t) ? "mon" : /language|langue/i.test(t) ? "chat" : /agoldenhub/i.test(t) ? "grid" : /update|mise/i.test(t) ? "dl" : /privacy|confidential/i.test(t) ? "eye" : /sav|folder|fichier|enregistr/i.test(t) ? "folder" : /shar|partag/i.test(t) ? "share" : /download|t[eé]l[eé]charg/i.test(t) ? "dl" : /search|find|look|cherch/i.test(t) ? "eye" : /timeline|uninstall|d[eé]sinstall|split|space/i.test(t) ? "tools" : /sync|account|compte|sign/i.test(t) ? "sync" : /coin|pi[eè]ce/i.test(t) ? "coin" : /time.s up|alarm|alarme|notif|remind|rappel/i.test(t) ? "bell" : /timer|minuteur|clock|log|journal|history|historique|backup|report/i.test(t) ? "clock" : /server|serveur/i.test(t) ? "server" : /tool|outil|ffmpeg|engine/i.test(t) ? "tools" : /sound|son\b|audio|music|musique|noise|bruit|speaker|play/i.test(t) ? "sound" : /key|shortcut|hotkey|raccourci|touche/i.test(t) ? "key" : /protect|watch|block|bloqu|scan|guard/i.test(t) ? "shield" : /video|vid[eé]o|record|capture|gif|picture|image|player/i.test(t) ? "media" : /editor|[eé]diteur|text|texte|template|mod[eè]le/i.test(t) ? "edit" : /game|jeu|controller|manette|steam/i.test(t) ? "game" : "gear"; };
+  var langName = function () { var I = window.agI18n; if (!I) return ""; return I.chosen && I.chosen !== "auto" ? ((I.langs.filter(function (l) { return l.code === I.chosen; })[0] || {}).name || I.chosen) : I.systemName(); };
   var done = function () { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return true; } };
   var setDone = function () { try { localStorage.setItem(KEY, "1"); } catch (e) {} };
   /* The first open (and the one after an update): the app's own screen never shows before the start setup. Its content
@@ -1208,7 +1259,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     (function walk(box) {
       for (var i = 0; i < box.children.length; i++) {
         var c = box.children[i];
-        if (c.id === "ag-setup-card" || c.hasAttribute("data-ag-nosetup") || c.tagName === "SCRIPT" || c.tagName === "STYLE" || !shown(c)) continue;
+        if (c.id === "ag-setup-card" || c.hasAttribute("data-ag-nosetup") || c.tagName === "SCRIPT" || c.tagName === "STYLE" || c.tagName === "NAV" || !shown(c)) continue;        // NAV: a list of the sections (it jumps around Settings, it sets nothing)
         if (c.id === "signin" || /(^|\s)signin(\s|$)/.test(c.className || "")) continue;
         var isCard = /(^|\s)card(\s|$)/.test(c.className || "") || c.tagName === "SECTION" || c.tagName === "FIELDSET";
         if (!isHead(c) && /^(DIV|SECTION)$/.test(c.tagName) && c.querySelector(":scope > .card")) { flush(); walk(c); continue; }      // a box that holds cards (the Updates card inside another one: its own screen)
@@ -1234,7 +1285,29 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     });
     return out;
   }
-  var css = "#ag-setup-o{position:fixed;inset:0;z-index:2147483000;background:var(--bg,#14161a);color:var(--text,#eceef2);display:flex;flex-direction:column;overflow:hidden}" +
+  /* Fewer, fuller pages (owner 12-11): a group with nothing to set (only buttons such as Sign out or Open) is left out of
+     the start setup (it stays in Settings), and small groups next to each other share one page, so no page holds just one
+     setting. Updates stays the last page, on its own. */
+  function condense(list) {
+    var isUp = function (g) { return g.nodes.some(function (n) { return n.id === "ag-upd" || (n.querySelector && n.querySelector("#ag-upd")); }); };
+    var count = function (g) { var n = 0, b = 0; g.nodes.forEach(function (x) { var l = x.matches && x.matches("input,select,textarea") ? [x] : [].slice.call(x.querySelectorAll ? x.querySelectorAll("input:not([type=hidden]),select,textarea,[role=switch],.agts,#textsize-slot,#ag-theme") : []);
+        l.forEach(function (c) { if (seen(c, x)) n++; }); [].forEach.call(x.querySelectorAll ? x.querySelectorAll("button") : [], function (c) { if (seen(c, x) && /^(change|choose|pick|modifier|choisir)/i.test(words(c))) b++; }); }); return n + b; };
+    var out = [], cur = null;
+    function flush() { if (!cur) return; var prev = out[out.length - 1]; if (cur.k === 1 && cur.n < 2 && prev && !isUp(prev)) { prev.title += " · " + cur.title; prev.nodes = prev.nodes.concat(cur.nodes); } else out.push(cur); cur = null; }
+    list.forEach(function (g) {
+      if (isUp(g)) { flush(); out.push(g); return; }
+      var n = count(g); if (!n) return;                                   // nothing to set: Settings only
+      if (n >= 3) { flush(); out.push(g); return; }
+      if (!cur) { cur = { title: g.title, nodes: g.nodes.slice(), n: n, k: 1 }; return; }
+      cur.title += " · " + g.title; cur.nodes = cur.nodes.concat(g.nodes); cur.n += n; cur.k++;
+      if (cur.n >= 4 || cur.k >= 4) { out.push(cur); cur = null; }
+    });
+    flush();
+    // Updates last
+    var up = out.filter(isUp); out = out.filter(function (g) { return !isUp(g); }).concat(up);
+    return out;
+  }
+  var css = "html.agsu-on,html.agsu-on body{overflow:hidden!important}html.agsu-on body :not(#ag-setup-o):not(#ag-setup-o *){scrollbar-width:none!important}html.agsu-on body :not(#ag-setup-o):not(#ag-setup-o *)::-webkit-scrollbar{display:none}#ag-setup-o [hidden]{display:none!important}#ag-setup-o{position:fixed;inset:0;z-index:2147483000;background:var(--bg,#14161a);color:var(--text,#eceef2);display:flex;flex-direction:column;overflow:hidden}" +
     "#ag-setup-o .agsu-top{padding:14px 16px 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line,#2c3038)}" +
     "#ag-setup-o .agsu-top b{color:var(--gold,#e3b341);font-size:13px;letter-spacing:.06em;text-transform:uppercase}#ag-setup-o .agsu-top .agsu-st{flex:1;opacity:.7;font-size:13px}" +
     "#ag-setup-o .agsu-dots{display:flex;gap:5px}#ag-setup-o .agsu-dots i{width:8px;height:8px;border-radius:50%;background:var(--line,#2c3038)}#ag-setup-o .agsu-dots i.on{background:var(--gold,#e3b341)}" +
@@ -1261,24 +1334,119 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     "#ag-setup-o .agsu-body>p{font:14px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:var(--text,#eceef2)!important;opacity:.85!important;margin:0 0 10px!important}" +
     "#ag-setup-o .agsu-top b{color:#e2b13c!important;font:700 13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif!important;letter-spacing:.06em!important;text-transform:uppercase!important}" +
     "#ag-setup-o .agsu-top .agsu-st{font:13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif!important;letter-spacing:0!important;text-transform:none!important}";
+  /* The look chosen from the mock-ups (2026-12-03).
+     Computer and tablet: one "quick review" screen: what is on right now, group by group, one big button to keep it
+     all, and Change on a line to adjust that group (it opens under the line; on a tablet, as a sheet from the bottom).
+     Phone: one group per screen under a gold header with a big step number; Back and Next in a bar at the bottom. */
+  css += "#ag-setup-o.agsu-rv .agsu-top .agsu-st,#ag-setup-o.agsu-rv .agsu-dots{display:none}" +
+    "#ag-setup-o.agsu-rv .agsu-body,#ag-setup-o.agsu-rv .agsu-foot{max-width:1300px}#ag-setup-o.agsu-rv .agsu-body{padding:22px 28px}" +
+    "#ag-setup-o .agsu-fast{display:flex;gap:16px;align-items:center;flex-wrap:wrap;border:1px solid rgba(226,177,60,.55);background:rgba(226,177,60,.08);border-radius:16px;padding:18px 22px;margin:14px 0 8px}" +
+    "#ag-setup-o .agsu-fast>div{flex:1 1 260px;min-width:0}#ag-setup-o .agsu-fast b{display:block;font:700 17px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--text,#eceef2)}#ag-setup-o .agsu-fast small{display:block;margin-top:3px;font:14px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;opacity:.8}" +
+    "#ag-setup-o .agsu-keep,#ag-setup-o .agsu-keep:hover,#ag-setup-o .agsu-keep:focus{box-sizing:border-box!important;margin:0!important;width:auto!important;min-height:46px!important;padding:11px 22px!important;border-radius:10px!important;background:#e2b13c!important;color:#1a1406!important;border:1px solid #e2b13c!important;font:700 16px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif!important;cursor:pointer!important;white-space:nowrap!important;transform:none!important;box-shadow:none!important}#ag-setup-o .agsu-keep:hover{background:#ebbd4f!important}" +
+    "#ag-setup-o .agsu-rvrow{display:grid;grid-template-columns:210px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line,#2c3038)}" +
+    "#ag-setup-o .agsu-rvrow>b{font:700 16px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--text,#eceef2)}" +
+    "#ag-setup-o .agsu-chs{display:flex;gap:6px;flex-wrap:wrap;min-width:0}#ag-setup-o .agsu-chs span{font:13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;border:1px solid var(--line,#3a3f48);border-radius:999px;padding:3px 10px;color:var(--dim,#9aa1ad);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ag-setup-o .agsu-chs span.y{border-color:rgba(226,177,60,.6);color:#e2b13c}" +
+    "#ag-setup-o .agsu-chg,#ag-setup-o .agsu-chg:hover,#ag-setup-o .agsu-chg:focus{box-sizing:border-box!important;margin:0!important;width:auto!important;min-width:92px!important;min-height:36px!important;padding:7px 16px!important;border-radius:8px!important;background:transparent!important;color:var(--text,#e8e8e8)!important;border:1px solid var(--line,#3a3f48)!important;font:600 14px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif!important;cursor:pointer!important;transform:none!important;box-shadow:none!important;white-space:nowrap!important}#ag-setup-o .agsu-chg:hover,#ag-setup-o .agsu-chg.on{border-color:#e2b13c!important}" +
+    "#ag-setup-o .agsu-exp.agsu-own .card>.sec:first-child,#ag-setup-o .agsu-exp.agsu-own .card>h2:first-child,#ag-setup-o .agsu-exp.agsu-own .card>h3:first-child{display:none!important}" +
+    "#ag-setup-o .agsu-exp{padding:10px 4px 18px;border-bottom:1px solid var(--line,#2c3038)}#ag-setup-o .agsu-exp>.card,#ag-setup-o .agsu-exp>div>.card{margin:0 0 10px}" +
+    "@media (max-width:760px){#ag-setup-o .agsu-rvrow{grid-template-columns:minmax(0,1fr) auto}#ag-setup-o .agsu-rvrow .agsu-chs{grid-column:1/-1;grid-row:2}#ag-setup-o.agsu-rv .agsu-body{padding:16px}}" +
+    // tablet: Change opens a sheet from the bottom
+    "#ag-setup-o.agsu-sheet .agsu-exp{position:fixed;left:0;right:0;bottom:0;z-index:5;max-height:68vh;overflow:auto;background:var(--card,#1b1e24);border:0;border-top:1px solid #e2b13c;border-radius:18px 18px 0 0;padding:26px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -14px 30px rgba(0,0,0,.7)}" +
+    "#ag-setup-o.agsu-sheet .agsu-exp::before{content:'';position:absolute;top:9px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:4px;background:var(--line,#3a3f48)}" +
+    "#ag-setup-o .agsu-veil{display:none}#ag-setup-o.agsu-sheet .agsu-veil{display:block;position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.55)}" +
+    // phone: the gold header with the big step number, bigger cards, Back / Next in a bar at the bottom
+    "#ag-setup-o .agsu-hero{display:none}#ag-setup-o.agsu-ph .agsu-top{display:none}" +
+    "#ag-setup-o.agsu-ph .agsu-hero{display:flex;gap:14px;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 16px 18px;background:linear-gradient(155deg,#2a1f04,#0a0803 75%);border-bottom:1px solid rgba(226,177,60,.55)}" +
+    "#ag-setup-o.agsu-ph .agsu-n{font:900 54px/.9 system-ui,-apple-system,'Segoe UI',sans-serif;color:#e2b13c}#ag-setup-o.agsu-ph .agsu-n:empty{display:none}" +
+    "#ag-setup-o.agsu-ph .agsu-ht{font:800 21px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;color:#f3ecdc}#ag-setup-o.agsu-ph .agsu-hs{display:block;margin-top:3px;font:13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:#f3ecdc;opacity:.75}#ag-setup-o.agsu-ph .agsu-hs:empty{display:none}" +
+    "#ag-setup-o.agsu-ph .agsu-body>h2{display:none!important}#ag-setup-o.agsu-ph .agsu-body{padding:14px;font-size:15.5px}#ag-setup-o.agsu-ph .agsu-body>p{font-size:15.5px!important}" +
+    "#ag-setup-o.agsu-ph .agsu-body .card{border-radius:16px;padding:16px 16px}" +
+    "#ag-setup-o.agsu-ph .agsu-body .sw,#ag-setup-o.agsu-ph .agsu-body .ag-row{flex-wrap:wrap}#ag-setup-o.agsu-ph .agsu-body .sw>:first-child{flex:1 1 190px;min-width:0}" +
+    "#ag-setup-o.agsu-ph .agsu-foot{display:grid!important;grid-template-columns:1fr 1.4fr;gap:8px!important;padding:10px 12px calc(12px + env(safe-area-inset-bottom))!important;background:var(--bg,#0b0c10)}" +
+    "#ag-setup-o.agsu-ph .agsu-foot .agsu-sp{display:none}#ag-setup-o.agsu-ph .agsu-foot .agsu-back{grid-column:1;grid-row:1;min-height:46px!important;font-size:15px!important}#ag-setup-o.agsu-ph .agsu-foot .agsu-back[hidden]{display:block!important;visibility:hidden}" +
+    "#ag-setup-o.agsu-ph .agsu-foot .agsu-next{grid-column:2;grid-row:1;min-height:46px!important;font-size:15px!important;width:100%!important}#ag-setup-o.agsu-ph .agsu-foot .agsu-back{width:100%!important}" +
+    "#ag-setup-o.agsu-ph .agsu-foot .agsu-skip{grid-column:1/-1;grid-row:2;justify-self:center;min-height:0!important;padding:2px 4px!important}";
+  /* the computer look (pick J): the path of steps on top; the step's panel | its settings */
+  css += "#ag-setup-o.agsu-l .agsu-top{padding:12px 22px;gap:12px}#ag-setup-o .agl-app{font:800 17px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--text,#eceef2)}#ag-setup-o.agsu-l .agsu-top .agsu-st{flex:0 0 auto;order:3;margin-left:8px}#ag-setup-o.agsu-l .agsu-dots{margin-left:auto;order:2}" +
+    "#ag-setup-o.agsu-l .agsu-dots i{width:8px;transition:width .2s}#ag-setup-o.agsu-l .agsu-dots i.on{width:22px;border-radius:4px}#ag-setup-o.agsu-l .agsu-dots i.done{background:rgba(226,177,60,.55)}" +
+    "#ag-setup-o.agsu-l .agsu-body{max-width:none;padding:14px 22px 16px;overflow:hidden;display:flex}" +
+    "#ag-setup-o .agl{flex:1;min-height:0;display:grid;grid-template-columns:minmax(200px,270px) minmax(0,1fr) minmax(260px,420px);gap:16px}" +
+    "#ag-setup-o .agl>*{min-height:0;overflow:auto;scrollbar-width:thin}" +
+    "#ag-setup-o .agl-rail{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid var(--line,#2c3038);border-radius:14px;background:var(--card,#1b1e24)}" +
+    "#ag-setup-o .agl-st,#ag-setup-o .agl-st:hover,#ag-setup-o .agl-st:focus{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;border:1px solid transparent;cursor:pointer;color:var(--dim,#9aa1ad);font:600 14px/1.25 system-ui,-apple-system,'Segoe UI',sans-serif}" +
+    "#ag-setup-o .agl-st:hover{background:rgba(226,177,60,.06)}#ag-setup-o .agl-st.on{background:rgba(226,177,60,.1);border-color:#e2b13c;color:var(--text,#eceef2)}#ag-setup-o .agl-st.on svg{color:#e2b13c}#ag-setup-o .agl-st.done svg{color:#56d364}#ag-setup-o .agl-st.done{color:var(--text,#eceef2)}" +
+    "#ag-setup-o .agl-st:focus-visible{outline:2px solid #e2b13c;outline-offset:1px}#ag-setup-o .agl-stt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+    "#ag-setup-o .agl-pips{display:inline-flex;gap:3px;flex:none}#ag-setup-o .agl-pips i{width:12px;height:5px;border-radius:3px;background:var(--line,#2c3038)}#ag-setup-o .agl-pips i.y{background:#e2b13c}" +
+    "#ag-setup-o .agl-sp{flex:1;min-height:12px}#ag-setup-o .agl-rail .agsu-keep{width:100%!important;font-size:15px!important;min-height:42px!important}" +
+    "#ag-setup-o .agl-skip,#ag-setup-o .agl-skip:hover{all:unset;cursor:pointer;text-align:center;padding:8px 4px 2px;color:var(--dim,#9aa1ad);text-decoration:underline;font:500 13px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif}#ag-setup-o .agl-skip:hover{color:var(--text,#eceef2)}" +
+    "#ag-setup-o .agl-mid{display:flex;flex-direction:column;gap:12px;padding-right:4px}#ag-setup-o .agl-mid>p{margin:0;opacity:.85;line-height:1.5;font:14px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}" +
+    "#ag-setup-o .agl-h{display:flex;gap:14px;align-items:center}#ag-setup-o .agl-hi{flex:none;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;color:#e2b13c;background:rgba(226,177,60,.12);border:1px solid rgba(226,177,60,.4)}" +
+    "#ag-setup-o .agl-h h2{margin:0!important;font:800 24px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif!important;color:var(--text,#eceef2)!important}#ag-setup-o .agl-h small{display:block;margin-top:3px;color:var(--dim,#9aa1ad);font:13.5px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif}" +
+    "#ag-setup-o .agl-mid>.card,#ag-setup-o .agl-mid>div>.card{margin:0}#ag-setup-o .agl-mid.agsu-own .card>.sec:first-child,#ag-setup-o .agl-mid.agsu-own .card>h2:first-child,#ag-setup-o .agl-mid.agsu-own .card>h3:first-child{display:none!important}" +
+    "#ag-setup-o .agl-mid>.agsu-keep{align-self:flex-start}" +
+    "#ag-setup-o .agl-nav{display:flex;gap:8px;align-items:center;padding-top:2px}" +
+    "#ag-setup-o.agsu-l.agsu-rv .agsu-top .agsu-st{display:inline}#ag-setup-o.agsu-l.agsu-rv .agsu-dots{display:flex}" +
+    "#ag-setup-o .agl-up{margin-top:auto!important;display:flex;flex-direction:column;gap:6px}#ag-setup-o .agl-up>b{font:700 12px/1.2 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#e2b13c}" +
+    "#ag-setup-o .agl-upr,#ag-setup-o .agl-upr:hover{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:12px;align-items:center;padding:9px 10px;border-radius:10px;border:1px solid var(--line,#2c3038);color:var(--dim,#9aa1ad)}#ag-setup-o .agl-upr:hover{border-color:#e2b13c}" +
+    "#ag-setup-o .agl-upr span{display:flex;flex-direction:column;min-width:0;font:600 14px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--text,#eceef2)}#ag-setup-o .agl-upr small{font-weight:400;font-size:12.5px;color:var(--dim,#9aa1ad);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+    "#ag-setup-o .agl-pv{flex:1 1 auto;display:flex;flex-direction:column}#ag-setup-o .agl-pw{flex:1 1 auto;min-height:0;overflow:hidden}#ag-setup-o .agl-pg i{height:auto!important;aspect-ratio:4/3}" +
+    "#ag-setup-o .agl-next,#ag-setup-o .agl-next:hover,#ag-setup-o .agl-back,#ag-setup-o .agl-back:hover,#ag-setup-o .agl-cr button,#ag-setup-o .agl-cr button:hover,#ag-setup-o .agl-brl button,#ag-setup-o .agl-brl button:hover{box-sizing:border-box!important;margin:0!important;width:auto!important;min-height:40px!important;padding:9px 20px!important;border-radius:8px!important;font:600 14px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif!important;cursor:pointer!important;transform:none!important;box-shadow:none!important;white-space:nowrap!important}" +
+    "#ag-setup-o .agl-next,#ag-setup-o .agl-next:hover{min-width:120px!important;background:#e2b13c!important;color:#1a1406!important;border:1px solid #e2b13c!important}#ag-setup-o .agl-next:hover{background:#ebbd4f!important}" +
+    "#ag-setup-o .agl-back,#ag-setup-o .agl-back:hover,#ag-setup-o .agl-cr button,#ag-setup-o .agl-brl button{background:transparent!important;color:var(--text,#e8e8e8)!important;border:1px solid var(--line,#3a3f48)!important}#ag-setup-o .agl-back:hover,#ag-setup-o .agl-cr button:hover,#ag-setup-o .agl-brl button:hover,#ag-setup-o .agl-brl button.on{border-color:#e2b13c!important}" +
+    "#ag-setup-o .agl-cr button{min-height:30px!important;padding:4px 12px!important;font-size:12.5px!important}" +
+    "#ag-setup-o .agl-th{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#ag-setup-o .agl-thb,#ag-setup-o .agl-thb:hover{all:unset;box-sizing:border-box;cursor:pointer;border-radius:14px;padding:6px;border:2px solid var(--line,#3a3f48);display:flex;flex-direction:column;gap:5px}#ag-setup-o .agl-thb.on{border-color:#e2b13c}" +
+    "#ag-setup-o .agl-thp{height:74px;border-radius:9px;padding:9px;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;border:1px solid rgba(127,127,127,.3)}#ag-setup-o .agl-thp i{height:6px;border-radius:3px}#ag-setup-o .agl-thb b{text-align:center;font:700 13px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--text,#eceef2)}" +
+    "#ag-setup-o .agl-side{display:flex;flex-direction:column;gap:12px}#ag-setup-o .agl-side>.card{margin:0}#ag-setup-o .agl-pv>b,#ag-setup-o .agl-chg>b{display:block;margin-bottom:8px;font:700 14px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--text,#eceef2)}#ag-setup-o .agl-pv>small{display:block;margin-top:8px;color:var(--dim,#9aa1ad);font-size:12.5px}" +
+    "#ag-setup-o .agl-pw{border-radius:12px;border:1px solid var(--line,#2c3038);background:var(--bg,#14161a);padding:10px;display:flex;flex-direction:column;gap:8px}" +
+    "#ag-setup-o .agl-pb{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#ag-setup-o .agl-pn{flex:1;min-width:0;font:800 13px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;color:#e2b13c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ag-setup-o .agl-pb small{font-size:10px;padding:2px 6px;border-radius:5px;color:var(--dim,#9aa1ad)}#ag-setup-o .agl-pb small.on{background:#e2b13c;color:#1a1406}" +
+    "#ag-setup-o .agl-pg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#ag-setup-o .agl-pg i{height:clamp(40px,9vh,120px);border-radius:8px;border:1px solid var(--line,#2c3038)}#ag-setup-o .agl-phb{font:700 10.5px/1 system-ui,sans-serif;color:#e2b13c;border-top:1px solid var(--line,#2c3038);padding-top:6px}" +
+    "#ag-setup-o .agl-chg{display:flex;flex-direction:column;gap:6px}#ag-setup-o .agl-cr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:6px 0;border-top:1px solid var(--line,#2c3038)}#ag-setup-o .agl-cr span{font-size:13.5px;color:var(--text,#eceef2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ag-setup-o .agl-cr small{grid-column:1;grid-row:2;color:var(--dim,#9aa1ad);font-size:12px}#ag-setup-o .agl-cr button{grid-column:2;grid-row:1/3}" +
+    "#ag-setup-o .agl-br{display:flex;flex-direction:column;gap:10px}#ag-setup-o .agl-brs{display:flex;align-items:center;gap:12px;cursor:pointer}#ag-setup-o .agl-brs>span{flex:1;font:600 14.5px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--text,#eceef2)}#ag-setup-o .agl-brs small{display:block;font-weight:400;font-size:12.5px;color:var(--dim,#9aa1ad)}#ag-setup-o .agl-brs input{width:20px;height:20px;accent-color:#e2b13c}" +
+    "#ag-setup-o .agl-brl .agl-next,#ag-setup-o .agl-brl .agl-next:hover{background:#e2b13c!important;color:#1a1406!important;border-color:#e2b13c!important}" +
+    "#ag-setup-o .agl-brl{display:flex;gap:6px;flex-wrap:wrap}#ag-setup-o .agl-brl[hidden]{display:none}" +
+    "#ag-setup-o.agsu-l .agsu-body{flex-direction:column;gap:14px}#ag-setup-o .agj-tk{order:4;margin-left:14px!important;min-height:38px!important;padding:8px 18px!important;font-size:14px!important}" +
+    "#ag-setup-o .agj-path{flex:none;display:flex;align-items:flex-start;padding:14px 12px 10px;border:1px solid var(--line,#2c3038);border-radius:14px;background:var(--card,#1b1e24);overflow-x:auto;scrollbar-width:thin}" +
+    "#ag-setup-o .agj-node,#ag-setup-o .agj-node:hover{all:unset;box-sizing:border-box;cursor:pointer;flex:1 1 0;min-width:74px;display:flex;flex-direction:column;align-items:center;gap:7px;position:relative}" +
+    "#ag-setup-o .agj-node::before{content:'';position:absolute;top:20px;left:-50%;right:50%;height:3px;background:var(--line,#2c3038);z-index:0}#ag-setup-o .agj-node:first-child::before{display:none}#ag-setup-o .agj-node.past::before,#ag-setup-o .agj-node.on::before{background:#e2b13c}" +
+    "#ag-setup-o .agj-dot{position:relative;z-index:1;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--bg,#14161a);color:var(--dim,#9aa1ad);border:2px solid var(--line,#2c3038);transition:transform .15s}" +
+    "#ag-setup-o .agj-node:hover .agj-dot{border-color:#e2b13c}#ag-setup-o .agj-node.done .agj-dot{color:#e2b13c;border-color:#e2b13c;background:linear-gradient(rgba(226,177,60,.12),rgba(226,177,60,.12)),var(--bg,#14161a)}" +
+    "#ag-setup-o .agj-node.on .agj-dot{width:50px;height:50px;margin-top:-4px;background:#e2b13c;color:#1a1406;border-color:#e2b13c;box-shadow:0 0 18px rgba(226,177,60,.55)}" +
+    "#ag-setup-o .agj-node small{max-width:100%;padding:0 4px;box-sizing:border-box;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--dim,#9aa1ad)}#ag-setup-o .agj-node.done small{color:var(--text,#eceef2)}#ag-setup-o .agj-node.on small{color:#e2b13c;font-weight:800}" +
+    "#ag-setup-o .agj-node:focus-visible .agj-dot{outline:2px solid #e2b13c;outline-offset:2px}" +
+    "#ag-setup-o .agl.agj{grid-template-columns:minmax(280px,380px) minmax(0,1fr)}" +
+    "#ag-setup-o .agj-panel{display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid var(--line,#2c3038);border-radius:16px;background:linear-gradient(170deg,rgba(226,177,60,.13),transparent 60%),var(--card,#1b1e24)}" +
+    "#ag-setup-o .agj-ic{width:88px;height:88px;border-radius:24px;display:grid;place-items:center;color:#e2b13c;background:rgba(226,177,60,.12);border:1px solid rgba(226,177,60,.45)}" +
+    "#ag-setup-o .agj-st{color:#e2b13c;font:800 12px/1.2 system-ui,sans-serif;letter-spacing:.08em}#ag-setup-o .agj-panel h2{margin:0!important;padding:0!important;border:0!important;background:none!important;text-transform:none!important;letter-spacing:0!important;font:800 28px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif!important;color:var(--text,#eceef2)!important}" +
+    "#ag-setup-o .agj-box{box-sizing:border-box;border:1px solid var(--line,#2c3038);border-radius:14px;background:var(--card,#1b1e24);padding:14px 16px}#ag-setup-o .agj-box>.card{border:0!important;background:none!important;padding:0!important;margin:0!important;box-shadow:none!important}" +
+    "#ag-setup-o .agj-panel p{margin:0;color:var(--dim,#9aa1ad);font:14px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}" +
+    "#ag-setup-o .agj-ring{display:flex;gap:14px;align-items:center;color:var(--text,#eceef2)}#ag-setup-o .agj-ring small{color:var(--dim,#9aa1ad);font-size:13px}" +
+    "#ag-setup-o .agj-panel.agj-s1 .agj-ic{display:none}#ag-setup-o .agj-panel.agj-s2 .agj-ring{display:none}#ag-setup-o .agj-panel.agj-s3>p{display:none}#ag-setup-o .agj-panel.agj-s4>.agl-chg{min-height:34px}#ag-setup-o .agj-panel.agj-s4{gap:6px;padding:12px}#ag-setup-o .agj-panel.agj-s5>.agj-st,#ag-setup-o .agj-panel.agj-s5>.agl-chg{display:none}" +
+    "#ag-setup-o .agj-panel>*{flex:none}#ag-setup-o .agj-panel>.agl-chg{flex:0 1 auto;min-height:70px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(226,177,60,.45) transparent}#ag-setup-o .agj-panel>.agl-sp{flex:1 1 0;min-height:0}" +      /* a long "What you changed" scrolls by itself: Back and Next stay in view on every step (owner 12-11) */
+    "#ag-setup-o .agj-panel .agl-chg{padding-top:4px}#ag-setup-o .agj-panel .agl-nav{flex-wrap:wrap}#ag-setup-o .agj-panel .agl-skip{margin-left:auto;padding:8px 2px}" +
+    "#ag-setup-o .agl.agj .agl-mid .card .sw,#ag-setup-o .agl.agj .agl-mid .card .ag-row{padding-top:12px;padding-bottom:12px}" +
+    "@media (max-width:1250px){#ag-setup-o .agl{grid-template-columns:minmax(180px,230px) minmax(0,1fr)}#ag-setup-o .agl-side{grid-column:1/-1;flex-direction:row;overflow:visible}#ag-setup-o .agl-side>.card{flex:1;min-width:0}#ag-setup-o.agsu-l .agsu-body{overflow:auto}#ag-setup-o .agl>*{overflow:visible}#ag-setup-o .agl{height:max-content}#ag-setup-o .agl.agj{grid-template-columns:minmax(240px,300px) minmax(0,1fr)}}";
   var open = null;
   function start(manual) {
     if (open) return true;
     var root = settingsRoot(); if (!root) return false;
     var mine = document.getElementById("ag-setup-card"); if (mine) mine.remove();        // not one of the screens (it comes back after)
-    var list = groups(root); if (!list.length) return false;
+    document.documentElement.classList.add("agsu-on");        // an app that hides its Settings on other tabs shows them while the start setup is open
+    var list = condense(groups(root)); if (!list.length) { document.documentElement.classList.remove("agsu-on"); return false; }
     if (!document.getElementById("ag-setup-css")) { var st = document.createElement("style"); st.id = "ag-setup-css"; st.textContent = css; document.head.appendChild(st); }
     // each card moves into the setup while it's on screen, and goes back to its place after (a marker keeps its spot)
     var marks = list.map(function (g) { return g.nodes.map(function (c) { var m = document.createComment("ag-setup"); c.parentNode.insertBefore(m, c); return m; }); });
     var rootWasHidden = root.hidden;
     var o = document.createElement("div"); o.id = "ag-setup-o"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", T.h);
-    o.innerHTML = '<div class="agsu-top"><b></b><span class="agsu-st"></span><span class="agsu-dots"></span></div><div class="agsu-body"></div>' +
+    o.innerHTML = '<div class="agsu-top"><b></b><span class="agsu-st"></span><span class="agsu-dots"></span></div><div class="agsu-hero"><span class="agsu-n"></span><div><div class="agsu-ht"></div><small class="agsu-hs"></small></div></div><div class="agsu-body"></div>' +
       '<div class="agsu-foot"><button type="button" class="agsu-skip"></button><span class="agsu-sp"></span><button type="button" class="ghost agsu-back"></button><button type="button" class="agsu-next"></button></div>';
     document.body.appendChild(o); document.documentElement.style.overflow = "hidden"; veil(false);
     // a first "Language" screen in apps that have more than one language (before the welcome)
     var I = window.agI18n, L = I && I.many ? 1 : 0;
     if (L) setLangAsked();
     var body = o.querySelector(".agsu-body"), n = list.length + 2 + L, at = 0;
+    // which look: a phone gets the step-by-step screens; a computer or a tablet gets the quick review
+    var DROID = /Android/i.test(navigator.userAgent) || document.documentElement.classList.contains("ph"), PHONE = DROID && Math.min(window.innerWidth, 9999) < 600, REVIEW = !PHONE;
+    o.classList.toggle("agsu-ph", PHONE); o.classList.toggle("agsu-rv", REVIEW); o.classList.toggle("agsu-sheet", REVIEW && DROID);
     o.querySelector(".agsu-top b").textContent = T.h;
     o.querySelector(".agsu-skip").textContent = T.skip;
     for (var k = 0; k < n; k++) o.querySelector(".agsu-dots").appendChild(document.createElement("i"));
@@ -1289,6 +1457,10 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       try { window.dispatchEvent(new CustomEvent("ag-setup-screen", { detail: { at: i } })); } catch (e) {}      // the app fills in what its cards show (lists, folders, hotkeys), as it does when Settings opens
       var dots = o.querySelectorAll(".agsu-dots i"); for (var d = 0; d < dots.length; d++) dots[d].className = d === i ? "on" : "";
       o.querySelector(".agsu-st").textContent = T.step + (i + 1) + T.of + n;
+      { var gi = i - 1 - L, isG = gi >= 0 && gi < list.length;        // the phone's header: a big number on the settings screens only
+        o.querySelector(".agsu-n").textContent = isG ? String(gi + 1) : "";
+        o.querySelector(".agsu-ht").textContent = L && i === 0 ? T.lang : i === L ? T.welcome + APP : i === n - 1 ? T.end : list[gi].title;
+        o.querySelector(".agsu-hs").textContent = isG ? T.step + (gi + 1) + T.of + list.length : ""; }
       var back = o.querySelector(".agsu-back"), next = o.querySelector(".agsu-next");
       back.textContent = T.back; back.hidden = i === 0;
       next.textContent = i === L ? T.start : i === n - 1 ? T.done : T.next;
@@ -1309,26 +1481,305 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     }
     function close() {
       putBack(); marks.forEach(function (a) { a.forEach(function (m) { if (m.parentNode) m.parentNode.removeChild(m); }); });
-      root.hidden = rootWasHidden; o.remove(); document.documentElement.style.overflow = ""; open = null; window.agSetupOpen = false; setDone();
+      try { localStorage.removeItem("ag-setup-at"); } catch (e) {} sendLook();
+      root.hidden = rootWasHidden; o.remove(); document.documentElement.classList.remove("agsu-on"); document.documentElement.style.overflow = ""; open = null; window.agSetupOpen = false; setDone();
       window.agBack = prevBack;
       if (!manual && cameFrom) { var back = again(cameFrom); if (back) { try { back.click(); } catch (e) {} } }      // back to the screen the app opened on
       cameFrom = null;
       placeCard();
     }
-    o.querySelector(".agsu-next").onclick = function () { if (at === n - 1) close(); else show(at + 1); };
+    /* ---- quick review (computer and tablet): everything on one screen ---- */
+    var openG = -2, expEl = null;        // which line is open: -1 is Language, 0.. a group
+    function rowEl(el) { return el.closest ? el.closest(".sw,.ag-row,.agu-sw,.srow,.row,label,li,tr") : null; }
+    function chipsOf(g) {         // the settings of a group as short labels; a switch says whether it is on
+      var out = [], seen = [];
+      g.nodes.forEach(function (node) {
+        var marks2 = node.querySelectorAll ? node.querySelectorAll(".sw b,.ag-row .ag-t,.agu-sw b,.srow b,label.adm span:first-child") : [];
+        Array.prototype.forEach.call(marks2, function (m) {
+          var t = "", k; for (k = 0; k < m.childNodes.length; k++) if (m.childNodes[k].nodeType === 3) t += m.childNodes[k].data;
+          t = (t || m.textContent || "").replace(/\s+/g, " ").trim(); if (!t || t.length > 46 || seen.indexOf(t) >= 0) return;
+          var r = rowEl(m), sw = r && r.querySelector("input[type=checkbox]");
+          seen.push(t); out.push({ t: t, sw: !!sw, on: !!(sw && sw.checked) });
+        });
+      });
+      if (!out.length) g.nodes.forEach(function (node) {
+        Array.prototype.forEach.call(node.querySelectorAll ? node.querySelectorAll("button,select") : [], function (b) {
+          if (b.offsetParent === null && !b.getClientRects().length && b.hidden) return;
+          var t = (b.tagName === "SELECT" ? (b.options[b.selectedIndex] || {}).text : b.textContent || "").replace(/\s+/g, " ").trim();
+          if (t && t.length <= 40 && seen.indexOf(t) < 0 && out.length < 3) { seen.push(t); out.push({ t: t, sw: false, on: false }); }
+        });
+      });
+      return out;
+    }
+    function drawChips(box, g) {
+      var cs = chipsOf(g), sig = cs.map(function (c) { return c.t + (c.sw ? c.on : ""); }).join("|");
+      if (box.getAttribute("data-sig") === sig) return;        // nothing changed: leave the line alone
+      box.setAttribute("data-sig", sig); box.textContent = "";
+      cs.slice(0, 8).forEach(function (c) { var sp = document.createElement("span"); sp.textContent = c.t + (c.sw ? ": " + (c.on ? T.on : T.off) : ""); if (c.on) sp.className = "y"; box.appendChild(sp); });
+      if (cs.length > 8) { var more = document.createElement("span"); more.textContent = "+" + (cs.length - 8); box.appendChild(more); }
+    }
+    function review() {
+      at = L; putBack(); body.textContent = ""; body.scrollTop = 0; openG = -2; expEl = null;
+      try { window.dispatchEvent(new CustomEvent("ag-setup-screen", { detail: { at: L } })); } catch (e) {}
+      o.querySelector(".agsu-back").hidden = true; o.querySelector(".agsu-next").textContent = T.done; o.querySelector(".agsu-skip").hidden = false;
+      var h = document.createElement("h2"); h.textContent = T.welcome + APP; body.appendChild(h);
+      var pu = document.createElement("p"); pu.textContent = T.upd + " " + T.again; body.appendChild(pu);
+      var fast = document.createElement("div"); fast.className = "agsu-fast";
+      var ft = document.createElement("div"), fb = document.createElement("b"), fs = document.createElement("small"); fb.textContent = T.fast; fs.textContent = T.fastWhy; ft.append(fb, fs);
+      var keep = document.createElement("button"); keep.type = "button"; keep.className = "agsu-keep"; keep.textContent = T.keep; keep.onclick = close;
+      fast.append(ft, keep); body.appendChild(fast);
+      var veilEl = document.createElement("div"); veilEl.className = "agsu-veil"; veilEl.hidden = true; veilEl.onclick = function () { toggle(openG); }; o.appendChild(veilEl);
+      var rows = [];
+      function toggle(gi) {
+        // close what is open: its cards go back to their place, its line says what is on now
+        if (expEl) { hid.forEach(function (x) { x.style.display = ""; }); hid = []; putBack(); expEl.remove(); expEl = null; }
+        rows.forEach(function (r) { r.btn.classList.remove("on"); r.btn.textContent = T.change; if (r.g) drawChips(r.chips, r.g); else if (I) { r.chips.textContent = ""; var sp = document.createElement("span"); sp.className = "y"; sp.textContent = I.chosen && I.chosen !== "auto" ? ((I.langs.filter(function (l) { return l.code === I.chosen; })[0] || {}).name || I.chosen) : I.systemName(); r.chips.appendChild(sp); } });
+        if (gi === openG || gi === -2) { openG = -2; veilEl.hidden = true; return; }
+        openG = gi; var r = rows.filter(function (x) { return x.gi === gi; })[0]; if (!r) return;
+        r.btn.classList.add("on"); r.btn.textContent = T.shut;
+        expEl = document.createElement("div"); expEl.className = "agsu-exp"; r.row.parentNode.insertBefore(expEl, r.row.nextSibling);
+        if (gi === -1) { var lc = document.createElement("div"); lc.className = "card"; expEl.appendChild(lc); langPicker(lc); }
+        else {
+          try { window.dispatchEvent(new CustomEvent("ag-setup-screen", { detail: { at: gi + 1 + L } })); } catch (e) {}
+          var g = list[gi], wrap = document.createElement("div"); wrap.className = g.nodes.length === 1 && /(^|\s)card(\s|$)/.test(g.nodes[0].className) ? "" : "card"; expEl.appendChild(wrap);
+          g.nodes.forEach(function (c) { wrap.appendChild(c); });
+          var own = g.nodes[0].querySelector && g.nodes[0].querySelector(".sec,h2,h3,b,strong"); if (own && words(own) === g.title && !hasCtl(own)) { own.style.display = "none"; hid.push(own); expEl.classList.add("agsu-own"); }        // the class keeps it hidden when the app draws its card again
+        }
+        veilEl.hidden = false;
+        if (!o.classList.contains("agsu-sheet")) { try { expEl.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {} }
+      }
+      function line(gi, title, g) {
+        var row = document.createElement("div"); row.className = "agsu-rvrow";
+        var b = document.createElement("b"); b.textContent = title;
+        var chips = document.createElement("div"); chips.className = "agsu-chs";
+        var btn = document.createElement("button"); btn.type = "button"; btn.className = "agsu-chg"; btn.textContent = T.change; btn.onclick = function () { toggle(gi); };
+        row.append(b, chips, btn); body.appendChild(row); rows.push({ gi: gi, row: row, chips: chips, btn: btn, g: g });
+      }
+      if (L) line(-1, T.lang, null);
+      list.forEach(function (g, i) { line(i, g.title, g); });
+      toggle(-2);        // fills every line's labels
+      // the lines follow the switches right away: when one is flipped here, and when the app fills its settings in a moment after opening
+      var sync = function () { rows.forEach(function (r) { if (r.g) drawChips(r.chips, r.g); }); };
+      var later = function () { setTimeout(sync, 0); setTimeout(sync, 250); };
+      body.addEventListener("change", later, true); body.addEventListener("click", later, true); body.addEventListener("input", later, true);
+      var tick = setInterval(function () { if (!o.isConnected) { clearInterval(tick); return; } sync(); }, 500);
+      try { o.querySelector(".agsu-next").focus({ preventScroll: true }); } catch (e) {}
+    }
+    /* ---- the computer look (mock-up pick J, 2026-12-09): every step as an icon on a path across the top (done ones
+       ticked, the one you're on glowing, any one a click away); under it, the step as a big panel (its icon, a ring of
+       how many switches are on, what you changed so far with Undo, Back / Next) and its settings as large cards (the
+       app's own Settings cards, live). Closed halfway, it opens again at the same step. Another aGolden app's choices
+       can be brought over (off at first). */
+    function lmode() {
+      o.classList.add("agsu-l"); o.querySelector(".agsu-foot").hidden = true;
+      var top = o.querySelector(".agsu-top"), nm = document.createElement("span"); nm.className = "agl-app"; nm.textContent = APP; top.insertBefore(nm, top.firstChild);
+      var tk = document.createElement("button"); tk.type = "button"; tk.className = "agsu-keep agj-tk"; tk.textContent = T.keep; tk.onclick = close; top.appendChild(tk);
+      var S = [];
+      if (L) S.push({ k: "lang", t: T.lang });
+      S.push({ k: "welcome", t: T.hi });
+      list.forEach(function (g, i) { S.push({ k: "g", i: i, t: g.title }); });
+      S.push({ k: "end", t: T.end });
+      var seen = {}, cur = 0;
+      body.textContent = "";
+      var rail = document.createElement("nav"); rail.className = "agj-path"; body.appendChild(rail);
+      var grid = document.createElement("div"); grid.className = "agl agj";
+      var mid = document.createElement("div"), side = document.createElement("div");
+      mid.className = "agl-mid"; side.className = "agj-panel"; grid.append(side, mid); body.appendChild(grid);
+      var dots = o.querySelector(".agsu-dots"); dots.textContent = ""; for (var k = 0; k < S.length; k++) dots.appendChild(document.createElement("i"));
+      // what everything was when the setup opened: the "what changed" list and its Undo
+      var before = snap();
+      function ctls() { var out = []; list.forEach(function (g) { g.nodes.forEach(function (n) { Array.prototype.forEach.call(n.querySelectorAll ? n.querySelectorAll("input,select") : [], function (c) {
+        if (c.tagName === "INPUT" && !/^(checkbox|radio|range|number)$/i.test(c.type)) return; out.push(c); }); }); }); return out; }
+      function labelOf(c) {
+        var r = rowEl(c) || c.parentNode, t = "";
+        if (r) { var b = r.querySelector(".ag-t,.t,b,strong,span,label"); var x = b && !b.contains(c) ? b : r, k;
+          for (k = 0; k < x.childNodes.length; k++) if (x.childNodes[k].nodeType === 3) t += x.childNodes[k].data;
+          t = (t || x.textContent || "").replace(/\s+/g, " ").trim(); }
+        return t.length > 60 ? t.slice(0, 58) + "…" : t;
+      }
+      function valOf(c) { return c.type === "checkbox" || c.type === "radio" ? c.checked : c.value; }
+      function shown(c, v) { if (c.type === "checkbox") return v ? T.on : T.off; if (c.tagName === "SELECT") { var op = Array.prototype.filter.call(c.options, function (x) { return x.value === v; })[0]; return op ? op.text : v; } if (c.type === "radio") return v ? T.on : T.off; return String(v); }
+      function snap() { var m = []; ctls().forEach(function (c) { m.push({ c: c, v: valOf(c) }); }); return { m: m, theme: window.agTheme ? window.agTheme.get() : "" }; }
+      function changes() {
+        var out = [];
+        before.m.forEach(function (x) { if (!x.c.isConnected || x.c.type === "radio" && !x.v) return; var now = valOf(x.c); if (now === x.v) return;
+          var l = labelOf(x.c); if (!l) return; out.push({ l: l, was: shown(x.c, x.v), now: shown(x.c, now), undo: function () { put(x.c, x.v); } }); });
+        before.m.forEach(function (x) { if (x.c.type === "radio" && !x.v && x.c.checked) { var orig = before.m.filter(function (y) { return y.c.type === "radio" && y.c.name === x.c.name && y.v; })[0]; if (orig) out.push({ l: labelOf(x.c), was: labelOf(orig.c), now: labelOf(x.c), undo: function () { put(orig.c, true); } }); } });
+        if (window.agTheme && before.theme && window.agTheme.get() !== before.theme) out.push({ l: T.theme, was: TH[before.theme] || before.theme, now: TH[window.agTheme.get()] || "", undo: function () { window.agTheme.set(before.theme); } });
+        return out;
+      }
+      function put(c, v) { if (c.type === "checkbox" || c.type === "radio") c.checked = v; else c.value = v;
+        try { c.dispatchEvent(new Event("input", { bubbles: true })); c.dispatchEvent(new Event("change", { bubbles: true })); } catch (e) {} setTimeout(paintSide, 120); }
+      function pips(g) { var box = document.createElement("span"); box.className = "agl-pips"; chipsOf(g).filter(function (c) { return c.sw; }).slice(0, 6).forEach(function (c) { var i = document.createElement("i"); if (c.on) i.className = "y"; box.appendChild(i); }); return box; }
+      function paintRail() {
+        rail.textContent = "";
+        S.forEach(function (s, i) {
+          var b = document.createElement("button"); b.type = "button"; b.className = "agj-node" + (i === cur ? " on" : seen[i] && i !== cur ? " done" : "") + (i < cur ? " past" : "");
+          var c = document.createElement("span"); c.className = "agj-dot"; c.appendChild(seen[i] && i !== cur ? icon("check", 18) : icon(iconFor(s), i === cur ? 22 : 18));
+          var t = document.createElement("small"); t.textContent = s.t; b.append(c, t); b.title = s.t;
+          b.onclick = function () { go(i); }; rail.appendChild(b);
+        });
+        var ds = dots.children; for (var d = 0; d < ds.length; d++) ds[d].className = d === cur ? "on" : seen[d] ? "done" : "";
+        o.querySelector(".agsu-st").textContent = T.step + (cur + 1) + T.of + S.length;
+      }
+      function head(s, sub) {
+        var h = document.createElement("div"); h.className = "agl-h"; var ic = document.createElement("span"); ic.className = "agl-hi"; ic.appendChild(icon(iconFor(s), 30));
+        var tx = document.createElement("div"), b = document.createElement("h2"), sm = document.createElement("small"); b.textContent = s.k === "welcome" ? T.welcome + APP : s.t; sm.textContent = sub || ""; tx.append(b, sm); h.append(ic, tx); return h;
+      }
+      function navBtns() {
+        var f = document.createElement("div"); f.className = "agl-nav";
+        if (cur > 0) { var bk = document.createElement("button"); bk.type = "button"; bk.className = "agl-back"; bk.textContent = T.back; bk.onclick = function () { go(cur - 1); }; f.appendChild(bk); }
+        var nx = document.createElement("button"); nx.type = "button"; nx.className = "agl-next"; nx.textContent = cur === S.length - 1 ? T.start : cur === (L ? 1 : 0) ? T.begin : T.next; nx.onclick = function () { if (cur === S.length - 1) close(); else go(cur + 1); }; f.appendChild(nx);
+        return f;
+      }
+      function go(i) {
+        cur = Math.max(0, Math.min(S.length - 1, i)); seen[cur] = true; remember(S[cur]);
+        hid.forEach(function (x) { x.style.display = ""; }); hid = []; putBack(); mid.textContent = ""; mid.scrollTop = 0; mid.classList.remove("agsu-own");
+        var s = S[cur];
+        try { window.dispatchEvent(new CustomEvent("ag-setup-screen", { detail: { at: s.k === "g" ? s.i + 1 + L : s.k === "end" ? n - 1 : s.k === "lang" ? 0 : L } })); } catch (e) {}
+        if (s.k === "lang") { var lc = document.createElement("div"); lc.className = "card"; mid.appendChild(lc); langPicker(lc); }
+        else if (s.k === "welcome") {
+          [T.hello, T.upd, T.again].forEach(function (x) { var p = document.createElement("p"); p.textContent = x; mid.appendChild(p); });
+          var kp = document.createElement("button"); kp.type = "button"; kp.className = "agsu-keep"; kp.textContent = T.keep; kp.onclick = close; mid.appendChild(kp);
+          bring(mid);
+        }
+        else if (s.k === "end") {
+          var p2 = document.createElement("p"); p2.textContent = T.again; mid.appendChild(p2);
+          var ch = changes(), box = document.createElement("div"); box.className = "card agl-chg";
+          var hh = document.createElement("b"); hh.textContent = ch.length ? T.changed.replace("{1}", ch.length) : T.nochange; box.appendChild(hh);
+          ch.forEach(function (c) { box.appendChild(chRow(c, function () { go(cur); })); }); mid.appendChild(box);
+        }
+        else {
+          var g = list[s.i];
+          if (g.nodes.some(function (x) { return x.id === "ag-theme" || (x.querySelector && x.querySelector("#ag-theme,.agth")); })) mid.appendChild(themes());
+          var wrap = document.createElement("div"); wrap.className = "agj-box"; mid.appendChild(wrap);        // one box in every app's colours; the app's own card inside it loses its frame
+          g.nodes.forEach(function (c) { wrap.appendChild(c); });
+          var own = g.nodes[0].querySelector && g.nodes[0].querySelector(".sec,h2,h3,b,strong"); if (own && words(own) === g.title && !hasCtl(own)) { own.style.display = "none"; hid.push(own); mid.classList.add("agsu-own"); }
+        }
+        if (cur < S.length - 1) mid.appendChild(upNext()); paintRail(); paintSide(); sig = "";
+        try { side.querySelector(".agl-next").focus({ preventScroll: true }); } catch (e) {}
+      }
+      /* what comes next, at the bottom of the step: the next steps with what is on in them, each one a click away */
+      function upNext() {
+        var box = document.createElement("div"); box.className = "card agl-up agj-box"; var h = document.createElement("b"); h.textContent = T.upnext; box.appendChild(h);
+        S.slice(cur + 1, cur + 3).forEach(function (s, k) {
+          var r = document.createElement("button"); r.type = "button"; r.className = "agl-upr"; r.appendChild(icon(iconFor(s), 20));
+          var t = document.createElement("span"), sm = document.createElement("small"); t.textContent = s.t;
+          sm.textContent = s.k === "g" ? chipsOf(list[s.i]).slice(0, 4).map(function (c) { return c.t + (c.sw ? ": " + (c.on ? T.on : T.off) : ""); }).join(" · ") : s.k === "end" ? T.endWhy : s.k === "welcome" ? T.fast : "";
+          t.appendChild(sm); r.appendChild(t); r.onclick = function () { go(cur + 1 + k); }; box.appendChild(r);
+        });
+        return box;
+      }
+      function chRow(c, after) {
+        var r = document.createElement("div"); r.className = "agl-cr"; var t = document.createElement("span"), w = document.createElement("small"), u = document.createElement("button");
+        t.textContent = c.l; w.textContent = c.was + " → " + c.now; u.type = "button"; u.textContent = T.undo; u.onclick = function () { c.undo(); setTimeout(after || paintSide, 160); };
+        r.append(t, w, u); return r;
+      }
+      /* Light / Dark / AMOLED as small pictures (Display) */
+      function themes() {
+        var box = document.createElement("div"); box.className = "agl-th";
+        [["light", "#f4f5f7", "#1b1d22"], ["dark", "#16181c", "#ececee"], ["amoled", "#000000", "#ececee"]].forEach(function (t) {
+          if (!window.agTheme) return; var b = document.createElement("button"); b.type = "button"; b.className = "agl-thb" + (window.agTheme.get() === t[0] ? " on" : "");
+          b.innerHTML = '<span class="agl-thp" style="background:' + t[1] + '"><i style="background:#e3b341;width:46%"></i><i style="background:' + t[2] + '55;width:82%"></i><i style="background:' + t[2] + '55;width:64%"></i></span><b></b>';
+          b.querySelector("b").textContent = TH[t[0]]; b.onclick = function () { window.agTheme.set(t[0]); Array.prototype.forEach.call(box.children, function (x) { x.classList.toggle("on", x === b); }); setTimeout(paintSide, 60);
+            var row = document.querySelector('#ag-theme [data-t="' + t[0] + '"]'); if (row) { Array.prototype.forEach.call(row.parentNode.children, function (x) { x.classList.toggle("on", x === row); }); } };
+          box.appendChild(b);
+        });
+        return box;
+      }
+      /* the big panel on the left: the step's icon, its name, a ring (this group's switches that are on, or how far along
+         the setup is), what was changed so far (each with Undo), and Back / Next / Skip */
+      function ring(z, a, b, sub) {
+        var R = 40, C = 2 * Math.PI * R, f = b ? Math.max(0, Math.min(1, a / b)) : 0, n = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        n.setAttribute("viewBox", "0 0 100 100"); n.setAttribute("width", z); n.setAttribute("height", z); n.style.flex = "none";
+        n.innerHTML = '<circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="10"/><circle cx="50" cy="50" r="40" fill="none" stroke="#e2b13c" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (C * f) + " " + C + '" transform="rotate(-90 50 50)"/><text x="50" y="' + (sub ? 50 : 57) + '" text-anchor="middle" font-size="22" font-weight="800" fill="currentColor"></text><text x="50" y="67" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity=".6"></text>';
+        n.querySelectorAll("text")[0].textContent = String(a); n.querySelectorAll("text")[1].textContent = sub || ""; return n;
+      }
+      function paintSide() {
+        side.textContent = ""; var s = S[cur];
+        var ic = document.createElement("span"); ic.className = "agj-ic"; ic.appendChild(icon(iconFor(s), 46)); side.appendChild(ic);
+        var st = document.createElement("small"); st.className = "agj-st"; st.textContent = (T.step + (cur + 1) + T.of + S.length).toUpperCase(); side.appendChild(st);
+        var h = document.createElement("h2"); h.textContent = s.k === "welcome" ? T.welcome + APP : s.t; side.appendChild(h);
+        var p = document.createElement("p"); p.textContent = s.k === "lang" ? T.langWhy : s.k === "welcome" ? T.fast : s.k === "end" ? T.endWhy : T.hello2; side.appendChild(p);
+        var rr = document.createElement("div"); rr.className = "agj-ring";
+        if (s.k === "g") { var cs = chipsOf(list[s.i]).filter(function (c) { return c.sw; }), on = cs.filter(function (c) { return c.on; }).length;
+          if (cs.length) { rr.appendChild(ring(88, on, cs.length, T.on)); var t = document.createElement("small"); t.textContent = T.swOn.replace("{1}", on).replace("{2}", cs.length); rr.appendChild(t); } }
+        else { rr.appendChild(ring(88, cur + 1, S.length, T.of.trim())); var t2 = document.createElement("small"); t2.textContent = T.step + (cur + 1) + T.of + S.length; rr.appendChild(t2); }
+        if (rr.children.length) side.appendChild(rr);
+        var ch = changes();
+        if (s.k !== "end") { var cc = document.createElement("div"); cc.className = "agl-chg"; var hh = document.createElement("b"); hh.textContent = ch.length ? T.changed.replace("{1}", ch.length) : T.nochange; cc.appendChild(hh);
+          ch.slice(0, 6).forEach(function (c) { cc.appendChild(chRow(c)); }); side.appendChild(cc); }
+        var sp = document.createElement("span"); sp.className = "agl-sp"; side.appendChild(sp);
+        var nv = navBtns(); var sk = document.createElement("button"); sk.type = "button"; sk.className = "agl-skip"; sk.textContent = T.skip; sk.onclick = close; if (cur < S.length - 1) nv.appendChild(sk); side.appendChild(nv);
+        fitSide();
+      }
+      /* a short window or big text: the panel drops its big icon, then the ring, then the line under the title, so Back and Next stay in view */
+      function fitSide() {
+        side.classList.remove("agj-s1", "agj-s2", "agj-s3", "agj-s4", "agj-s5");
+        for (var k = 1; k <= 5 && side.scrollHeight > side.clientHeight + 1; k++) side.classList.add("agj-s" + k);
+      }
+      if (!window.__agjFit) { window.__agjFit = 1; addEventListener("resize", function () { if (side.isConnected) fitSide(); }); }
+      /* Bring another aGolden app's choices over (theme, language, the aGoldenHub bar, the Window switches): off at first,
+         shown only when another aGolden app on this computer has saved its choices */
+      function bring(into) {
+        if (!window.trayOpt) return;
+        window.trayOpt({ __x: "look", v: "list" }).then(function (apps) {
+          if (!apps || !apps.length || !into.isConnected) return;
+          var c = document.createElement("div"); c.className = "card agl-br";
+          var r = document.createElement("label"); r.className = "agl-brs"; var t = document.createElement("span"), sm = document.createElement("small"), sw = document.createElement("input"); sw.type = "checkbox";
+          t.textContent = T.bring; sm.textContent = T.bringWhy; t.appendChild(sm); r.append(t, sw); c.appendChild(r);
+          var pick = document.createElement("div"); pick.className = "agl-brl"; pick.hidden = true; var chosen = apps[0].app;
+          apps.forEach(function (a) { var b = document.createElement("button"); b.type = "button"; b.className = a.app === chosen ? "on" : ""; b.textContent = a.name || a.app; b.onclick = function () { chosen = a.app; Array.prototype.forEach.call(pick.querySelectorAll("button[data-a]"), function (x) { x.classList.toggle("on", x === b); }); }; b.setAttribute("data-a", a.app); pick.appendChild(b); });
+          var go2 = document.createElement("button"); go2.type = "button"; go2.className = "agl-next"; go2.textContent = T.bringGo; pick.appendChild(go2);
+          sw.onchange = function () { pick.hidden = !sw.checked; };
+          go2.onclick = function () { var a = apps.filter(function (x) { return x.app === chosen; })[0]; if (a) apply(a); };
+          c.appendChild(pick); var kp = into.querySelector(".agsu-keep"); into.insertBefore(c, kp ? kp.nextSibling : null);
+        }, function () {});
+      }
+      function apply(a) {
+        if (a.theme && window.agTheme) window.agTheme.set(a.theme);
+        var hc = document.querySelector("#ag-hubcard input[type=checkbox]"); if (hc && typeof a.hubbar === "boolean" && hc.checked !== a.hubbar) put(hc, a.hubbar);
+        if (a.win) Array.prototype.forEach.call(document.querySelectorAll("#trayRow input[data-k]"), function (x) { var k = x.getAttribute("data-k"); if (typeof a.win[k] === "boolean" && x.checked !== a.win[k]) put(x, a.win[k]); });
+        setTimeout(paintSide, 200);
+        if (a.lang && I && (I.chosen || "auto") !== a.lang) { try { sessionStorage.setItem("ag-setup-lang", "1"); } catch (e) {} I.set(a.lang); }
+      }
+      var start0 = 0, at0 = recall(); if (at0) S.forEach(function (s, i) { if (s.k === at0.k && (s.k !== "g" || s.t === at0.t)) start0 = i; });
+      try { if (sessionStorage.getItem("ag-setup-lang") === "1") { sessionStorage.removeItem("ag-setup-lang"); start0 = L; } } catch (e) {}
+      for (var q = 0; q < start0; q++) seen[q] = true;
+      go(start0);
+      // the panel follows the switches (flipped here, or filled in by the app a moment later)
+      var sig = "";
+      var tick = setInterval(function () {
+        if (!o.isConnected) { clearInterval(tick); return; }
+        var g0 = S[cur].k === "g" ? chipsOf(list[S[cur].i]).map(function (c) { return c.on; }).join() : "";
+        var s2 = JSON.stringify(changes().map(function (c) { return c.l + c.now; })) + g0;
+        if (s2 !== sig && !side.contains(document.activeElement)) { sig = s2; paintSide(); }
+      }, 700);
+    }
+    o.querySelector(".agsu-next").onclick = function () { if (REVIEW || at === n - 1) close(); else show(at + 1); };
     o.querySelector(".agsu-back").onclick = function () { if (at > 0) show(at - 1); };
     o.querySelector(".agsu-skip").onclick = close;
     // Android's Back key: the previous screen (on the first one, it leaves the setup as it is)
     var prevBack = window.agBack;
-    window.agBack = function () { if (at > 0) show(at - 1); else close(); return true; };
-    o.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); if (at > 0) show(at - 1); } });
+    window.agBack = function () { if (REVIEW) { close(); return true; } if (at > 0) show(at - 1); else close(); return true; };
+    o.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); if (!REVIEW && at > 0) show(at - 1); } });
     open = { close: close }; window.agSetupOpen = true;
     // after picking another language the page opens again in it: the setup carries on at the welcome
     var back2 = 0; try { back2 = sessionStorage.getItem("ag-setup-lang") === "1" ? L : 0; sessionStorage.removeItem("ag-setup-lang"); } catch (e) {}
-    show(back2);
+    if (!DROID) lmode(); else if (REVIEW) review(); else show(back2);
     return true;
   }
   window.agSetup = { start: function () { start(true); }, done: done };
+  /* this app's look (theme, language, the aGoldenHub bar), kept beside its settings so another aGolden app's start setup
+     can bring it over (the Window switches are added by the app itself). Nothing leaves the computer. */
+  var lookT = 0;
+  function sendLook() {
+    clearTimeout(lookT); lookT = setTimeout(function () {
+      if (!window.trayOpt) return; var hc = document.querySelector("#ag-hubcard input[type=checkbox]"), I = window.agI18n;
+      try { var p = window.trayOpt({ __x: "look", v: { name: APP, theme: window.agTheme ? window.agTheme.get() : "", lang: I ? (I.chosen || "auto") : "", hubbar: hc ? hc.checked : null } }); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    }, 1500);
+  }
+  if (!/Android/i.test(navigator.userAgent)) { setTimeout(sendLook, 4000); document.addEventListener("change", sendLook, true); document.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest(".agth,#ag-theme")) sendLook(); }, true); }
   /* the language list (Start setup's first screen and Settings → Language): "Same as Windows" first, then each one */
   function langPicker(box) {
     var I = window.agI18n; if (!I) return;
@@ -1759,6 +2210,11 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
 /* the window always fits the screen you see (owner 19:11): name, result and buttons stay; only the list of steps scrolls */
 #agus{display:flex;flex-direction:column;align-items:center}#agus .in{display:flex;flex-direction:column;width:100%;max-height:100%;min-height:0;overflow:hidden;flex:0 1 auto;margin:0}
 #agus .in>*{flex:none}#agus .in>.tl{flex:1 1 auto;min-height:60px;overflow-y:auto;overscroll-behavior:contain;padding-right:6px}
+/* pick D (owner 12-09): what is happening now is pinned above the list in its own gold frame; the list is a box that
+   scrolls inside the window, newest on top */
+#agus .pin{display:flex;flex-direction:column;gap:6px;margin-top:14px}#agus .pin:empty{display:none}
+#agus .pin .e{border:1px solid var(--gold,#e3b341);border-radius:10px;padding:8px 10px}#agus .pin .e::before{display:none}
+#agus .in>.tl{margin-top:12px;border:1px solid var(--line,#2d333d);border-radius:10px;padding:10px 6px 0 6px;min-height:0}#agus .tl:empty{display:none}
 
 </style>
 <style id="ag-updproblem-css">
@@ -1829,8 +2285,8 @@ if (!window.AGUP) window.AGUP = (function () {
     ov.addEventListener("wheel", stop, { passive: false }); ov.addEventListener("touchmove", function (e) { if (e.target === ov) e.preventDefault(); }, { passive: false });
     ov.style.overscrollBehavior = "contain";
   }
-  function has(n) { try { return eval("typeof " + n + " !== 'undefined'"); } catch (e) { return false; } }
-  function g(n) { try { return eval(n); } catch (e) { return undefined; } }       // the app's own top-level names (let/const included)
+  function has(n) { try { if (typeof window[n] !== "undefined") return true; return eval("typeof " + n + " !== 'undefined'"); } catch (e) { return false; } }      // window first: a page that forbids eval still works
+  function g(n) { try { if (typeof window[n] !== "undefined") return window[n]; return eval(n); } catch (e) { return undefined; } }       // the app's own top-level names (let/const included)
   if (!has("checkUpdates") || !has("installUpdate") || !has("updUI") || !has("NATIVE")) return;
   var origCheck = window.checkUpdates, origInstall = window.installUpdate;
   if (typeof origCheck !== "function" || typeof origInstall !== "function" || origCheck.agScreen) return;
@@ -1845,7 +2301,7 @@ if (!window.AGUP) window.AGUP = (function () {
   function build() {
     if (o) return;
     o = document.createElement("div"); o.id = "agus"; o.hidden = true; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Check for updates");
-    o.innerHTML = '<div class="in"><div class="hd"><div class="sp"></div><div class="ct"><h2></h2><p class="ln"></p></div><div class="act"><button type="button" class="ghost small" data-u="bg" hidden title="Close this window; the update goes on, and a small box in the corner shows how far it is">Update in the background</button><button type="button" class="ghost small" data-u="back" hidden>Back to the app</button><small class="uhint"></small></div></div><div class="tl" aria-live="polite"></div></div>';
+    o.innerHTML = '<div class="in"><div class="hd"><div class="sp"></div><div class="ct"><h2></h2><p class="ln"></p></div><div class="act"><button type="button" class="ghost small" data-u="bg" hidden title="Close this window; the update goes on, and a small box in the corner shows how far it is">Update in the background</button><button type="button" class="ghost small" data-u="back" hidden>Back to the app</button><small class="uhint"></small></div></div><div class="pin" aria-live="polite"></div><div class="tl" aria-live="polite"></div></div>';
     o.addEventListener("click", function (e) { var b = e.target.closest("button[data-u]"); if (!b) return; var a = b.getAttribute("data-u");
       if (a === "bg") toBg(); else if (a === "back" || a === "later") close(); else if (a === "retry") run(); else if (a === "go") install(); });
     o.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (busy && inInstall) toBg(); else if (!busy) close(); } });
@@ -1856,6 +2312,7 @@ if (!window.AGUP) window.AGUP = (function () {
     var e = els[key];
     if (!e) { e = document.createElement("div"); e.className = "e"; e.innerHTML = '<time></time><i class="dt"></i><div><b></b><small></small><div class="ubar"><i></i></div></div>'; o.querySelector(".tl").prepend(e); els[key] = e; }   // newest on top (owner 19:55)
     e.className = "e u" + st; if (!e.querySelector("time").textContent || st === "now") e.querySelector("time").textContent = clock();
+    var pin = o.querySelector(".pin"), tl = o.querySelector(".tl"); if (st === "now") { if (e.parentNode !== pin) pin.appendChild(e); } else if (e.parentNode === pin) tl.prepend(e);   // what is happening now is pinned above the list (owner 12-09, pick D)
     if (title != null) e.querySelector("b").textContent = title;
     e.querySelector("small").textContent = sub || "";
     return e;
@@ -1869,7 +2326,7 @@ if (!window.AGUP) window.AGUP = (function () {
     if (secs) { var left = secs, say = function () { h.textContent = "Closes by itself in " + left + " s"; }; say(); hintT = setInterval(function () { left--; if (left <= 0) { clearInterval(hintT); hintT = 0; return; } say(); }, 1000); }
     else h.textContent = tip ? "Tip: this screen can close by itself. Turn it on in Settings, under Updates." : ""; }
   function back(on, ok) { o.querySelector('.act [data-u="back"]').hidden = !on; var ux = o.querySelector(".ux"); if (ux) ux.disabled = !on && busy; var s = window.agUpdClose ? window.agUpdClose() : 0; hint(on && ok ? s : 0, on && !!ok && !s && !!window.agUpdClose); }
-  function open() { build(); clearTimeout(closeT); hint(0, false); els = {}; o.querySelector(".tl").textContent = ""; ask(""); back(false); problem(null); var oh = o.querySelector(".uhd"); if (oh) oh.remove(); var uh = document.createElement("div"); uh.className = "uhd"; if (window.AGUP) uh.appendChild(AGUP.head()); else uh.appendChild(document.createElement("span")).style.flex = "1"; var ux = document.createElement("button"); ux.type = "button"; ux.className = "ghost small ux"; ux.setAttribute("data-u", "back"); ux.title = "Close (or press Esc)"; ux.textContent = "Esc"; uh.appendChild(ux); o.querySelector(".in").insertBefore(uh, o.querySelector(".hd")); o.querySelector(".in").appendChild(o.querySelector(".act")); o.hidden = false; o.tabIndex = -1; try { o.focus(); } catch (e) {} window.agUpdScreenOpen = true; }
+  function open() { build(); clearTimeout(closeT); hint(0, false); els = {}; o.querySelector(".tl").textContent = ""; o.querySelector(".pin").textContent = ""; ask(""); back(false); problem(null); var oh = o.querySelector(".uhd"); if (oh) oh.remove(); var uh = document.createElement("div"); uh.className = "uhd"; if (window.AGUP) uh.appendChild(AGUP.head()); else uh.appendChild(document.createElement("span")).style.flex = "1"; var ux = document.createElement("button"); ux.type = "button"; ux.className = "ghost small ux"; ux.setAttribute("data-u", "back"); ux.title = "Close (or press Esc)"; ux.textContent = "Esc"; uh.appendChild(ux); o.querySelector(".in").insertBefore(uh, o.querySelector(".hd")); o.querySelector(".in").appendChild(o.querySelector(".act")); o.hidden = false; o.tabIndex = -1; try { o.focus(); } catch (e) {} window.agUpdScreenOpen = true; }
   function close() { if (!o || busy) return; clearTimeout(closeT); hint(0, false); o.hidden = true; window.agUpdScreenOpen = false; }
   /* Update in the background: the window goes, the update goes on; a small box in the corner says how far it is (click: the window again) */
   var pill = null;
@@ -1931,8 +2388,8 @@ if (!window.AGUP) window.AGUP = (function () {
   var FR = /^fr/i.test(document.documentElement.lang || "");
   var T = FR ? { cl: "Fermer l'écran de mise à jour tout seul", clWhy: "Désactivé : l'écran reste jusqu'à ce que vous appuyiez sur Retour. Activé : il se ferme après le nombre de secondes choisi, quand tout s'est bien passé (s'il y a un échec, il reste).", clS: "secondes", now: "Installer tout de suite quand j'appuie sur Rechercher les mises à jour", nowWhy: "Activé : une nouvelle version trouvée par votre recherche s'installe aussitôt. Désactivé : l'app dit seulement ce qu'elle a trouvé et attend que vous appuyiez sur Mettre à jour.", h: "Mises à jour", chk: "Rechercher les mises à jour", force: "Forcer la mise à jour", sure: "Toucher encore pour réinstaller", cmdH: "Une fenêtre d'invite de commandes va s'afficher quelques secondes", cmd1: "Pour installer la mise à jour, l'app lance l'invite de commandes de Windows : une petite fenêtre noire qui attend que l'app se ferme, met la nouvelle version à la place de l'ancien .exe, rouvre l'app et se ferme toute seule.", cmd2: "Rien d'autre n'y est lancé et rien n'est installé ailleurs. Ne la fermez pas pendant qu'elle travaille.", cmdYes: "Installer la mise à jour", cmdNo: "Pas maintenant", cancel: "Pas installée.", why: "Forcer réinstalle la toute dernière version, même si c'est déjà celle-ci (utile quand une mise à jour est restée bloquée). Windows : pendant qu'une mise à jour s'installe, une petite fenêtre noire d'invite de commandes peut s'afficher quelques secondes. C'est l'invite de commandes de Windows, lancée par l'app : elle attend que l'app se ferme, met la nouvelle version à la place de l'ancien .exe, rouvre l'app et se ferme toute seule.", busy: "Un instant…", top: "La réponse s'affiche en haut de la fenêtre.", fail: "Ça n'a pas marché : " }
                  : { cl: "Close the update screen by itself", clWhy: "Off: the screen stays until you press Back. On: it closes after the seconds you set, when everything went through (if something failed, it stays).", clS: "seconds", now: "Install right away when I press Check for updates", nowWhy: "On: a new version found by a check you start yourself installs at once. Off: the app only says what it found and waits for you to press Update.", h: "Updates", chk: "Check for updates", force: "Force update", sure: "Tap again to reinstall it", cmdH: "A command window will show for a few seconds", cmd1: "To install the update, the app starts Windows' own command prompt: a small black window that waits for the app to close, puts the new version in place of the old .exe, opens the app again, and closes by itself.", cmd2: "Nothing else runs in it, and nothing is installed anywhere else. Don't close it while it works.", cmdYes: "Install the update", cmdNo: "Not now", cancel: "Not installed.", why: "Force update downloads the newest version and installs it again, even when it's the one you have (handy when an update got stuck). Windows: while an update installs, a small black command window can show for a few seconds. It's Windows' own command prompt, started by the app: it waits for the app to close, puts the new version in place of the old .exe, opens the app again, and closes by itself.", busy: "One moment…", top: "The answer shows at the top of the window.", fail: "That didn't work: " };
-  function has(n) { try { return typeof window[n] !== "undefined" || eval("typeof " + n + " !== 'undefined'"); } catch (e) { return false; } }
-  function g(n) { try { return eval(n); } catch (e) { return undefined; } }       // the app's own top-level names (let/const included)
+  function has(n) { try { if (typeof window[n] !== "undefined") return true; return eval("typeof " + n + " !== 'undefined'"); } catch (e) { return false; } }      // window first: a page that forbids eval still works
+  function g(n) { try { if (typeof window[n] !== "undefined") return window[n]; return eval(n); } catch (e) { return undefined; } }       // the app's own top-level names (let/const included)
   function note(r) { return r && typeof r === "object" ? (r.note || r.message || (r.ok === false ? T.fail + (r.error || "") : "")) : typeof r === "string" ? r : ""; }
   function topButton() {
     var L = document.querySelectorAll("button"), i, t;
@@ -1945,12 +2402,6 @@ if (!window.AGUP) window.AGUP = (function () {
     if (own && own.check) return note(await own.check());
     if (has("checkUpdates") && has("NATIVE") && has("updUI")) { await g("checkUpdates")(true); return g("updUI").txt ? g("updUI").txt.textContent : ""; }
     if (window.ffDesktopUpdate) { await ffDesktopUpdate.check(true); return ""; }
-    if (window.DL && DL.checkForUpdates) { DL.checkForUpdates(); return T.busy; }
-    if (window.AGTVNative && AGTVNative.checkUpdate && !window.native) { AGTVNative.checkUpdate(); return T.busy; }
-    if (/Backup|Firmware/.test(APP) && has("call")) { await g("call")("checkUpdate"); return T.busy; }
-    if (/Speed/.test(APP) && has("call")) return note(await g("call")("checkUpdate"));
-    if (/Adblock/.test(APP) && has("api")) return note(await g("api")("POST", "/api/update"));
-    if (/Hub/.test(APP) && has("checkAll")) { await g("checkAll")(); return ""; }
     var b = topButton(); if (b) { b.click(); return T.top; }
     if (window.ptrAction) { await window.ptrAction(); return ""; }
     if (window.native && native.checkUpdate) { var r = await native.checkUpdate(); return r && r.ok ? (r.available ? "Version " + r.latest + (FR ? " est disponible." : " is available.") : (FR ? "Vous avez la dernière version (" : "You have the newest version (") + r.current + ").") : T.fail + ((r && r.error) || ""); }
@@ -1968,12 +2419,6 @@ if (!window.AGUP) window.AGUP = (function () {
       await g("installUpdate")(); return U.txt ? U.txt.textContent : "";
     }
     if (window.ffDesktopUpdate && ffDesktopUpdate.force) { await ffDesktopUpdate.force(); return ""; }
-    if (window.DL && DL.forceUpdate) { DL.forceUpdate(); return T.busy; }
-    if (window.AGTVNative && AGTVNative.forceUpdate && !window.native) { AGTVNative.forceUpdate(); return T.busy; }
-    if (/Backup|Firmware/.test(APP) && has("call")) { await g("call")("forceUpdate"); return T.busy; }
-    if (/Speed/.test(APP) && has("call")) return note(await g("call")("forceUpdate"));
-    if (/Adblock/.test(APP) && has("api")) return note(await g("api")("POST", "/api/force-update"));
-    if (/Hub/.test(APP) && has("checkAll") && has("install")) { await g("checkAll")(); await g("install")("hub"); return ""; }
     if (window.native && native.checkUpdate && native.installUpdate) {
       var c = await native.checkUpdate(); if (!c || !c.ok) return T.fail + ((c && c.error) || "couldn't reach GitHub.");
       var x = await native.installUpdate(); return x && x.ok ? (FR ? "Installation… l'app se rouvre d'elle-même." : "Installing… the app reopens by itself.") : T.fail + ((x && x.error) || "");
@@ -2477,5 +2922,327 @@ let p=d.previousElementSibling;while(p&&!p.getBoundingClientRect().width)p=p.pre
 for(const b of document.querySelectorAll("button,a,[role=tab],.tab,.tabs>*,nav>*")){if(d.contains(b)||b.contains(d))continue;const q=b.getBoundingClientRect();if(!q.width||q.top>y||q.bottom<y||q.left<base+1)continue;if(q.left<nl)nl=q.left;}
 if(!isFinite(nl)||nl-base>200){for(let x=base+r.width+2;x<base+200;x+=2){const e=document.elementFromPoint(x,y);if(!e||e===document.body||e===document.documentElement||e.contains(d))continue;const q=e.getBoundingClientRect();if(q.left>base+1){nl=q.left;break;}}}if(!isFinite(nl)||nl-base>200)continue;const sh=Math.max(-60,Math.min(60,((nl-(base+r.width))-(base-pr))/2))/k,v=String(Math.round(sh*10)/10);if(d.dataset.sh!==v){d.dataset.sh=v;d.style.transform="translateX("+v+"px)";}}}
 addEventListener("resize",f);addEventListener("load",f);setTimeout(f,300);setInterval(f,2000);})();</script>
+<!-- Swipe: on any touch screen (tablet, touch laptop, handheld), a quick finger swipe left or right moves to the next
+     or previous tab of the app's top row (owner 12-10). It presses the tab's own button, so each app keeps its own tab code.
+     Mouse and pen don't swipe. Not from sliders, text boxes, pictures that scroll sideways, timelines or open pop-ups.
+     Same block (kit/swipe.html). -->
+<script id="ag-swipe">
+(function () {
+  var sx = 0, sy = 0, st = 0, ok = false;
+  var vis = function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(x).visibility !== "hidden"; };
+  function tabs() {      // the app's tabs, top row first then left to right: buttons of its tab row (not other buttons that happen to carry a data-tab)
+    var top = innerHeight / 3, low = innerHeight * 2 / 3, out = [];      // a tab row near the top, or a tab bar along the bottom (phone apps)
+    var row = function (b) { var p = b.parentElement; return !!p && (p.tagName === "NAV" || /tab|nav/i.test(p.id + " " + p.className) || p.getAttribute("role") === "tablist"); };
+    [].forEach.call(document.querySelectorAll("#tabs button, #agTabs button, [role=tab], .ag-settab, button[data-tab], button[data-t], nav#nav > button"), function (b) {
+      var y = b.getBoundingClientRect().top;
+      if (out.indexOf(b) >= 0 || b.disabled || !vis(b) || b.closest("#ag-hb") || (y > top && !(y > low && b.closest("nav#nav")))) return;
+      if (!b.classList.contains("ag-settab") && b.getAttribute("role") !== "tab" && !row(b)) return;
+      out.push(b); });
+    return out.sort(function (a, b) { var p = a.getBoundingClientRect(), q = b.getBoundingClientRect(); return Math.abs(p.top - q.top) > 8 ? p.top - q.top : p.left - q.left; });
+  }
+  function skip(t) {
+    if (!t || !t.closest) return true;
+    if (t.closest('input, select, textarea, canvas, video, [contenteditable=""], [contenteditable="true"], [role="slider"], [data-noswipe], dialog[open], #ag-hb')) return true;
+    for (var p = t; p && p !== document.body; p = p.parentElement) {
+      var s = getComputedStyle(p);
+      if (/(auto|scroll)/.test(s.overflowX) && p.scrollWidth > p.clientWidth + 2) return true;      // something that scrolls sideways
+      if (s.position === "fixed" && (p.getBoundingClientRect().width < innerWidth * 0.98 || +s.zIndex >= 50)) return true;      // a pop-up or panel over the page
+    }
+    return false;
+  }
+  document.addEventListener("pointerdown", function (e) { if (e.pointerType !== "touch") return; ok = !skip(e.target); sx = e.clientX; sy = e.clientY; st = Date.now(); }, true);
+  document.addEventListener("pointercancel", function (e) { if (e.pointerType === "touch") ok = false; }, true);
+  document.addEventListener("pointerup", function (e) {
+    if (e.pointerType !== "touch" || !ok) return; ok = false;
+    var dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Date.now() - st > 700 || Math.abs(dx) < 90 || Math.abs(dx) < Math.abs(dy) * 2) return;
+    if (getSelection && String(getSelection()).length) return;
+    var T = tabs(); if (T.length < 2) return;
+    var i = -1; T.forEach(function (b, n) { if (i < 0 && (b.classList.contains("on") || b.classList.contains("active") || b.getAttribute("aria-selected") === "true")) i = n; });
+    if (i < 0) return;
+    var n = i + (dx < 0 ? 1 : -1); if (n < 0 || n >= T.length) return;      // stops at the first and last tab
+    T[n].dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));      // like a tap (a plain .click() is ignored by Settings once the shared look moved it)
+  }, true);
+})();
+</script>
+<!-- The same look for every aGolden app (owner 12-08), on a computer: the app's tabs sit in the top row beside its name,
+     and Settings lists its groups on the left (it follows the page, marks the group in view, a click jumps there), with
+     every group in one column at the same width. Paste once, just before </body>. A phone keeps its own layout. -->
+<style id="ag-setlook-css">
+  /* the top row: everything in its vertical middle, the same room above and below (owner 12-08 02:28) */
+  #agname{align-items:center!important;padding-top:0!important;padding-bottom:0!important}
+  #agname>*{align-self:center}
+  /* top bar, pick D (owner 12-08 02:01): the app's tabs as one row of joined buttons (the one you're on in gold); Settings on
+     the right, next to Check for updates */
+  #agname>.ag-intop{display:inline-flex;align-items:stretch;gap:0;margin:0 0 0 14px!important;padding:0!important;border:1px solid var(--line2,#2f343d)!important;border-radius:10px!important;overflow:hidden;background:none!important;flex:0 1 auto;flex-wrap:nowrap;width:auto!important;position:static!important;box-shadow:none!important}
+  /* many tabs in a narrow window or big text: they go on a second line, none is cut off (owner rule: no hidden button) */
+  #agname>.ag-intop{flex-wrap:wrap!important;max-width:100%}#agname>.ag-intop>*{flex:1 0 auto}
+  #agname>.ag-intop>button{flex:none!important;width:auto!important;min-width:0!important;background:transparent!important;border:0!important;border-left:1px solid var(--line2,#2f343d)!important;border-radius:0!important;color:var(--dim,#9aa1ad)!important;font-weight:700!important;font-size:14.5px!important;padding:8px 16px!important;margin:0!important;box-shadow:none!important;height:auto!important}
+  #agname>.ag-intop>button:first-child{border-left:0!important}
+  #agname>.ag-intop>button:not([hidden]):first-of-type{border-left:0!important}
+  #agname>.ag-intop>button:hover{color:var(--text,#ececee)!important}
+  #agname>.ag-intop>button:is(.on,.active,[aria-selected="true"]){background:var(--gold,#e3b341)!important;color:#000!important}
+  #agname .ag-settab{flex:none;width:auto!important;margin:0!important;background:transparent!important;border:1px solid var(--line2,#2f343d)!important;border-radius:10px!important;color:var(--text,#ececee)!important;font-weight:700!important;font-size:14px!important;padding:8px 14px!important;box-shadow:none!important}
+  #agname .ag-settab:is(.on,.active,[aria-selected="true"]){background:var(--gold,#e3b341)!important;border-color:var(--gold,#e3b341)!important;color:#000!important}
+  #tab-set.ag-railed,body.set [data-ag-settings].ag-railed{display:grid!important;grid-template-columns:236px minmax(0,1fr);column-gap:28px;align-items:start;columns:auto!important}
+  #tab-set.ag-railed[hidden],[data-ag-settings].ag-railed[hidden]{display:none!important}      /* hidden stays hidden (stronger than the grid rule above) */
+  .ag-railed>*{order:-1;grid-column:2;max-width:1100px;width:100%;box-sizing:border-box;min-width:0}
+  .ag-railed :is(.card,.ag-seccard,#ag-danger,#ag-wincard){max-width:1100px!important;box-sizing:border-box}
+  .ag-railed>:is(.card,.ag-seccard,#ag-danger){margin:0 0 14px!important;scroll-margin-top:12px;break-inside:auto}
+  .ag-railed>div:not(#agSetRail):not(.card):not(.ag-seccard):not(#ag-danger):has(>:is(.card,.ag-seccard)){display:contents}
+  .ag-railed>div:has(>:is(.card,.ag-seccard))>:is(.card,.ag-seccard,div){grid-column:2;max-width:1100px;width:100%;box-sizing:border-box;margin:0 0 14px}
+  /* nothing in Settings runs past its card, at any window size or text size: long buttons wrap */
+  .ag-railed :is(.card,.ag-seccard) button:not(.agai-opt){white-space:normal;max-width:100%;height:auto;overflow-wrap:anywhere}
+  #agSetRail{grid-column:1!important;grid-row:1/span 80;position:sticky;top:12px;margin-bottom:-200vh!important;      /* the list never makes a row taller (it made a gap under the first group) */display:flex;flex-direction:column;gap:3px;max-width:none!important;align-self:start;max-height:calc(100vh - 24px);overflow:auto}
+  #agSetRail button{display:block;text-align:left;background:transparent;border:0;border-radius:9px;padding:8px 13px;font-weight:600;font-size:14.5px;color:var(--dim,#9aa1ad);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;margin:0;flex:none;box-shadow:none}
+  #agSetRail button:hover{color:var(--text,#ececee)}#agSetRail button.on{background:var(--card,#16181c);color:var(--text,#ececee);box-shadow:inset 0 0 0 1px var(--line,#2c3038)}#agSetRail button.red{color:#ff7b72}
+  @media (max-width:1150px){#tab-set.ag-railed,body.set [data-ag-settings].ag-railed,.ag-railed{grid-template-columns:minmax(0,1fr)!important}.ag-railed>*,.ag-railed>div:has(>:is(.card,.ag-seccard))>*{grid-column:1!important}#agSetRail{grid-row:auto;margin-bottom:0!important;flex-direction:row;flex-wrap:wrap;top:0;z-index:5;background:var(--bg,#111317);padding:6px 0;max-height:none}#agSetRail button{width:auto}}
+</style>
+<script id="ag-setlook-js">
+(function () {
+  if (/Android/i.test(navigator.userAgent)) return;
+  /* the tabs: into the top row, before the right-hand part (Check for updates) */
+  var n = 0;
+  (function up() {
+    var bar = document.getElementById("agname"), tabs = document.querySelector("#agTabs,#tabs,.tabs");
+    if (!bar || !tabs) { if (n++ < 100) setTimeout(up, 100); return; }
+    var right = bar.querySelector(".agr");
+    tabs.classList.add("ag-intop"); if (tabs.parentNode !== bar || tabs.nextSibling !== right) bar.insertBefore(tabs, right || null);
+    // Settings goes to the right, after Check for updates (it keeps its own click, so it still opens Settings)
+    var st = [].filter.call(tabs.querySelectorAll("button"), function (b) { return /^set/i.test(b.dataset.tab || b.dataset.t || "") || /^\s*(⚙\s*)?settings\s*$/i.test(b.textContent); })[0];
+    if (st && right) { st.classList.add("ag-settab"); if (!/⚙/.test(st.textContent)) st.insertBefore(document.createTextNode("⚙ "), st.firstChild); right.appendChild(st);
+      // the same click as before, from its new place: the tab bar's own handler looked for clicks inside the bar
+      // whichever tab is open: Settings is marked only when none of the others is
+      if (!st.__agsy) { st.__agsy = 1; var sync = function () { setTimeout(function () { var other = [].some.call(tabs.children, function (b) { return b !== st && b.classList.contains("on"); }); if (other) st.classList.remove("on"); }, 0); }; document.addEventListener("click", function (e) { if (e.target.closest("#agname")) sync(); }); }
+      // an app may switch its pages by going through the buttons of its tab row: for the instant of any tab click,
+      // Settings is back in that row (so its page gets hidden too), then back on the right
+      if (!tabs.__agrow) { tabs.__agrow = 1; tabs.addEventListener("click", function (e) { if (e.target.closest("button") && !tabs.contains(st)) { tabs.appendChild(st); setTimeout(function () { right.appendChild(st); }, 0); } }, true); }
+      if (!st.__agcl) { st.__agcl = 1; st.addEventListener("click", function (e) { if (!tabs.contains(st)) { e.stopPropagation(); tabs.appendChild(st); st.click(); right.appendChild(st); } }, true); } }
+  })();
+  /* the top row never moves (owner 12-08 11:20): its buttons sit 14 px under the top of the window, in every app and on
+     every tab, and the page starts 14 px under them: the same room above and below. Only the gap under the row is set
+     (the page under it shifts a few pixels when a tab starts higher or lower); the row itself is never shifted. */
+  (function mid() {
+    var bar = document.getElementById("agname"); if (!bar) { setTimeout(mid, 150); return; }
+    var ROOM = 14;
+    var fix = function () {
+      bar.style.transform = ""; bar.style.marginBottom = "0px";
+      var r = bar.getBoundingClientRect(), below = Infinity, n = 0, k = (bar.offsetHeight && r.height / bar.offsetHeight) || 1;
+      // the first thing actually drawn under the row: a border, a background or text (an empty wrapper doesn't count)
+      var drawn = function (e) { var s = getComputedStyle(e); if (s.visibility === "hidden" || s.position === "fixed") return false;
+        if ((parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== "none") || (s.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(s.backgroundColor)) || s.backgroundImage !== "none") return true;
+        for (var c = e.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && c.textContent.trim()) return true; return false; };
+      for (var e = bar.nextElementSibling; e && n < 600; e = e.nextElementSibling) {
+        if (e.tagName === "SCRIPT" || e.tagName === "STYLE" || e.offsetParent === null) continue;
+        var all = [e].concat([].slice.call(e.querySelectorAll("*"), 0, 400));
+        for (var i = 0; i < all.length; i++) { n++; var x = all[i]; if (x.offsetParent === null && x !== e) continue; var t = x.getBoundingClientRect(); if (t.height > 0 && t.top >= r.bottom - 1 && t.top < below && drawn(x)) below = t.top; }
+        if (isFinite(below)) break;
+      }
+      if (!isFinite(below)) return;
+      var d = (r.bottom + ROOM * k - below) / k;
+      if (d > -80 && d < 80) bar.style.marginBottom = (Math.round(d * 10) / 10) + "px";
+    };
+    var soonFix = function () { clearTimeout(mid.t); mid.t = setTimeout(fix, 120); };
+    fix(); setTimeout(fix, 400); setTimeout(fix, 1500); addEventListener("resize", soonFix);
+    try { new ResizeObserver(soonFix).observe(document.body); } catch (e) { }      // the page drawn later (data in, a tab switched): measured again
+    document.addEventListener("click", function (e) { if (e.target.closest("#agname")) { setTimeout(fix, 0); setTimeout(fix, 60); setTimeout(fix, 300); setTimeout(fix, 900); } });
+  })();
+  /* Settings: the groups listed on the left, built from the page (a group added later shows up by itself) */
+  var root = document.getElementById("tab-set") || document.querySelector("[data-ag-settings]"); if (!root || document.getElementById("setRail")) return;
+  var E = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); };
+  var rail = document.createElement("nav"); rail.id = "agSetRail"; rail.setAttribute("aria-label", "Settings groups"); rail.setAttribute("data-ag-nocols", "");
+  root.setAttribute("data-ag-nocols", ""); root.classList.add("ag-railed"); root.insertBefore(rail, root.firstChild);
+  var cur = "", t = 0, hold = 0;
+  var title = function (c) { var h = c.querySelector(".agd-t,.sec,.ag-sech,h2,h3,b"); return ((h && h.textContent) || c.id || "").replace(/\s+/g, " ").trim(); };
+  /* the same order in every app: the list is kit/settings-order.txt (always check it there); this table follows it */
+  var RANK = { "ai/internet": 0, "privacy": 5, "sharing": 50, "saving": 55, "where files are saved": 55, "this app's folder": 58, "window": 60, "display": 70, "language": 75, "start setup": 80, "agoldenhub": 85, "updates": 90, "danger zone": 100 };
+  var rank = function (c, i) { if (c.id === "ag-danger") return 100; var k = title(c).replace(/^⚠\s*/, "").toLowerCase(); return k in RANK ? RANK[k] : 10 + Math.min(i, 39); };
+  var groups = function () {
+    var gs = [].filter.call(root.querySelectorAll(".card,.ag-seccard,#ag-danger"), function (c) { return c.offsetParent !== null && !c.parentNode.closest(".card,.ag-seccard,#ag-danger"); });
+    var r = gs.map(function (c, i) { return [c, rank(c, i), i]; }).sort(function (a, b) { return a[1] - b[1] || a[2] - b[2]; });
+    r.forEach(function (x, n) { var o = String(n + 1); if (x[0].style.order !== o) x[0].style.order = o; });      // shown in that order (the page itself isn't moved around)
+    return r.map(function (x) { return x[0]; });
+  };
+  function mark() { [].forEach.call(rail.children, function (b) { b.classList.toggle("on", b.dataset.g === cur); }); }
+  function build() {
+    if (root.firstElementChild !== rail) root.insertBefore(rail, root.firstChild);
+    var gs = groups(); gs.forEach(function (c, i) { if (!c.dataset.setg) c.dataset.setg = "g" + i + "-" + (c.id || "x"); });
+    var html = gs.map(function (c) { var tt = title(c); return '<button type="button" data-g="' + c.dataset.setg + '"' + (c.id === "ag-danger" ? ' class="red"' : "") + (tt.length > 28 ? ' title="' + E(tt) + '"' : "") + ">" + E(tt.replace(/^⚠\s*/, "")) + "</button>"; }).join("");
+    if (rail.__h !== html) { rail.innerHTML = html; rail.__h = html; }
+    if (!gs.some(function (c) { return c.dataset.setg === cur; })) cur = gs[0] ? gs[0].dataset.setg : "";
+    mark(); spy();
+  }
+  function spy() {
+    if (root.hidden || Date.now() < hold) return; var gs = groups(); if (!gs.length) return;
+    var se = document.scrollingElement || document.documentElement, max = Math.max(1, se.scrollHeight - innerHeight), pr = Math.min(1, Math.max(0, se.scrollTop / max)), line = innerHeight * (0.12 + 0.8 * pr);
+    var pick = gs[0]; gs.forEach(function (c) { if (c.getBoundingClientRect().top <= line) pick = c; });
+    if (pick.dataset.setg !== cur) { cur = pick.dataset.setg; mark(); }
+  }
+  addEventListener("scroll", spy, { passive: true }); addEventListener("resize", spy);
+  var soon = function () { clearTimeout(t); t = setTimeout(build, 80); };
+  rail.addEventListener("click", function (e) { var b = e.target.closest("[data-g]"); if (!b) return; var c = root.querySelector('[data-setg="' + b.dataset.g + '"]'); if (c) { cur = b.dataset.g; mark(); hold = Infinity; c.scrollIntoView({ behavior: "smooth", block: "start" }); } });
+  ["wheel", "touchmove", "keydown"].forEach(function (ev) { addEventListener(ev, function () { hold = 0; }, { passive: true }); });
+  addEventListener("mousedown", function (e) { if (!e.target.closest("#agSetRail")) hold = 0; }, { passive: true });
+  new MutationObserver(soon).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "style", "class"] });
+  document.addEventListener("click", function (e) { if (e.target.closest("[data-tab],[data-t]")) soon(); });
+  soon();
+})();
+</script>
+<!-- Settings, computer look F (owner 12-10, mock-up pick F "Cards in columns"): in a computer
+     window 1200 wide or more (a bigger text size counts as narrower), Settings is a board. A search box on top; every
+     group is a card with its own icon, flowing in two columns (three in a very wide window), in the usual order of
+     kit/settings-order.txt; Updates and the Danger zone go across the whole width at the bottom. The list of groups on the
+     left isn't needed there and is hidden. Narrower windows keep that list, and a phone keeps its own layout.
+     Paste once, just before </body>, after ag-setlook (works with an app's own list of groups too). -->
+<style id="ag-setboard-css">
+  .agBic{display:none}
+  #tab-set.ag-board.ag-board:not([hidden]),[data-ag-settings].ag-board.ag-board:not([hidden]){display:grid!important;grid-template-columns:repeat(var(--agBn,2),minmax(0,1fr))!important;grid-auto-rows:4px;grid-auto-flow:row dense;column-gap:14px!important;row-gap:0!important;align-items:start;columns:auto!important}
+  .ag-board.ag-board>:is(#agSetRail,#setRail){display:none!important}
+  .ag-board.ag-board>*,.ag-board.ag-board>div:has(>:is(.card,.ag-seccard))>*{grid-column:1/-1!important;max-width:none!important;width:100%!important;margin:0!important;box-sizing:border-box}
+  .ag-board.ag-board .agBg.agBg.agBg{grid-column:auto!important}
+  .ag-board.ag-board .agBg.agBg.agBg.agB2{grid-column:span 2!important}      /* AI/Internet holds a lot: two columns wide on the three-column board */
+  .ag-board.ag-board .agBg.agBg.agBg.agBw2{grid-column:span 2!important}      /* AI/Internet: two columns wide on a 3-column board, or it gets very tall */
+  .ag-board>.agBfind{display:flex;gap:10px;align-items:center}
+  .ag-board>.agBfind input{flex:1;margin:0;width:auto;font-size:15px;padding:11px 14px}
+  .ag-board>.agBfind small{color:var(--dim,#9aa1ad);white-space:nowrap}
+  .agBfind{display:none}
+  .ag-board .agBhide{display:none!important}
+  .ag-board.ag-board :is(.card,.ag-seccard,#ag-danger,#ag-wincard){max-width:none!important}      /* the rail look's 1100px cap is for narrower windows */
+  .ag-board .agBic{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;margin:0 10px 0 0;vertical-align:middle;flex:none;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c);border:1px solid color-mix(in srgb,var(--c) 30%,transparent)}
+  .ag-board .agBic svg{width:17px;height:17px}
+  .ag-board .agBhead{display:flex!important;align-items:center}
+  .ag-board .agBcard{background-image:linear-gradient(160deg,color-mix(in srgb,var(--c) 7%,transparent),transparent 45%)}
+</style>
+<script id="ag-setboard-js">
+(function () {
+  if (/Android/i.test(navigator.userAgent)) return;
+  var root = document.getElementById("tab-set") || document.querySelector("[data-ag-settings]"); if (!root) return;
+  var tl = function (t) { try { return window.tl ? window.tl(t) : t; } catch (e) { return t; } };
+  var P = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>"; };
+  var I = {
+    ai: P('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),
+    lock: P('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+    share: P('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>'),
+    folder: P('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+    win: P('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>'),
+    display: P('<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'),
+    lang: P('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
+    start: P('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),
+    hub: P('<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'),
+    upd: P('<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>'),
+    danger: P('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>'),
+    tools: P('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>'),
+    server: P('<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>'),
+    bell: P('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>'),
+    key: P('<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>'),
+    sound: P('<path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>'),
+    acct: P('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+    sync: P('<path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/>'),
+    shield: P('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'),
+    game: P('<rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 12h4M9 10v4M15 11h.01M18 13h.01"/>'),
+    media: P('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>'),
+    find: P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),
+    trash: P('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
+    device: P('<rect x="2" y="4" width="14" height="10" rx="2"/><path d="M6 18h6"/><rect x="17" y="8" width="5" height="12" rx="1"/>'),
+    browser: P('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6.5 6.5h.01M9 6.5h.01"/>'),
+    edit: P('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>'),
+    clock: P('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    star: P('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'),
+    disk: P('<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'),
+    crop: P('<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>'),
+    term: P('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>'),
+    coin: P('<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5v1.5M12 16v1.5"/>'),
+    chat: P('<path d="M4 5h16v11H9l-5 4z"/>'),
+    other: P('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>')
+  };
+  // a group's icon and colour, from its name (an app's own groups get the nearest one)
+  var KIND = [[/^(ai|claude|✨)/i, "ai", "#d2a8ff"], [/privacy/i, "lock", "#58a6ff"], [/shar|upload|link/i, "share", "#39c5cf"], [/folder|sav|files|where/i, "folder", "#e3b341"],
+    [/window|tray/i, "win", "#58a6ff"], [/display|theme|look|text size/i, "display", "#a371f7"], [/language|langue/i, "lang", "#39c5cf"], [/start setup|setup/i, "start", "#56d364"],
+    [/agoldenhub|hub|other apps/i, "hub", "#e3b341"], [/update/i, "upd", "#56d364"], [/danger/i, "danger", "#ff7b72"], [/tool|ffmpeg|engine/i, "tools", "#e3b341"],
+    [/browser|extension/i, "browser", "#39c5cf"], [/this pc|this phone|this computer|device/i, "device", "#58a6ff"], [/server|sync|account|sign/i, "server", "#58a6ff"], [/notif|alert|remind|warn/i, "bell", "#f0883e"], [/key|shortcut|hotkey/i, "key", "#a371f7"], [/sound|audio|music|noise/i, "sound", "#56d364"],
+    [/uninstall|remov|clean|junk|delete/i, "trash", "#f0883e"], [/find|search|look-?up/i, "find", "#39c5cf"], [/watch|scan|protect|block|guard/i, "shield", "#56d364"], [/game|controller|steam/i, "game", "#f85149"], [/video|record|capture|gif|picture|image|player/i, "media", "#f85149"],
+    /* an app's own groups that matched nothing above */
+    [/coin/i, "coin", "#e3b341"], [/timer|time|clock|while .* runs/i, "clock", "#f0883e"], [/history|log\b|^log$|backup|report/i, "clock", "#39c5cf"],
+    [/editor|text|template|after a screenshot/i, "edit", "#a371f7"], [/play|timeline|speaker/i, "sound", "#56d364"], [/favou?rite/i, "star", "#e3b341"],
+    [/region|split|crop/i, "crop", "#39c5cf"], [/drive|space view|storage/i, "disk", "#e3b341"], [/root|linux|pc and internet|keeping it running/i, "term", "#56d364"],
+    [/discord|chat/i, "chat", "#a371f7"], [/site|source|clipboard|download/i, "browser", "#58a6ff"]];
+  var kind = function (t) { for (var i = 0; i < KIND.length; i++) if (KIND[i][0].test(t)) return KIND[i]; return [0, "other", "#8b93a1"]; };
+  var head = function (c) { return c.querySelector(".agd-t,.sec,.ag-sech,h2,h3"); };
+  var title = function (c) { var h = head(c) || c.querySelector("b"); return ((h && h.textContent) || c.id || "").replace(/\s+/g, " ").trim(); };
+  var RANK = { "ai/internet": 0, "privacy": 5, "sharing": 50, "saving": 55, "where files are saved": 55, "this app's folder": 58, "window": 60, "display": 70, "language": 75, "start setup": 80, "agoldenhub": 85, "updates": 90, "danger zone": 100 };
+  var rank = function (c, i) { if (c.id === "ag-danger") return 100; var k = title(c).replace(/^⚠\s*/, "").toLowerCase(); return k in RANK ? RANK[k] : 10 + Math.min(i, 39); };
+  var wide = function (c) { var r = rank(c, 0); return r === 90 || r === 100; };
+  // the search: the one Settings already has (ag-sections), or one of its own
+  var find = null, q = null, qn = null;
+  var own = function () { var x = root.querySelector(".ag-sectools input"); return x || null; };
+  var GAP = 14, ROW = 4, sig = "", ro = null, done = [];
+  var zoom = function () { return parseFloat(getComputedStyle(document.documentElement).zoom) || 1; };
+  var on = function () { return innerWidth / zoom() >= 1200; };
+  function groups() {
+    return [].filter.call(root.querySelectorAll(".card,.ag-seccard,#ag-danger"), function (c) { return !c.parentNode.closest(".card,.ag-seccard,#ag-danger"); });
+  }
+  // every box drawn in the grid: the page's own children, and the children of a wrapper that only holds cards
+  function items() {
+    var out = [];
+    [].forEach.call(root.children, function (e) {
+      if (/^(SCRIPT|STYLE|TEMPLATE)$/.test(e.tagName) || e.id === "agSetRail" || e.id === "setRail") return;
+      if (getComputedStyle(e).display === "contents") [].forEach.call(e.children, function (x) { if (!/^(SCRIPT|STYLE)$/.test(x.tagName)) out.push(x); });
+      else out.push(e);
+    });
+    return out;
+  }
+  function spans() {
+    if (!root.classList.contains("ag-board")) return;      // a resize step that came after the board turned off: its row spans would leave gaps in the narrower layout
+    var k = 1; ro && ro.disconnect();
+    items().forEach(function (e) {
+      if (e.offsetParent === null) { e.style.gridRowEnd = ""; return; }
+      var h = e.getBoundingClientRect().height / ((e.offsetHeight && e.getBoundingClientRect().height / e.offsetHeight) || 1);
+      var n = Math.max(1, Math.ceil((h + GAP) / ROW)); if (e.style.gridRowEnd !== "span " + n) e.style.gridRowEnd = "span " + n;
+      if (done.indexOf(e) < 0) done.push(e);
+      ro && ro.observe(e);
+    });
+  }
+  function filter() {
+    if (!q) return; var t = q.value.trim().toLowerCase(), gs = groups(), n = 0;
+    gs.forEach(function (c) { var hit = !t || c.textContent.toLowerCase().indexOf(t) >= 0; c.classList.toggle("agBhide", !hit); if (hit) n++; });
+    if (qn) qn.textContent = t ? (n ? n + " / " + gs.length : tl("Nothing matches")) : "";
+  }
+  function off() {
+    root.classList.remove("ag-board"); root.style.removeProperty("--agBn");
+    done.forEach(function (e) { e.style.gridRowEnd = ""; }); done = [];
+    groups().forEach(function (c) { c.classList.remove("agBg", "agB2", "agBhide", "agBcard"); c.style.removeProperty("--c"); var h = head(c), ic = h && h.querySelector(".agBic"); if (ic) ic.remove(); if (h) h.classList.remove("agBhead"); });
+    if (find) find.remove(); ro && ro.disconnect(); if (ro) clearTimeout(ro.t); sig = "";
+  }
+  function layout() {
+    var yes = on() && !root.hidden && root.offsetParent !== null;
+    if (!yes) { if (root.classList.contains("ag-board")) off(); return; }
+    if (!root.classList.contains("ag-board")) {
+      root.classList.add("ag-board");
+      if (!own()) {      // no search in this Settings yet: one on top
+        if (!find) { find = document.createElement("div"); find.className = "agBfind"; find.innerHTML = '<input type="search" autocomplete="off" spellcheck="false"><small></small>'; q = find.querySelector("input"); qn = find.querySelector("small"); q.addEventListener("input", function () { filter(); spans(); }); }
+        q.placeholder = tl("Search settings"); var first = [].filter.call(root.children, function (e) { return e.id !== "agSetRail" && e.id !== "setRail"; })[0]; root.insertBefore(find, first || null);
+      }
+    }
+    if (find && find.parentNode && own()) { find.remove(); q = null; qn = null; find = null; groups().forEach(function (c) { c.classList.remove("agBhide"); }); }      // the app's own search came later: only one search
+    root.style.setProperty("--agBn", root.offsetWidth >= 1550 ? 3 : 2);
+    groups().forEach(function (c) {
+      var r = rank(c, 0), wideOne = r === 90 || r === 100; c.classList.toggle("agBg", !wideOne);
+      c.classList.toggle("agB2", r === 0 && root.offsetWidth >= 1550);
+      c.classList.toggle("agBw2", !wideOne && r === 0 && +root.style.getPropertyValue("--agBn") >= 3);
+      var h = head(c);
+      if (h && !h.querySelector(".agBic") && c.id !== "ag-danger") { var kd = kind(title(c)); c.style.setProperty("--c", kd[2]); c.classList.add("agBcard"); var sp = document.createElement("span"); sp.className = "agBic"; sp.innerHTML = I[kd[1]]; h.insertBefore(sp, h.firstChild); h.classList.add("agBhead"); }
+    });
+    filter(); spans();
+  }
+  var t = 0, soon = function () { clearTimeout(t); t = setTimeout(layout, 100); };
+  try { ro = new ResizeObserver(function () { if (root.classList.contains("ag-board")) { clearTimeout(ro.t); ro.t = setTimeout(spans, 30); } }); } catch (e) { }
+  addEventListener("resize", soon);
+  document.addEventListener("click", function () { setTimeout(layout, 60); });      // a tab change: Settings just opened or closed
+  document.addEventListener("input", function (e) { if (e.target === own()) setTimeout(spans, 30); });
+  new MutationObserver(function (ms) { if (ms.some(function (m) { return !(m.target.classList && m.target.classList.contains("agBic")); })) soon(); }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
+  window.agBoardLayout = layout;
+  setTimeout(layout, 300);
+})();
+</script>
 </body>
 </html>

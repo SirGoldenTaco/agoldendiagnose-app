@@ -8,20 +8,7 @@ const madeOn = () => { try { const v = localStorage.getItem("agMadeWith"); retur
 const madeSet = (on) => { try { localStorage.setItem("agMadeWith", on ? "1" : "0"); } catch (e) {} };
 const madeLine = () => "Made with " + MADE.app + " · " + MADE.link;
 const madeText = (t) => madeOn() ? String(t).replace(/\s+$/, "") + "\n\n" + madeLine() : t;
-/* the line in a small dark box in the bottom-right corner of a picture */
-async function madeStamp(blob, type) {
-  if (!madeOn() || !blob || (blob.type && !/^image\/(png|jpeg|webp)$/.test(blob.type))) return blob;   // pictures only (an animated GIF or a video is left as it is)
-  const bm = await createImageBitmap(blob), c = document.createElement("canvas"); c.width = bm.width; c.height = bm.height;
-  const g = c.getContext("2d"); g.drawImage(bm, 0, 0);
-  const t = madeLine(); let fs = Math.max(10, Math.round(Math.min(c.width, c.height) * 0.022)), w;
-  const set = () => { g.font = "600 " + fs + "px system-ui,'Segoe UI',Roboto,sans-serif"; w = g.measureText(t).width; };
-  set(); while (w + fs * 2 > c.width && fs > 7) { fs--; set(); }
-  const pad = Math.round(fs * 0.45), x = c.width - w - pad * 3, y = c.height - fs - pad * 3;
-  g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(x, y, w + pad * 2, fs + pad * 2);
-  g.fillStyle = "rgba(255,255,255,.92)"; g.textBaseline = "top"; g.fillText(t, x + pad, y + pad + 1);
-  const out = type || blob.type || "image/png";
-  return await new Promise((r) => c.toBlob((b) => r(b || blob), out, 0.92));
-}
+/* the line on a small plate in the bottom-right corner of a picture, in the app's own look */
 /* the tick box, put after a row of share buttons */
 function madeBox(after) {
   if (!after) return; const old = document.getElementById("agMadeBox"); if (old) old.remove();
@@ -298,9 +285,13 @@ function gameMenu(g, x, y) {
   if ((g.hist || []).length) item("Clear the normal sessions", async () => { await gameAll(g, { histClear: true }); refresh(); });
   item("Remove", viaDrawer("Remove"), "bad");
   if (N.cover && !PHONE) { line(); item("Cover picture…", async () => { const r = await N.cover({ key: g.key }); if (r && r.ok) { ARTC.delete(g.key); toast("Cover picture saved for " + g.name + "."); refresh(); } else if (r && r.error) throw new Error(r.error); }, "dim", "Use a picture of your own for this game's cover (kept small in the app's folder)");
+    if (N.steamfind) item("Find a cover by name…", () => coverByName(g), "dim", "Type the game's name, pick it in Steam's shop, and its cover is downloaded and kept on this PC");
     if (g.cover) item("Remove my picture", async () => { await N.cover({ key: g.key, clear: true }); ARTC.delete(g.key); refresh(); }, "dim"); }
   document.body.appendChild(m);
-  const r = m.getBoundingClientRect(); m.style.left = Math.max(6, Math.min(x, innerWidth - r.width - 6)) + "px"; m.style.top = Math.max(6, Math.min(y, innerHeight - r.height - 6)) + "px";
+  // the mouse position and the window's size are in real screen pixels; the menu's own left/top are multiplied by the
+  // app's text size (the page zoom), so they are divided by it, or the menu opens further away the bigger the text is
+  const zm = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+  const r = m.getBoundingClientRect(); m.style.left = Math.max(6, Math.min(x, innerWidth - r.width - 6)) / zm + "px"; m.style.top = Math.max(6, Math.min(y, innerHeight - r.height - 6)) / zm + "px";
   setTimeout(() => { document.addEventListener("pointerdown", outside, true); document.addEventListener("keydown", esc, true); addEventListener("blur", close); }, 0);
   const f = m.querySelector(".gmi"); if (f) f.focus();
 }
@@ -351,7 +342,15 @@ function buildFilter(games, counts) {
   if (!repOpen) return wrap;
   const panel = el("div", "ddpanel"), search = el("input", "ddsearch"), listBox = el("div", "ddlist");
   search.type = "text"; search.placeholder = "Search games…"; search.value = repQuery; search.spellcheck = false; search.autocomplete = "off";
-  const matching = () => { const q = repQuery.trim().toLowerCase(); return games.filter(([, n]) => !q || String(n).toLowerCase().includes(q)); };
+  // sort (remembered): A–Z, most reports, latest report first, most crashes
+  const last = {}, crash = {}; for (const r of ST.reports) { last[r.key] = Math.max(last[r.key] || 0, r.end || 0); if (isProb(r)) crash[r.key] = (crash[r.key] || 0) + 1; }
+  const SORTS = [["az", "A–Z"], ["latest", "Latest report"], ["most", "Most reports"], ["crash", "Most crashes"]];
+  let sort = store.get("repSort", "az"); if (!SORTS.some(([k]) => k === sort)) sort = "az";
+  const order = (list) => { const l = list.slice(), byName = (a, b) => String(a[1]).localeCompare(String(b[1]));
+    return l.sort(sort === "latest" ? (a, b) => (last[b[0]] || 0) - (last[a[0]] || 0) || byName(a, b) : sort === "most" ? (a, b) => (counts[b[0]] || 0) - (counts[a[0]] || 0) || byName(a, b) : sort === "crash" ? (a, b) => (crash[b[0]] || 0) - (crash[a[0]] || 0) || byName(a, b) : byName); };
+  const sortRow = el("div", "ddsort"); sortRow.setAttribute("role", "group"); sortRow.setAttribute("aria-label", "Sort games");
+  const drawSort = () => { sortRow.textContent = ""; for (const [k, label] of SORTS) { const b = el("button", k === sort ? "on" : "", label); b.type = "button"; b.setAttribute("aria-pressed", String(k === sort)); b.onclick = (e) => { e.stopPropagation(); sort = k; store.set("repSort", k); drawSort(); fill(); }; sortRow.appendChild(b); } };
+  const matching = () => { const q = repQuery.trim().toLowerCase(); return order(games.filter(([, n]) => !q || String(n).toLowerCase().includes(q))); };
   const pick = (key) => { repFilter = key; repOpen = false; repQuery = ""; drawReports(); };
   const fill = () => {
     listBox.textContent = "";
@@ -359,7 +358,10 @@ function buildFilter(games, counts) {
     if (!opts.length) { listBox.appendChild(el("div", "ddnone", "No game matches “" + repQuery.trim() + "”.")); return; }
     for (const [k, n, c] of opts) {
       const o = el("button", "ddopt" + (k === repFilter ? " on" : "")); o.type = "button";
-      o.appendChild(el("span", "n", n)); o.appendChild(el("span", "c", String(c)));
+      o.appendChild(el("span", "n", n));
+      if (k && sort === "latest" && last[k]) o.appendChild(el("small", "w", ago(last[k])));
+      if (k && sort === "crash") o.appendChild(el("span", "c cr", String(crash[k] || 0) + " ⚠"));
+      o.appendChild(el("span", "c", String(c)));
       o.onclick = (e) => { e.stopPropagation(); pick(k); };
       listBox.appendChild(o);
     }
@@ -370,7 +372,7 @@ function buildFilter(games, counts) {
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); repOpen = false; repQuery = ""; drawReports(); }
     else if (e.key === "Enter") { e.preventDefault(); const m = matching(); pick(repQuery.trim() ? (m[0] ? m[0][0] : repFilter) : ""); }      // Enter: the first match
   };
-  panel.appendChild(search); panel.appendChild(listBox); wrap.appendChild(panel); fill();
+  panel.appendChild(search); panel.appendChild(sortRow); panel.appendChild(listBox); wrap.appendChild(panel); drawSort(); fill();
   setTimeout(() => { try { search.focus(); } catch (e) {} }, 0);
   return wrap;
 }
@@ -651,7 +653,7 @@ function drawReport() {
   if (OPEN.tl.length > 2) {
     const c = el("div", "card"); c.style.marginTop = "10px"; const hd = el("div", "row"); hd.appendChild(el("div", "sec", "What it was using")); hd.firstChild.style.margin = "0"; hd.appendChild(el("span", "grow"));
     const rg = el("div", "chips"); for (const [k, label] of [["all", "Whole session"], ["tail", "Last 5 minutes"]]) { const b = el("button", OPEN.range === k ? "on" : "", label); b.type = "button"; b.onclick = () => { OPEN.range = k; drawReport(); }; rg.appendChild(b); } hd.appendChild(rg); c.appendChild(hd);
-    const lg = el("div", "legend"); lg.id = "legend"; c.appendChild(lg); const cv = el("canvas"); cv.id = "chart"; c.appendChild(cv); v.appendChild(c);
+    const lg = el("div", "legend"); lg.id = "legend"; c.appendChild(lg); const cv = el("canvas"); cv.id = "chart"; c.appendChild(cv); c.classList.add("rchart"); v.appendChild(c);
     requestAnimationFrame(drawChart);
   }
   // the proof (the log lines that matter, and what a crash dump says) and the files, each in its box on the board
@@ -696,6 +698,61 @@ function drawReport() {
   }
   { const c = el("div", "card ract"); c.appendChild(el("div", "sec", "This report")); c.firstChild.style.marginTop = "0"; acts.style.marginTop = "6px"; c.appendChild(acts); v.appendChild(c); }
   if (PHONE) phoneReport(v, ver, mas, { colTry, colWeb, colKnown, mid, colProof, colFiles, colEv });
+  else dashReport(v, ver, mas, r, a);
+}
+/* Computer (mock-up V, owner 12-09): a dashboard. Left: this game's crashes as day bars and a list to jump between them.
+ * Middle: the verdict with its icon, and the chart of what the game was using. Right: rings with the readings at the end.
+ * Under them, the boxes as before (things to try, fixes, known issues, proof, files…) in two columns. */
+const RVI = { crash: '<path d="M12 3 21 19H3z"/><path d="M12 10v4M12 17.5v.5"/>', gpu: '<rect x="2" y="6" width="20" height="11" rx="2"/><circle cx="9" cy="11.5" r="3"/><path d="M15 9.5h4M15 13h4"/>', mem: '<rect x="3" y="7" width="18" height="10" rx="1.5"/><path d="M7 10v4M11 10v4M15 10v4"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>' };
+const rvIco = (k, z, c) => '<svg viewBox="0 0 24 24" width="' + z + '" height="' + z + '" fill="none" stroke="' + (c || "currentColor") + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (RVI[k] || "") + "</svg>";
+const rvKind = (k) => k === "normal" ? ["ok", "var(--good)"] : k === "gpu" ? ["gpu", "var(--bad)"] : k === "pc" || k === "memory" ? ["mem", "var(--warn,#f0c14b)"] : k === "hang" || k === "freeze" ? ["clock", "var(--warn,#f0c14b)"] : ["crash", "var(--bad)"];
+function rvBadge(kind, z) { const [k, c] = rvKind(kind), b = el("span", "rvb"); b.style.cssText = "width:" + z + "px;height:" + z + "px;color:" + c; b.innerHTML = rvIco(k, Math.round(z * .55)); return b; }
+function rvRing(frac, big, small, color) {
+  const C = 2 * Math.PI * 40, d = el("div", "rvring"); frac = Math.max(0, Math.min(1, frac || 0));
+  d.innerHTML = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="9"/><circle cx="50" cy="50" r="40" fill="none" stroke="' + color + '" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + (C * frac).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 50 50)"/></svg>';
+  const t = el("div", "rvrt"); t.appendChild(el("b", null, big)); t.appendChild(el("small", null, small)); d.appendChild(t); return d;
+}
+function dashReport(v, ver, mas, r, a) {
+  v.classList.add("rv5");
+  const key = OPEN && ST.reports.find((x) => x.id === OPEN.id) ? ST.reports.find((x) => x.id === OPEN.id).key : "";
+  const mine = ST.reports.filter((x) => x.key === key).sort((p, q) => q.end - p.end);
+  // left: this game's reports
+  const L = el("div", "card rvL"); L.appendChild(el("div", "sec", "This game's reports · " + mine.length)); L.firstChild.style.marginTop = "0";
+  { const days = 14, now = new Date(); now.setHours(0, 0, 0, 0); const n = new Array(days).fill(0), bad = new Array(days).fill(0);
+    for (const x of mine) { const i = days - 1 - Math.floor((now.getTime() + 86400000 - 1 - x.end) / 86400000); if (i >= 0 && i < days) { n[i]++; if (isProb(x)) bad[i]++; } }
+    const m = Math.max(1, ...n), bars = el("div", "rvbars"); bars.title = "Reports of this game, one bar a day, the last 14 days";
+    n.forEach((c, i) => { const b = el("i"); b.style.height = (c ? 18 + 82 * c / m : 6) + "%"; if (c) b.style.background = i === days - 1 ? "var(--bad)" : bad[i] ? "var(--gold)" : "var(--good)"; b.title = c + " report" + (c === 1 ? "" : "s"); bars.appendChild(b); });
+    L.appendChild(bars); L.appendChild(el("div", "kv", "The last 14 days · " + mine.filter(isProb).length + " problems in all")); }
+  const ls = el("div", "rvlist");
+  for (const x of mine.slice(0, 200)) {
+    const row = el("button", "rvi" + (OPEN && x.id === OPEN.id ? " on" : "")); row.type = "button"; row.appendChild(rvBadge(x.kind, 30));
+    const t = el("span", "t"); t.appendChild(el("b", null, x.title || (x.kind === "normal" ? "Closed normally" : "A problem"))); t.appendChild(el("small", null, when(x.end) + (x.end > x.start && x.start ? " · played " + D.fmtDur(x.end - x.start) : ""))); row.appendChild(t);
+    row.onclick = () => { if (!OPEN || x.id !== OPEN.id) boardGo(x.id); }; ls.appendChild(row);
+  }
+  L.appendChild(ls);
+  // middle: the verdict with its icon, then the chart
+  const M = el("div", "rvM"); const top = el("div", "rvvt");
+  top.appendChild(rvBadge(a.kind, 52)); const tt = el("div", "rvvh"); const pill = el("span", "rvpill" + (a.kind === "normal" ? " ok" : ["crash", "gpu", "pc"].includes(a.kind) ? "" : " warn"), a.kind === "normal" ? "Closed normally" : ["crash", "gpu", "pc"].includes(a.kind) ? "Crashed" : "Problem");
+  tt.appendChild(pill); tt.appendChild(el("small", null, r.game.name + " · " + when(r.end))); top.appendChild(tt);
+  ver.insertBefore(top, ver.firstChild); M.appendChild(ver);
+  const ch = v.querySelector(".rchart"); if (ch) { ch.style.marginTop = "0"; M.appendChild(ch); }
+  // right: rings with the readings at the end of the session (only the ones this report has)
+  const R = el("div", "card rvR"); R.appendChild(el("div", "sec", "At the end")); R.firstChild.style.marginTop = "0"; const rg = el("div", "rvrings");
+  { const played = r.end - r.start, probs = mine.filter(isProb).map((x) => x.end - x.start).filter((x) => x > 0).sort((p, q) => p - q), med = probs.length ? probs[Math.floor(probs.length / 2)] : 0;
+    if (played > 0) rg.appendChild(rvRing(med ? played / (med * 2) : 1, D.fmtDur(played), "played", "var(--gold)")); }
+  const rows = OPEN.tl || [], last = rows[rows.length - 1];
+  if (last) for (const [k, label, color, idx, maxOf, unit] of SERIES) {
+    if (rg.children.length >= 4 || k === "pcCpu") continue;
+    const peak = Math.max(0, ...rows.map((x) => x[idx] || 0)); if (!(peak > 0)) continue;
+    const max = maxOf(r) || (unit === "MB" ? peak : 100), val = unit === "MB" ? D.fmtMB(peak) : Math.round(peak) + (unit === "°C" ? " °C" : "%");
+    rg.appendChild(rvRing(peak / max, val, label.replace(/^Game /, "").replace(/^./, (c) => c.toUpperCase()) + " · peak", color));
+  }
+  if (!rg.children.length) R.appendChild(el("div", "kv", "No readings were taken during this session."));
+  rg.classList.add("n" + Math.min(4, rg.children.length)); R.appendChild(rg);
+  // put them in place: the board under the middle and the right
+  const G = el("div", "rvgrid"); G.setAttribute("data-ag-nocols", ""); G.append(L, M, R); mas.classList.add("rvmas"); G.appendChild(mas);
+  const act = v.querySelector(".ract"); v.insertBefore(G, act || null);
+  requestAnimationFrame(drawChart);
 }
 /* Phone and tablet (chosen from the mock-ups). Phone: a strip of reports to swipe on top, then the report as three
  * numbered parts on one page (what happened, why, what to do). Tablet: the verdict as a banner, then four tiles; tap a
@@ -728,6 +785,33 @@ const SERIES = [["cpu", "Game CPU", "#e3b341", 1, (r) => 100, "%"], ["ram", "Gam
  * (a remaster that kept the old name, say). Here you set the name yourself and, if you want, which game it is on Steam:
  * type its name and press Search to pick it from Steam's shop (asked only then), or paste its shop link or number.
  * The name is used for this game's reports and searches; the Steam number only for the look-ups on a report. */
+/* "Find a cover by name…" (right-click a cover): type a name, Steam's shop is searched with it (only when you press Search),
+   pick the game, and its cover is downloaded once and kept on this PC as this game's own picture. Only the cover changes. */
+function coverByName(g) {
+  const ov = el("div"); ov.style.cssText = "position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
+  const b = el("div", "card"); b.style.cssText = "max-width:560px;width:100%;max-height:90vh;overflow:auto;border-color:var(--gold)";
+  const close = () => { ov.remove(); removeEventListener("keydown", esc, true); }, esc = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
+  const h = el("div", "sec", "Find a cover by name"); h.style.marginTop = "0"; b.appendChild(h);
+  const note = el("div", "kv", "The name you type is sent to Steam's shop when you press Search, and nothing else. The cover you pick is downloaded once and kept on this PC."); b.appendChild(note);
+  const row = el("div", "row"); row.style.cssText = "gap:8px;margin-top:10px"; const nm = el("input"); nm.type = "text"; nm.value = g.name; nm.maxLength = 80; nm.style.flex = "1"; nm.spellcheck = false; nm.placeholder = "The game's name"; row.appendChild(nm);
+  const list = el("div"); list.style.marginTop = "8px";
+  const go = async () => {
+    list.textContent = ""; list.appendChild(el("div", "kv", "Asking store.steampowered.com…"));
+    const x = await N.steamfind(nm.value.trim()); list.textContent = "";
+    if (!x || !x.ok) { list.appendChild(el("div", "kv", (x && x.error) || "It couldn't be searched.")); return; }
+    if (!x.items.length) { list.appendChild(el("div", "kv", "Steam's shop lists nothing under that name. Try fewer words, or use Cover picture… with a picture of your own.")); return; }
+    for (const it of x.items) { const d = el("div", "find s-info"); d.style.cssText = "display:flex;gap:10px;align-items:center";
+      if (it.img) { const im = el("img"); im.src = it.img; im.alt = ""; im.loading = "lazy"; im.style.cssText = "width:92px;height:auto;border-radius:6px;flex:none"; d.appendChild(im); }
+      const t = el("div", "grow"); t.appendChild(el("b", null, it.name)); d.appendChild(t);
+      d.appendChild(btn("small", "Use this cover", async () => { const r = await N.cover({ key: g.key, steam: it.id }); if (!r || !r.ok) throw new Error((r && r.error) || "The cover couldn't be saved."); ARTC.delete(g.key); close(); toast("Cover saved for " + g.name + "."); refresh(); })); list.appendChild(d); }
+  };
+  row.appendChild(btn("small", "Search", go, "Sends the name you typed to Steam's shop, and nothing else"));
+  nm.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } };
+  b.appendChild(row); b.appendChild(list);
+  const foot = el("div", "acts"); foot.style.marginTop = "12px"; foot.appendChild(btn("ghost", "Cancel", close)); b.appendChild(foot);
+  ov.onclick = (e) => { if (e.target === ov) close(); }; addEventListener("keydown", esc, true);
+  ov.appendChild(b); document.body.appendChild(ov); nm.focus(); nm.select();
+}
 function chooseGame(g, after) {
   const ov = el("div"); ov.style.cssText = "position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
   const b = el("div", "card"); b.style.cssText = "max-width:560px;width:100%;max-height:90vh;overflow:auto;border-color:var(--gold)";
@@ -1045,11 +1129,19 @@ async function findFixes() {
    "local" (Ollama on this PC). Every key is a setting ending in "Key", so it is kept encrypted (store, common.js). */
 const aiSrvOk = () => false
   ;
-const aiShown = () => !CFG.share || store.get("aiShow", false) === true; window.agAiShown = aiShown;
-const PROVS = { claude: "Claude", openrouter: "OpenRouter", other: "the other service", local: "the local AI model" };
+/* Settings → AI/Internet (owner 12-08): Internet on or off for this app, and who answers ✨ in a list that starts with Off.
+   Public copies start with both off. Turning either off asks first, with what it stops in this app. */
+// the first start with this switch: your own copy, or a public copy that was already in use, keeps the internet on (its
+// covers, look-ups and so on keep working as before); a new public copy starts with it off
+if (store.get("aiNet", null) === null) { let used = false; try { for (let i = 0; i < localStorage.length; i++) if (String(localStorage.key(i)).startsWith(CFG.key + ":")) { used = true; break; } } catch (e) {} store.set("aiNet", !CFG.share || used); }
+const netOn = () => store.get("aiNet", !CFG.share) !== false; window.agNet = netOn;
+const netMark = () => { try { if (window.agVault) window.agVault.set("agnet.off", netOn() ? "" : "1"); } catch (e) {} };      // the Windows side reads it too
+netMark();
+const aiShown = () => aiProv() !== "off" && (netOn() || aiProv() === "local"); window.agAiShown = aiShown;
+const PROVS = { off: "Off", claude: "Claude", openrouter: "OpenRouter", other: "the other service", local: "the local AI model" };
 function aiProv() {
   let p = store.get("aiProv", "");
-  if (!p) p = store.get("aiLocal", false) ? "local" : "claude";          // set before there was a choice: the local switch, or Claude
+  if (!p) p = CFG.share ? (store.get("aiShow", false) === true ? "claude" : "off") : store.get("aiLocal", false) ? "local" : "claude";          // set before there was a choice: public copies off (or on if Show AI features was on), the local switch, or Claude
   if (p === "srv" && !aiSrvOk()) p = "claude";
   return PROVS[p] ? p : "claude";
 }
@@ -1129,13 +1221,40 @@ function drawSettings() {
   const s = ST.settings || {};
   for (const [id, k] of [["oAuto", "auto"], ["oStartup", "startup"], ["oNotify", "notify"], ["oNormal", "keepNormal"], ["oCovers", "covers"]]) { $(id).checked = !!s[k]; $(id).onchange = guard(async () => { if (k === "covers") ARTC.clear(); await N.settings({ [k]: $(id).checked }); refresh(); }); }
   const chips = (box, key, opts) => { box.textContent = ""; for (const [val, label] of opts) { const b = el("button", s[key] === val ? "on" : "", label); b.type = "button"; b.onclick = guard(async () => { await N.settings({ [key]: val }); refresh(); }); box.appendChild(b); } };
-  chips($("oInterval"), "interval", [[1000, "1 s"], [2000, "2 s"], [5000, "5 s"]]); chips($("oKeep"), "keep", [[10, "10"], [25, "25"], [50, "50"], [100, "100"]]);
+  chips($("oInterval"), "interval", [[1000, "1 s"], [2000, "2 s"], [5000, "5 s"]]); chips($("oKeep"), "keep", [[10, "10"], [25, "25"], [50, "50"], [100, "100"]]); chips($("oSpace"), "space", [[1024, "1 GB"], [2048, "2 GB"], [5120, "5 GB"], [10240, "10 GB"], [0, "No limit"]]);
 }
 /* Settings → AI (mock-up pick D): the choice on the left with its fields, where it goes on the right */
 const AI_ADDR = [
   ["claude", "Claude", "api.anthropic.com"], ["openrouter", "OpenRouter", "openrouter.ai/api/v1"], ["other", "Other service", () => otherBase() || "the address you type"], ["local", "On this PC", () => String(store.get("aiLocalUrl", "") || "http://127.0.0.1:11434").replace(/^https?:\/\//, "") + " (Ollama)"]];
+/* what each switch stops in this app: beside the choice, and in the pop-up before it goes off */
+function netStops() {
+  const L = [];
+  L.push("Game covers and the newest list of known fixes",
+    "✨ AI through Claude, OpenRouter and Other service (On this PC (Ollama) still works)", "Find fixes on the web");
+  L.push("Not stopped by this: Watch my internet keeps checking your connection (its own switch under PC and internet), and Check for updates keeps its own switches under Updates");
+  return L;
+}
+const aiStops = () => ["✨ Explain on a crash report, and Explain each report by itself", "✨ Ask about it on the PC tab", "Find fixes (asks the AI, with a web search)", "Nothing is sent to any AI; the internet features without AI keep working", "Still works: everything else in the app"];
+function offAsk(title, list) {
+  return new Promise((res) => {
+    const o = el("div", "agoff"); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
+    const c = o.appendChild(el("div", "agoffc")); c.appendChild(el("h3", null, title)); c.appendChild(el("p", null, "This is what stops, until you turn it back on here:"));
+    const ul = c.appendChild(el("ul")); for (const x of list) ul.appendChild(el("li", null, x));
+    const row = c.appendChild(el("div", "row")); row.style.justifyContent = "flex-end";
+    const done = (v) => { o.remove(); removeEventListener("keydown", k); res(v); }, k = (e) => { if (e.key === "Escape") done(false); };
+    row.appendChild(btn("ghost", "Keep it on", () => done(false))); row.appendChild(btn("ghost dng", "Turn it off", () => done(true)));
+    o.onclick = (e) => { if (e.target === o) done(false); }; addEventListener("keydown", k); document.body.appendChild(o);
+    setTimeout(() => { try { row.firstChild.focus(); } catch (e) {} }, 0);
+  });
+}
 function drawAi() {
   const p = aiProv();
+  const n = netOn(); $("netOn").checked = n;
+  $("netHint").textContent = n ? "On: the features listed on the right can go online, only when they say so." : "Off: nothing in this app goes online by itself; only On this PC (Ollama) can still answer ✨.";
+  for (const r of document.querySelectorAll('#aiProvs input[name="aiProv"]')) { const lab = r.closest("label"); if (lab) lab.style.opacity = !n && !["off", "local"].includes(r.value) ? ".45" : ""; }
+  $("netList").textContent = ""; for (const x of netStops()) $("netList").appendChild(el("li", null, x));
+  $("aiList").textContent = ""; for (const x of aiStops().slice(0, 3)) $("aiList").appendChild(el("li", null, x));
+  { const tr = $("aiTest").closest(".row"); if (tr) tr.hidden = p === "off"; const au = $("aiAuto").closest("label"); if (au) au.hidden = p === "off"; }
   for (const r of document.querySelectorAll('#aiProvs input[name="aiProv"]')) r.checked = r.value === p;
   for (const f of document.querySelectorAll("#aiRest .ai-f")) f.hidden = f.dataset.p !== p;
   $("aiAddr").textContent = "";
@@ -1149,7 +1268,13 @@ function drawAi() {
   if (p === "openrouter") orModels();
   if (OPEN) drawReport();
 }
-for (const r of document.querySelectorAll('#aiProvs input[name="aiProv"]')) r.onchange = () => { if (r.checked) { store.set("aiProv", r.value); $("aiTestOut").textContent = ""; drawAi(); } };
+for (const r of document.querySelectorAll('#aiProvs input[name="aiProv"]')) r.onchange = async () => { if (!r.checked) return;
+  if (r.value === "off" && aiShown() && !(await offAsk("Turn AI off in this app?", aiStops()))) { drawAi(); return; }
+  store.set("aiProv", r.value); $("aiTestOut").textContent = ""; if (r.value === "off") for (const id of ["aiAuto", "aiOrWeb"]) { const c = $(id); if (c && c.checked) c.click(); }
+  drawAi(); if (window.agPcRedraw) window.agPcRedraw(); };
+$("netOn").onchange = async () => { const on = $("netOn").checked;
+  if (!on) { $("netOn").checked = true; if (!(await offAsk("Turn the internet off in this app?", netStops()))) return; }
+  store.set("aiNet", on); netMark(); drawAi(); if (window.agPcRedraw) window.agPcRedraw(); };
 const aiField = (id, key, after) => { const x = $(id); if (!x) return; x.value = store.get(key, "") || ""; x.onchange = () => { store.set(key, x.value.trim()); if (after) after(); else drawAi(); }; };
 aiField("aiKey", "aiKey"); aiField("aiOrKey", "aiOrKey"); aiField("aiOtherUrl", "aiOtherUrl"); aiField("aiOtherKey", "aiOtherKey"); aiField("aiOtherModel", "aiOtherModel"); aiField("aiLocalModel", "aiLocalModel"); aiField("aiLocalUrl", "aiLocalUrl");
 $("aiModel").value = store.get("aiModel", "claude-sonnet-5-5"); $("aiModel").onchange = () => store.set("aiModel", $("aiModel").value);
@@ -1157,19 +1282,25 @@ $("aiOrGet").onclick = () => window.native.openUrl("https://openrouter.ai/settin
 $("aiOrWeb").checked = store.get("aiOrWeb", false) === true; $("aiOrWeb").onchange = () => { store.set("aiOrWeb", $("aiOrWeb").checked); if (OPEN) drawReport(); };
 $("aiOrFree").checked = store.get("aiOrFree", false) === true; $("aiOrFree").onchange = () => { store.set("aiOrFree", $("aiOrFree").checked); drawOrList(); };
 $("aiOrQ").oninput = () => drawOrList();
+$("aiOrSort").onchange = () => { store.set("aiOrSort", $("aiOrSort").value); drawOrList(); };
 // OpenRouter's list of models: read once each time the app opens (no key sent), searchable, free ones marked
 let OR_LIST = null, OR_BUSY = false;
-async function orModels() { if (OR_LIST || OR_BUSY || !window.native.aiModels) { drawOrList(); return; } OR_BUSY = true; const r = await window.native.aiModels(); OR_BUSY = false; if (r && r.ok) OR_LIST = r.list.sort((a, b) => (b.free - a.free) || a.name.localeCompare(b.name)); else $("aiOrList").innerHTML = `<div class="kv" style="padding:8px 10px">${(r && r.error) || "Couldn't read OpenRouter's list."}</div>`; drawOrList(); }
+async function orModels() { if (OR_LIST || OR_BUSY || !window.native.aiModels) { drawOrList(); return; } OR_BUSY = true; const r = await window.native.aiModels(); OR_BUSY = false; if (r && r.ok) OR_LIST = r.list; else $("aiOrList").innerHTML = `<div class="kv" style="padding:8px 10px">${(r && r.error) || "Couldn't read OpenRouter's list."}</div>`; drawOrList(); }
 function drawOrList() {
   const box = $("aiOrList"), cur = String(store.get("aiOrModel", "") || ""); if (!OR_LIST) return;
   const q = String($("aiOrQ").value || "").toLowerCase().trim(), free = $("aiOrFree").checked;
   const price = (m) => m.free ? "" : m.inM == null ? "" : "$" + (m.inM < 1 ? m.inM.toFixed(2) : m.inM.toFixed(1)) + " / $" + (m.outM < 1 ? m.outM.toFixed(2) : m.outM.toFixed(1)) + " per M";
-  const rows = OR_LIST.filter((m) => (!free || m.free) && (!q || (m.name + " " + m.id).toLowerCase().includes(q))).slice(0, 200);
+  // context: how much text the model reads in one question ("128k", "1M", "1.05M" tokens), always with its word beside it
+  const ctxOf = (m) => !m.ctx ? "" : m.ctx >= 1e6 ? String(+(m.ctx / 1e6).toFixed(2)) + "M" : Math.round(m.ctx / 1000) + "k";
+  const sort = String(store.get("aiOrSort", "free")), byName = (a, b) => a.name.localeCompare(b.name), cost = (m) => m.free ? 0 : m.inM == null ? Infinity : m.inM + (m.outM || 0);
+  const ORD = { free: (a, b) => (b.free - a.free) || byName(a, b), ctx: (a, b) => (b.ctx - a.ctx) || (b.free - a.free) || byName(a, b), cheap: (a, b) => (cost(a) - cost(b)) || (b.ctx - a.ctx) || byName(a, b), name: byName };
+  $("aiOrSort").value = ORD[sort] ? sort : "free";
+  const rows = OR_LIST.filter((m) => (!free || m.free) && (!q || (m.name + " " + m.id).toLowerCase().includes(q))).sort(ORD[sort] || ORD.free).slice(0, 200);
   box.textContent = "";
   if (!rows.length) { box.appendChild(el("div", "kv", "No model matches.")).style.padding = "8px 10px"; }
-  for (const m of rows) { const b = el("button", m.id === cur ? "on" : ""); b.type = "button"; b.title = m.id; b.appendChild(el("span", null, m.name)); b.appendChild(el("small", m.free ? "fr" : "", m.free ? "Free" : price(m))); b.appendChild(el("small", null, m.ctx ? Math.round(m.ctx / 1000) + "k" : "")); b.onclick = () => { store.set("aiOrModel", m.id); drawOrList(); drawAi(); }; box.appendChild(b); }
+  for (const m of rows) { const b = el("button", m.id === cur ? "on" : ""); b.type = "button"; b.appendChild(el("span", null, m.name)).title = m.id; const pr = b.appendChild(el("small", m.free ? "fr" : "", m.free ? tl("Free of charge") : price(m))); if (m.free) { pr.setAttribute("data-no-t", ""); if (pr.textContent === "Free of charge") pr.textContent = "Free"; } const cx = b.appendChild(el("small", "cx", m.ctx ? ctxOf(m) + " context" : "")); if (m.ctx) cx.title = "Reads up to " + m.ctx.toLocaleString() + " tokens in one question"; b.onclick = () => { store.set("aiOrModel", m.id); drawOrList(); drawAi(); }; box.appendChild(b); }
   const m = OR_LIST.find((x) => x.id === cur);
-  $("aiOrPick").textContent = cur ? "Chosen: " + (m ? m.name + (m.free ? " (free)" : " (paid: " + price(m) + " tokens in / out)") : cur) : "Pick a model in the list.";
+  $("aiOrPick").textContent = cur ? tl("Chosen: {1}", m ? m.name + " (" + (m.free ? tl("free of charge") : tl("paid: {1} tokens in / out", price(m))) + ")" + (m.ctx ? " · " + tl("{1} context", ctxOf(m)) : "") : cur) : "Pick a model in the list.";
 }
 $("aiTest").onclick = guard(async () => {
   if (!aiReady()) { $("aiTestOut").textContent = "Fill in the fields above first."; return; }
@@ -1184,6 +1315,7 @@ drawAi();
 $("bFolder").onclick = () => N && N.folder("");
 // Settings → AI → "Show AI features": only in public copies; off hides the rest of the AI settings and every AI button
 (function aiSwitch() {
+  return;          // replaced by Off at the top of the AI list (owner 12-08); kept off
   if (!CFG.share) return;
   const row = $("aiShowRow"), box = $("aiShow"), rest = $("aiRest"); if (!row || !box || !rest) return;
   const draw = () => { const on = aiShown(); box.checked = on; rest.hidden = !on; };
@@ -1193,7 +1325,7 @@ $("bFolder").onclick = () => N && N.folder("");
 })();
 
 /* ---------------------------------------------------------------- wiring */
-function show(tab) { if (tab !== "rep" && repOpen) { repOpen = false; repQuery = ""; drawReports(); } for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.tab === tab); for (const b of $("tabs").querySelectorAll("button[data-tab]")) { const t = $("tab-" + b.dataset.tab); if (t) t.hidden = b.dataset.tab !== tab; } if (tab === "scan" && window.gsShown) window.gsShown(); if (tab === "pc" && window.pcShown) window.pcShown(); if (tab === "rep") { boardAuto(); fitRl3(); } }
+function show(tab) { if (tab !== "rep" && repOpen) { repOpen = false; repQuery = ""; drawReports(); } for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.tab === tab); for (const b of $("tabs").querySelectorAll("button[data-tab]")) { const t = $("tab-" + b.dataset.tab); if (t) t.hidden = b.dataset.tab !== tab; } if (tab === "scan" && window.gsShown) window.gsShown(); if (tab === "gset" && window.gtShown) window.gtShown(); if (tab === "pc" && window.pcShown) window.pcShown(); if (tab === "rep") { boardAuto(); fitRl3(); } }
 window.show = show;
 $("tabs").onclick = (e) => { const b = e.target.closest("button[data-tab]"); if (!b) return; if (b.dataset.tab === "rep" && !$("tab-rep").hidden) { if (OPEN) closeReport(true); else REPLIST = false; } show(b.dataset.tab); };
 $("bAddRun").onclick = guard(pick); $("pickClose").onclick = () => ($("picker").hidden = true);
@@ -1236,6 +1368,7 @@ window.__agBack = () => { if (!$("viewer").hidden) { $("viewBack").click(); retu
 /* Built from the groups on the page (so a group added later shows up by itself); it follows the page while you scroll,
    marks the group in view, and a click jumps to that group. Same as aGoldenHub's Settings. */
 (function () {
+  return;          // replaced by the shared kit (setlook.html: the same list and order in every app, owner 12-08)
   const root = document.getElementById("tab-set"); if (!root) return;
   const E = (t) => String(t).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
   const rail = document.createElement("nav"); rail.id = "setRail"; rail.setAttribute("aria-label", "Settings groups"); rail.setAttribute("data-ag-nocols", "");

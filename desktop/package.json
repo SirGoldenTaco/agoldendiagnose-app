@@ -30,6 +30,7 @@
       "danger.js",
       "i18n-main.js",
       "watch.js",
+      "gamesettings.js",
       "pc.js",
       "linux-helper.js",
       "linux-runs.js",

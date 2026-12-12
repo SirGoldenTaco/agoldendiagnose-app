@@ -2,8 +2,17 @@
 // starts (apps it opens, tools, games) takes this app's file for its own
 require("./self").clean();
 const tt = (s) => { try { return require("./i18n-main").t(s); } catch { return s; } };      // the app's language (kit i18n-main.js)
-const { app, BrowserWindow, ipcMain, net, shell, clipboard } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, clipboard } = require("electron");
 app.on("session-created", (s) => { try { s.setSpellCheckerEnabled(false); s.setSpellCheckerLanguages([]); } catch (e) {} });   // no spelling dictionary downloaded from Google
+/* Settings → AI/Internet → Internet off (owner 12-08): every address outside this PC is refused, except this app's own
+   update check and download (they have their own switches under Updates). The page marks it in the app's vault. */
+{
+  const fs = require("fs"), path = require("path"), _fetch = global.fetch;
+  const off = () => { try { const v = JSON.parse(fs.readFileSync(path.join(app.getPath("userData"), "vault.json"), "utf8")); return !!(v && v["agnet.off"]); } catch { return false; } };
+  const ok = (u) => /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?(\/|$)/i.test(u) || /^https:\/\/api\.github\.com\/repos\/SirGoldenTaco\/[^/]+\/releases/i.test(u) || /^https:\/\/(objects|release-assets)\.githubusercontent\.com\//i.test(u);
+  if (_fetch) global.fetch = (u, o) => { const s = String((u && u.url) || u); return off() && !ok(s) ? Promise.reject(new Error("Internet is off in this app (Settings → AI/Internet).")) : _fetch(u, o); };
+  global.agNetOff = off;
+}
 /* The folder edition's update, second half (the first half is installZip below). This copy was unpacked into
    <app folder>\_update\new\<name>\ and started from there: it waits for the old copy to close, copies itself over the
    app's folder (the settings folder is elsewhere and isn't touched), starts it, and leaves. It only does this for the
@@ -243,6 +252,7 @@ ipcMain.handle("update-install", async (e) => {
 app.whenReady().then(() => {
   createWindow();
   require("./watch").start({ getWin: () => win, log: (t) => console.log(t) });
+  require("./gamesettings").start({ watch: require("./watch").info(), getWin: () => win });          // the Game settings tab
 });
 app.on("window-all-closed", () => app.quit());
 // the PC's name for the page, only to blank it in update problem reports (never sent anywhere)

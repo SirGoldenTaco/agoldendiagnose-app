@@ -34,6 +34,7 @@ function clip(s, n) {
     0xC0000017: ["Out of memory", "Windows had no memory left to give the game"],
     0xC000012D: ["Out of virtual memory", "Windows ran out of memory + page file (the page file is too small or the drive is full)"],
     0xC000009A: ["Out of system resources", "Windows ran out of a system resource"],
+    0xC0000906: ["Blocked by an antivirus", "Windows Security (or another antivirus) blocked a file the game needed, thinking it was harmful"],
     0xC0000006: ["Couldn't read from the drive", "Windows failed to read part of the game from the drive (drive problem, or damaged files)"],
     0xE06D7363: ["Unhandled C++ exception", "the game hit an error it had no code to deal with"],
     0xE0434352: ["Unhandled .NET exception", "the game hit an error it had no code to deal with"],
@@ -205,6 +206,7 @@ function clip(s, n) {
         else if (mod.kind === "runtime") tip("Repair the .NET / Visual C++ runtimes and verify the game's files.");
       }
       if (errCode === 0xC0000135 || errCode === 0xC0000139 || errCode === 0xC000007B || errCode === 0xC0000142 || sxs) tip("Install or repair the Visual C++ Redistributables (2015-2022, x64 and x86) and DirectX End-User Runtime, then verify the game's files.");
+      if (errCode === 0xC0000906 || code === 0xC0000906) tip("Open Windows Security → Virus & threat protection → Protection history: if a file of the game was blocked or quarantined, verify the game's files; only if you trust where it came from, allow it there.");
       if (errCode === 0xC0000006) tip("Check the drive the game is on (chkdsk, SMART health) and verify the game's files: Windows couldn't read part of the game.");
       if (errCode === 0xC000001D || errCode === 0xC0000096 || errCode === 0xC0000374 || whea.length) tip("Rule out unstable hardware: turn off CPU / memory overclocks (XMP/EXPO, undervolts) for a test.");
       if (!mod || mod.kind === "game" || mod.kind === "windows" || mod.kind === "engine" || mod.kind === "other") { tip("Verify the game's files in its launcher, and remove mods for a test."); tip("Turn off overlays and background tools, then update the graphics driver."); tip("If it keeps crashing the same way, send this report to the game's support: the crash is most likely a bug on their side."); }

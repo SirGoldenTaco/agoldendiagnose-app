@@ -126,7 +126,7 @@ function pathOf(pid) {
 }
 function snapshot() {          // every program running: [{pid, name, threads}]
   const out = [], s = f.CreateToolhelp32Snapshot(2, 0); if (isBad(s)) return out;
-  try { const e = { dwSize: koffi.sizeof(PROCESSENTRY32W) }; if (f.Process32FirstW(s, e)) do { out.push({ pid: e.th32ProcessID, name: String(e.szExeFile || ""), threads: e.cntThreads }); e.dwSize = koffi.sizeof(PROCESSENTRY32W); } while (f.Process32NextW(s, e)); } finally { f.CloseHandle(s); }
+  try { const e = { dwSize: koffi.sizeof(PROCESSENTRY32W) }; if (f.Process32FirstW(s, e)) do { out.push({ pid: e.th32ProcessID, ppid: e.th32ParentProcessID, name: String(e.szExeFile || ""), threads: e.cntThreads }); e.dwSize = koffi.sizeof(PROCESSENTRY32W); } while (f.Process32NextW(s, e)); } finally { f.CloseHandle(s); }
   return out;
 }
 function windows() {          // pid -> its main visible window and title
@@ -177,7 +177,7 @@ function times(h) { const c = [0n], x = [0n], k = [0n], u = [0n]; return f.GetPr
 /* ------------------------------------------------------------------ watching */
 const watched = new Map(), seen = new Set(), noPath = new Map();
 let watchNames = new Set(), ignoreNames = new Set(), autoGames = true, interval = 2000;
-function attach(pid, why) {
+function attach(pid, why, ppid) {
   if (watched.has(pid)) return true;
   const h = f.OpenProcess(QUERY_LIMITED | SYNCHRONIZE, false, pid); if (isBad(h)) return false;
   const b = Buffer.alloc(2048), n = [1024], p = f.QueryFullProcessImageNameW(h, 0, b, n) ? w16(b, n[0] * 2) : "";
@@ -185,7 +185,7 @@ function attach(pid, why) {
   const w = { pid, h, path: p, name: path.basename(p), startMs: start, lastCpu: t ? t.cpu : 0n, lastWall: now(), hwnd: null, hungSince: 0, hungTotal: 0, winTries: 0, winLast: 0, winFit: 0 };
   watched.set(pid, w);
   const win = windows().get(pid);
-  send({ ev: "found", pid, name: w.name, path: p, startMs: start, title: win ? win.title : "", why });
+  send({ ev: "found", pid, ppid: ppid || 0, name: w.name, path: p, startMs: start, title: win ? win.title : "", why });
   return true;
 }
 function detach(pid) { const w = watched.get(pid); if (w) { try { f.CloseHandle(w.h); } catch {} watched.delete(pid); } }
@@ -258,7 +258,7 @@ function tick() {
         noPath.delete(pid);
         if (!looksLikeGame(p, name)) { seen.add(pid); continue; }
       }
-      seen.add(pid); attach(pid, named ? "listed" : "library");
+      seen.add(pid); attach(pid, named ? "listed" : "library", e.ppid);
     }
     for (const p of [...seen]) if (!alive.has(p)) seen.delete(p);
   }

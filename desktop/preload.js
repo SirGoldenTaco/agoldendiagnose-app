@@ -32,6 +32,7 @@ contextBridge.exposeInMainWorld("native", {
     art: (key) => ipcRenderer.invoke("diag-art", key),
     cover: (a) => ipcRenderer.invoke("diag-cover", a),
     pcgwfind: (term) => ipcRenderer.invoke("diag-pcgwfind", term),
+    gset: (what, a) => ipcRenderer.invoke("diag-gset", what, a),
     linux: (what, a) => ipcRenderer.invoke("diag-linux", what, a),
     on: (ch, cb) => { if (/^diag-(update|live|report-ready|open|building|log|closed|note)$|^pc-(update|live|open)$/.test(ch)) ipcRenderer.on(ch, (_e, a) => cb(a)); },
   },

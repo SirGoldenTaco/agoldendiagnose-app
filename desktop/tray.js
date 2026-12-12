@@ -182,6 +182,26 @@ EXT.appdir = async (v) => {
   if (v === "open") { try { await require("electron").shell.openPath(d); } catch {} }
   return { dir: d };
 };
+/* The start setup's "Bring settings from another aGolden app": each app keeps its look (theme, language, the aGoldenHub
+   bar, and its Window switches) in <app>\Settings\look.json; "list" reads the other aGolden apps' ones on this computer.
+   Only those folders are read, and nothing leaves the computer. */
+EXT.look = async (v) => {
+  let H; try { H = require("./home"); } catch { return v === "list" ? [] : null; }
+  let base = "", me = ""; try { base = H.base(); me = path.basename(H.dir()); } catch { return v === "list" ? [] : null; }
+  if (v === "list") {
+    const out = []; let all = []; try { all = fs.readdirSync(base); } catch {}
+    for (const d of all) { if (d === me) continue; try { const j = JSON.parse(fs.readFileSync(path.join(base, d, "Settings", "look.json"), "utf8")); if (j && j.at) out.push(Object.assign({}, j, { app: d })); } catch {} }
+    return out.sort((a, b) => b.at - a.at).slice(0, 12);
+  }
+  if (!v || typeof v !== "object") return null;
+  const j = { name: String(v.name || me).slice(0, 60), theme: ["light", "dark", "amoled"].includes(v.theme) ? v.theme : undefined,
+    lang: typeof v.lang === "string" && /^[A-Za-z-]{2,10}$/.test(v.lang) ? v.lang : undefined, hubbar: typeof v.hubbar === "boolean" ? v.hubbar : undefined,
+    win: { min: on, close: closeOn, ask: ask && !noAsk } };
+  const f = path.join(base, me, "Settings", "look.json");
+  try { const old = JSON.parse(fs.readFileSync(f, "utf8")); delete old.at; if (JSON.stringify(old) === JSON.stringify(JSON.parse(JSON.stringify(j)))) return true; } catch {}
+  try { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(Object.assign({}, j, { at: Date.now() }))); } catch { return false; }
+  return true;
+};
 let wired = false;
 /* attach(window, { name, tray: () => the app's own tray icon or null, ui: { row, spots: [[selector, "append" | "after" | "after:<closest>"]] } }) */
 /* Where the window was: reopening the app puts it back on the same monitor, at the same place and size (and maximized

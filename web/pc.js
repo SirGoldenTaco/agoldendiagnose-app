@@ -43,9 +43,9 @@
     const ks = PARTKINDS[which] || [], list = (PS ? PS.incidents : []).filter((i) => ks.includes(i.kind) && (!match || match(i)));
     const now = list.find((i) => i.open); if (now) return ["bad", now.title];
     const last = list.filter((i) => !i.dismissed && Date.now() - (i.at || i.t) < 7 * 864e5).sort((a, b) => (b.at || b.t) - (a.at || a.t))[0];
-    return last ? ["warn", last.title, ago(last.at || last.t)] : ["ok", "Fine"];
+    return last ? ["warn", last.title, ago(last.at || last.t), "Earlier"] : ["ok", "Fine"];
   }
-  function setState(box, st) { box.textContent = ""; box.className = "pst s-" + st[0]; box.appendChild(el("i")); box.appendChild(el("span", null, st[1])); if (st[2]) box.appendChild(el("small", null, st[2])); box.title = st[1]; }
+  function setState(box, st) { box.textContent = ""; box.className = "pst s-" + st[0]; box.appendChild(el("i")); if (st[3]) box.appendChild(el("small", "was", st[3])); box.appendChild(el("span", null, st[1])); box.classList.toggle("past", !!st[3]); if (st[2]) box.appendChild(el("small", null, st[2])); box.title = st[1]; }
   function setTile(id, label, big, rows, cls, which) {
     const t = tile(id, label, which); t.querySelector(".big").textContent = big; t.className = "pctile prow" + (cls ? " " + cls : "") + (which && which === SEL ? " sel" : "");
     const list = (Array.isArray(rows) ? rows : [["", rows || ""]]).filter(([k, v]) => v !== "" && v != null); t._rows = list;

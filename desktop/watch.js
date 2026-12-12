@@ -177,6 +177,11 @@ async function onFound(o) {
   s.folder = again ? again.folder : path.join(DATA, safe(g.name), stamp(s.start));
   try { fs.mkdirSync(s.folder, { recursive: true }); fs.writeFileSync(path.join(s.folder, "live.json"), JSON.stringify({ open: true, pid: s.pid, exe: s.exe, path: s.path, dir: s.dir, start: s.start, key, prefix: s.prefix, wine: s.wine })); } catch (e) { log("couldn't make the report folder: " + e.message); }
   try { s.tl = fs.createWriteStream(path.join(s.folder, "timeline.jsonl"), { flags: "a" }); } catch {}
+  // a game started by its own small starter program (an .exe of the same name, often in the game's main folder, which
+  // only starts the real one in a subfolder and waits): the two are one game. The starter is marked so it makes no
+  // report of its own: its readings are a few MB and no processor, which would look like the game's own.
+  const par = o.ppid ? live.get(o.ppid) : null;
+  if (par && par.key === key && String(par.exe).toLowerCase() === String(o.name).toLowerCase()) { par.starterOf = o.pid; s.starter = o.ppid; alog(`${o.name} (pid ${o.pid}) was started by ${par.exe} (pid ${o.ppid}) of the same game: that one is treated as its starter`); }
   live.set(o.pid, s);
   log("watching " + o.name + " (pid " + o.pid + ", " + o.why + ")");
   tell("diag-update");
@@ -217,6 +222,7 @@ async function onExit(o) {
   live.delete(o.pid); try { if (s.tl) s.tl.end(); } catch {}
   tell("diag-update");
   log(s.exe + " ended, code " + o.code + (o.hungMs ? ", not responding for " + o.hungMs + " ms" : ""));
+  if (s.starterOf) { alog(`${s.exe} (pid ${s.pid}) ended, code ${A.hex(o.code)}: it only started the game (pid ${s.starterOf}), so it makes no report of its own`); try { fs.rmSync(s.folder, { recursive: true, force: true }); } catch {} return; }
   try { await finish(s, await exitOf(s, o), o.t || Date.now()); if (s.run) RUN.done(s.run); } catch (e) { log("report failed: " + (e && e.stack ? e.stack : e)); alog("report for " + s.exe + " failed: " + (e && e.stack ? e.stack : e)); tell("diag-closed", { name: s.exe, error: String((e && e.message) || e).slice(0, 200) }); }
 }
 async function exitOf(s, o) {
@@ -336,12 +342,18 @@ async function finish(s, exit, end) {
   found = found.slice(0, 60);
   const runLog = s.run && RUN ? RUN.files(s.run) : []; found = runLog.concat(found);          // what the game printed (launch option)
   const filesDir = path.join(s.folder, "files");
+  const sameDumps = [];
+  // a crash dump an earlier report of this game already holds (same file, same size, same time) is not copied again
+  { const had = new Map(); for (const r of listReports().filter((r) => r.exe && keyOf(r.exe) === keyOf(s.exe)).slice(0, 10)) { try { for (const f of JSON.parse(fs.readFileSync(path.join(folderOf(r.id), "report.json"), "utf8")).files || []) if ((f.name || /removed to save space/.test(f.skipped || "")) && /\.(dmp|mdmp|hdmp)$/i.test(f.name || f.orig || "")) had.set(String(f.orig).toLowerCase() + "|" + f.size + "|" + f.mtime, r.id); } catch {} }
+    if (had.size) found = found.filter((f) => { const k = String(f.path).toLowerCase() + "|" + f.size + "|" + Math.round(f.mtime || 0); if (!had.has(k)) return true; sameDumps.push(f); return false; }); }
   const cp = found.length ? await ask("copy", { files: found, dest: filesDir, maxBytes: 400e6, tailBytes: 4e6 }, 120000) : { files: [] };
   for (const f of (cp && cp.files) || []) if (runLog.some((x) => x.path === f.orig) && f.name) { try { fs.renameSync(path.join(filesDir, f.name), path.join(filesDir, "game console.log")); f.name = "game console.log"; } catch {} }
-  const files = ((cp && cp.files) || []).map((f) => ({ name: f.name, orig: f.orig, size: f.size, mtime: f.mtime || 0, kind: f.kind || "log", cut: !!f.cut, skipped: f.skipped || "" }));
+  const files = ((cp && cp.files) || []).map((f) => ({ name: f.name, orig: f.orig, size: f.size, mtime: f.mtime || 0, kind: f.kind || "log", cut: !!f.cut, skipped: f.skipped || "" }))
+    .concat(sameDumps.map((f) => ({ name: "", orig: f.path, size: f.size, mtime: Math.round(f.mtime || 0), kind: f.kind || "dump", cut: false, skipped: "same crash dump as an earlier report: not copied again (read where it is)" })));
   // crash dumps: what and where
   const dumps = [];
   for (const f of files) if (f.name && /\.(dmp|mdmp)$/i.test(f.name)) { const d = await ask("dump", { path: path.join(filesDir, f.name) }, 20000); if (d && d.ok) dumps.push(Object.assign({ name: f.name }, d, { modules: undefined, re: undefined })); }
+  for (const f of sameDumps) if (/\.(dmp|mdmp)$/i.test(f.path)) { const d = await ask("dump", { path: f.path }, 20000); if (d && d.ok) dumps.push(Object.assign({ name: path.basename(f.path) }, d, { modules: undefined, re: undefined })); }
   // the lines that matter in the text logs
   const logHits = [];
   for (const f of files) { if (!f.name || !isText(f.name) || logHits.length > 80) continue; const hits = A.scanLog(readText(path.join(filesDir, f.name), 5e6), 12, 5000); for (const h of hits) logHits.push(Object.assign({ file: f.name }, h)); f.hits = hits.length; }
@@ -379,7 +391,27 @@ function listReports() {
     for (const d of subs) { try { out.push(JSON.parse(fs.readFileSync(path.join(gd, d, "head.json"), "utf8"))); } catch {} } } } catch {}
   return out.sort((a, b) => b.end - a.end);
 }
-function prune(g) { const mine = listReports().filter((r) => r.exe && keyOf(r.exe) === keyOf(g.exe)); for (const r of mine.slice(Math.max(3, CFG.keep || 25))) { try { fs.rmSync(folderOf(r.id), { recursive: true, force: true }); } catch {} } }
+const BIG_DUMP = 32 * 1048576, SPACE_DEF = 0;      // MB; the shared copy starts with no limit (SPACE_DEF = 0)
+function prune(g) { const mine = listReports().filter((r) => r.exe && keyOf(r.exe) === keyOf(g.exe)); for (const r of mine.slice(Math.max(3, CFG.keep || 25))) { try { fs.rmSync(folderOf(r.id), { recursive: true, force: true }); } catch {} }
+  for (const r of mine.slice(2)) dropBigDumps(r.id);
+  trimSpace(); }
+/** Removes the big crash dumps of a report (what they said stays in the report) */
+function dropBigDumps(id) {
+  try { const dir = folderOf(id), rp = path.join(dir, "report.json"), rep = JSON.parse(fs.readFileSync(rp, "utf8")); let changed = false;
+    for (const f of rep.files || []) { if (!f.name || !/\.(dmp|mdmp|hdmp)$/i.test(f.name)) continue; const fp = path.join(dir, "files", f.name); let st; try { st = fs.statSync(fp); } catch { continue; } if (st.size < BIG_DUMP) continue;
+      try { fs.unlinkSync(fp); f.skipped = "removed to save space (" + Math.floor(st.size / 1048576) + " MB); what it said is kept in this report"; f.name = ""; changed = true; } catch {} }
+    if (changed) { fs.writeFileSync(rp, JSON.stringify(rep)); try { const hp = path.join(dir, "head.json"), h = JSON.parse(fs.readFileSync(hp, "utf8")); h.files = (rep.files || []).filter((f) => f.name).length; fs.writeFileSync(hp, JSON.stringify(h)); } catch {} }
+  } catch {} }
+/** On start: the same rules for reports made before them (big dumps only in each game's newest 2 reports, the space limit) */
+function cleanAll() { const by = {}; for (const r of listReports()) { const k = r.key || keyOf(r.exe || ""); (by[k] = by[k] || []).push(r); } for (const k in by) for (const r of by[k].slice(2)) dropBigDumps(r.id); trimSpace(); }
+function dirSize(d) { let n = 0; try { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); try { n += e.isDirectory() ? dirSize(p) : fs.statSync(p).size; } catch {} } } catch {} return n; }
+/** All reports together stay under the space limit (Settings → Crash reports): big dumps go first, oldest first, then the oldest reports; the newest report of each game is kept */
+function trimSpace() {
+  const lim = (CFG.space == null ? SPACE_DEF : CFG.space | 0) * 1048576; if (!lim) return;
+  const all = listReports(); let used = all.reduce((t, r) => { try { return t + dirSize(folderOf(r.id)); } catch { return t; } }, 0); if (used <= lim) return;
+  const old = all.slice().reverse(), newest = new Set(); for (const r of all) { const k = r.key || keyOf(r.exe || ""); if (!newest.has(k)) { newest.add(k); r._keep = true; } }
+  for (const r of old) { if (used <= lim) return; let b; try { b = dirSize(folderOf(r.id)); } catch { continue; } dropBigDumps(r.id); try { used -= b - dirSize(folderOf(r.id)); } catch {} }
+  for (const r of old) { if (used <= lim) return; if (r._keep) continue; try { const f = folderOf(r.id), b = dirSize(f); fs.rmSync(f, { recursive: true, force: true }); used -= b; } catch {} } }
 function folderOf(id) { const f = path.resolve(DATA, String(id || "")); if (!f.toLowerCase().startsWith(path.resolve(DATA).toLowerCase() + path.sep) || /(^|[\\/])\.\.([\\/]|$)/.test(String(id))) throw new Error("bad report"); return f; }
 
 /* ---------------------------------------------------------------- what the page can ask */
@@ -390,10 +422,12 @@ function state() {
     return { key, exe: g.exe, name: g.name, steam: g.steam || "", cover: !!g.cover, pcgw: g.pcgw || "", path: g.path || "", watch: g.watch !== false, how: g.how || "", lastSeen: g.lastSeen || 0, sessions: g.sessions || 0, hist: Array.isArray(g.hist) ? g.hist.slice(-30) : [], reports: rs.length, last: rs[0] ? { id: rs[0].id, kind: rs[0].kind, title: rs[0].title, end: rs[0].end } : null,
       running: s ? { pid: s.pid, since: s.start, title: s.title, cpu: s.last ? s.last.cpu : -1, pm: s.last ? s.last.pm : -1, gpu: s.last ? s.last.gpu : -1, vram: s.last ? s.last.vram : -1, gt: s.last ? s.last.gt : -1, hung: s.last ? s.last.hung : 0 } : null };
   }).sort((a, b) => (!!b.running - !!a.running) || (b.lastSeen - a.lastSeen));
-  return { ok: process.platform === "win32" || LINUX, helper: helperOk, games, reports: reports.slice(0, 300), settings: { auto: CFG.auto, keepNormal: CFG.keepNormal, keep: CFG.keep, interval: CFG.interval, notify: CFG.notify, startup: CFG.startup, covers: CFG.covers !== false }, ignore: CFG.ignore, folder: DATA };
+  return { ok: process.platform === "win32" || LINUX, helper: helperOk, games, reports: reports.slice(0, 300), settings: { auto: CFG.auto, keepNormal: CFG.keepNormal, keep: CFG.keep, space: CFG.space == null ? SPACE_DEF : CFG.space, interval: CFG.interval, notify: CFG.notify, startup: CFG.startup, covers: CFG.covers !== false }, ignore: CFG.ignore, folder: DATA };
 }
 function applyStartup() { try { AUTOSTART.set(app, !!CFG.startup || !!(CFG.pc && CFG.pc.keepAlive)); } catch {} }
 let quitting = false;
+// the Game settings tab (gamesettings.js) reads the Games list and the app's folder from here
+exports.info = () => ({ SHARED, DATA, state });
 exports.start = function (o) {
   getWin = o.getWin; log = o.log || (() => {});
   try { fs.mkdirSync(DATA, { recursive: true }); } catch {}
@@ -419,6 +453,7 @@ exports.start = function (o) {
     if (typeof a.watch === "boolean") { g.watch = a.watch; if (!a.watch) for (const s of [...live.values()]) if (s.key === a.key) { ask("detach", { pid: s.pid }); lose(s); try { fs.rmSync(s.folder, { recursive: true, force: true }); } catch {} } }
     if (typeof a.name === "string" && a.name.trim() && a.name.trim().slice(0, 60) !== g.name) {
       g.name = a.name.trim().slice(0, 60); g.named = true;
+      if (g.art && !g.art.u && !g.art.sid) delete g.art;        // a cover that wasn't found under the old name is looked for again under the new one
       // the reports already made for this program take the new name too (their folders stay where they are), so the
       // lists, the searches and the look-ups all speak of the same game
       for (const h of listReports().filter((x) => (x.key || keyOf(x.exe)) === a.key)) { try { const f = folderOf(h.id);
@@ -441,7 +476,8 @@ exports.start = function (o) {
     saveCfg(); pushWatch(); return { ok: true };
   });
   ipcMain.handle("diag-unignore", (_e, key) => { CFG.ignore = CFG.ignore.filter((x) => x !== key); saveCfg(); pushWatch(); return { ok: true }; });
-  ipcMain.handle("diag-settings", (_e, v) => { for (const k of ["auto", "keepNormal", "notify", "startup", "covers"]) if (typeof v[k] === "boolean") CFG[k] = v[k]; if (v.keep) CFG.keep = Math.max(3, Math.min(200, v.keep | 0)); if (v.interval) CFG.interval = Math.max(1000, Math.min(10000, v.interval | 0)); saveCfg(); pushWatch(); applyStartup(); return state().settings; });
+  setTimeout(() => { try { cleanAll(); } catch (e) { alog("clean: " + e.message); } }, 45000);
+  ipcMain.handle("diag-settings", (_e, v) => { for (const k of ["auto", "keepNormal", "notify", "startup", "covers"]) if (typeof v[k] === "boolean") CFG[k] = v[k]; if (v.keep) CFG.keep = Math.max(3, Math.min(200, v.keep | 0)); if (v.space != null) { CFG.space = Math.max(0, Math.min(102400, v.space | 0)); setTimeout(trimSpace, 50); } if (v.interval) CFG.interval = Math.max(1000, Math.min(10000, v.interval | 0)); saveCfg(); pushWatch(); applyStartup(); return state().settings; });
   ipcMain.handle("diag-report", (_e, id) => {
     try {
       const f = folderOf(id), report = JSON.parse(fs.readFileSync(path.join(f, "report.json"), "utf8"));
@@ -717,10 +753,19 @@ exports.start = function (o) {
     }
     return "";
   }
+  /* The Steam store, by the game's name. Names rarely match letter for letter: the store writes "Forza Horizon 5" where a
+     game calls itself "Forza Horizon5", and uses a long dash or a ™ where the game has a plain one. So both names are
+     compared with everything but letters and digits taken out, and the store is asked twice when needed: with the name
+     as it is, then with spaces put back between words and numbers. Only a name that is the same game is taken (a pack or
+     an add-on with a longer name is not), so a wrong cover is never shown. */
   async function steamNameArt(name) {
-    const clean = (x) => String(x || "").toLowerCase().replace(/[™®©:'’\-_.!,]/g, " ").replace(/\s+/g, " ").trim(), want = clean(name); if (want.length < 2) return "";
-    const j = await artJson("https://store.steampowered.com/api/storesearch/?l=english&cc=CA&term=" + encodeURIComponent(name)).catch(() => null);
-    for (const it of ((j && j.items) || []).slice(0, 8)) if (clean(it.name) === want) return steamCover(String(it.id));
+    const flat = (x) => String(x || "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, ""), want = flat(name); if (want.length < 2) return "";
+    const spaced = String(name || "").replace(/[™®©]/g, " ").replace(/([\p{Ll}])([\p{Lu}\p{N}])/gu, "$1 $2").replace(/(\p{N})(\p{L})/gu, "$1 $2").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    const asks = [String(name || "").trim()]; if (spaced && spaced.toLowerCase() !== asks[0].toLowerCase()) asks.push(spaced);
+    for (const q of asks) {
+      const j = await artJson("https://store.steampowered.com/api/storesearch/?l=english&cc=CA&term=" + encodeURIComponent(q)).catch(() => null);
+      for (const it of ((j && j.items) || []).slice(0, 10)) if (flat(it.name) === want) return steamCover(String(it.id));
+    }
     return "";
   }
   /* Steam keeps every game's library pictures in its own folder (appcache\librarycache): old layout <id>_library_600x900.jpg,
@@ -767,10 +812,11 @@ exports.start = function (o) {
       if (g.art && g.art.sid === sid && (g.art.u || Date.now() - (g.art.at || 0) < 864e5)) return g.art.u || steamCover(sid);
       let u = ""; try { u = await steamRemoteArt(sid); } catch {}
       g.art = { sid, u, at: Date.now() }; saveCfg(true); return u || steamCover(sid); }
-    if (g.art && (g.art.u || Date.now() - (g.art.at || 0) < 7 * 864e5)) return g.art.u || "";
+    // "nothing found" is kept for a week, but only when this way of looking made it (v 2): an older "nothing" is asked again
+    if (g.art && (g.art.u || (g.art.v === 2 && Date.now() - (g.art.at || 0) < 7 * 864e5))) return g.art.u || "";
     let u = ""; try { u = (await epicArt(g)) || (await gogArt(g)) || (await steamNameArt(g.name || "")); } catch {}
     if (u && !/^(https:\/\/|steam:\d+$)/.test(u)) u = "";
-    g.art = { u, at: Date.now() }; saveCfg(true); return u;
+    g.art = { u, at: Date.now(), v: 2 }; saveCfg(true); return u;
   }
   ipcMain.handle("diag-art", (_e, key) => coverOf(String(key || "")));
   ipcMain.handle("diag-cover", async (_e, a) => {
@@ -778,6 +824,19 @@ exports.start = function (o) {
     const f = path.join(COVERS, path.basename(key) + ".jpg");
     if (a.clear) { try { fs.rmSync(f, { force: true }); } catch {} delete g.cover; delete g.art; saveCfg(true); return { ok: true }; }
     const { dialog, nativeImage } = require("electron");
+    /* "Find a cover by name…": the Steam game picked in that list. Its library picture is downloaded once, made small and
+       kept as this game's own cover (the same file as a picture chosen by hand), so nothing is asked online afterwards.
+       Only the cover changes: which game the app takes it for stays as it is. */
+    if (a.steam != null) {
+      const sid = String(a.steam).replace(/\D/g, "").slice(0, 9); if (!sid) return { ok: false, error: "That isn't a Steam game number." };
+      let u = ""; try { u = await steamRemoteArt(sid); } catch {}
+      if (!/^https:\/\/[a-z0-9.-]+\.(steamstatic\.com|steampowered\.com)\//i.test(u)) return { ok: false, error: "Steam has no cover picture for that game." };
+      try { const rr = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (!rr.ok) throw new Error("HTTP " + rr.status);
+        let im2 = nativeImage.createFromBuffer(Buffer.from(await rr.arrayBuffer())); if (im2.isEmpty()) throw new Error("not a picture");
+        const z = im2.getSize(); if (z.width > 600) im2 = im2.resize({ width: 600, quality: "best" });
+        fs.mkdirSync(COVERS, { recursive: true }); fs.writeFileSync(f, im2.toJPEG(88)); g.cover = true; saveCfg(true); return { ok: true };
+      } catch (e) { return { ok: false, error: "The cover couldn't be downloaded (" + clip(e.message, 60) + ")." }; }
+    }
     const r = await dialog.showOpenDialog(getWin(), { title: "Choose a cover picture for " + (g.name || g.exe), properties: ["openFile"], filters: [{ name: "Pictures", extensions: ["jpg", "jpeg", "png", "webp", "bmp", "gif"] }] });
     if (r.canceled || !r.filePaths[0]) return { ok: false, canceled: true };
     let im = nativeImage.createFromPath(r.filePaths[0]); if (im.isEmpty()) return { ok: false, error: "That file couldn't be read as a picture." };
@@ -787,7 +846,7 @@ exports.start = function (o) {
   ipcMain.handle("diag-steamfind", async (_e, term) => {
     const t = clip(term, 80); if (t.length < 2) return { ok: true, items: [] };
     try { const j = await getJson("https://store.steampowered.com/api/storesearch/?cc=us&l=english&term=" + encodeURIComponent(t));
-      return { ok: true, items: (Array.isArray(j.items) ? j.items : []).slice(0, 10).map((x) => ({ id: String(x.id || "").replace(/\D/g, "").slice(0, 9), name: clip(x.name, 100) })).filter((x) => x.id && x.name) };
+      return { ok: true, items: (Array.isArray(j.items) ? j.items : []).slice(0, 10).map((x) => ({ id: String(x.id || "").replace(/\D/g, "").slice(0, 9), name: clip(x.name, 100), img: /^https:\/\/[a-z0-9.-]+\.steamstatic\.com\/[\w./?=&%-]+$/i.test(String(x.tiny_image || "")) ? String(x.tiny_image) : "" })).filter((x) => x.id && x.name) };
     } catch (e) { return { ok: false, error: "Steam's shop couldn't be searched (" + clip(e.message, 60) + "). You can still type the name and the Steam number yourself." }; }
   });
   /* The fix list: advice entries that can be added to between app versions. "Check for new fixes" downloads one small

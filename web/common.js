@@ -87,6 +87,9 @@ async function takeSharedFiles() {
 /* ---------------------------------------------------------------- updates (always at the top) */
 const updUI = { box: null, txt: null, btn: null, go: null, busy: false, latest: "" };
 function showUpd(text, mode) {
+  // the bar under the top row only when there is something to do: an update, or a check that went wrong (owner 12-08:
+  // no long "You're on the latest version" bar; the Check for updates button already says "✓ Up to date")
+  updUI.box.hidden = !(mode === "avail" || /couldn|can't|cannot|didn't|failed|error|problem|try again/i.test(String(text)));
   updUI.txt.textContent = text;
   updUI.box.classList.toggle("avail", mode === "avail");
   updUI.go.hidden = mode !== "avail";
