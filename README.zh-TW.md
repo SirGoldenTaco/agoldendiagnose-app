@@ -15,7 +15,7 @@
 
 ## 特別感謝
 
-- **Leyley** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y)): 人工智慧、測試與想法
+- **Leyley** ([@ThatGirlLeyley](https://github.com/ThatGirlLeyley)): 人工智慧、測試與想法
 - **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto)): 人工智慧、測試與想法
 - **licorecoil** ([@licorecoil](https://github.com/licorecoil)): 人工智慧、測試與想法
 - **paranoid.K** ([@ParanoidKryoTo](https://github.com/ParanoidKryoTo)): 人工智慧、測試與想法

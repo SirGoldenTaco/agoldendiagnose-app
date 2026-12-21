@@ -15,7 +15,7 @@
 
 ## 特别感谢
 
-- **Leyley** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y)): 人工智能，测试与创意
+- **Leyley** ([@ThatGirlLeyley](https://github.com/ThatGirlLeyley)): 人工智能，测试与创意
 - **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto)): 人工智能，测试与创意
 - **licorecoil** ([@licorecoil](https://github.com/licorecoil)): 人工智能，测试与创意
 - **paranoid.K** ([@ParanoidKryoTo](https://github.com/ParanoidKryoTo)): 人工智能，测试与创意

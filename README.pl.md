@@ -15,7 +15,7 @@ Jest darmowa i otwarta: kod w tym repozytorium jest dokładnie tym, z czego zbud
 
 ## Specjalne podziękowania
 
-- **Leyley** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y)): mózg, testy i pomysły
+- **Leyley** ([@ThatGirlLeyley](https://github.com/ThatGirlLeyley)): mózg, testy i pomysły
 - **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto)): mózg, testy i pomysły
 - **licorecoil** ([@licorecoil](https://github.com/licorecoil)): mózg, testy i pomysły
 - **paranoid.K** ([@ParanoidKryoTo](https://github.com/ParanoidKryoTo)): mózg, testy i pomysły

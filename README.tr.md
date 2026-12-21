@@ -15,7 +15,7 @@ Windows ve Linux için bir uygulama olup oyunlarınızı, bilgisayarınızı ve 
 
 ## Özel Teşekkürler
 
-- **Leyley** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y)): insan beyni, testler ve fikirler
+- **Leyley** ([@ThatGirlLeyley](https://github.com/ThatGirlLeyley)): insan beyni, testler ve fikirler
 - **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto)): insan beyni, testler ve fikirler
 - **licorecoil** ([@licorecoil](https://github.com/licorecoil)): insan beyni, testler ve fikirler
 - **paranoid.K** ([@ParanoidKryoTo](https://github.com/ParanoidKryoTo)): insan beyni, testler ve fikirler

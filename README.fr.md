@@ -15,7 +15,7 @@ Elle est gratuite et open source : le code de ce dépôt est exactement celui à
 
 ## Remerciements
 
-- **Leyley** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y)): cerveau humain, tests & idées
+- **Leyley** ([@ThatGirlLeyley](https://github.com/ThatGirlLeyley)): cerveau humain, tests & idées
 - **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto)): cerveau humain, tests & idées
 - **licorecoil** ([@licorecoil](https://github.com/licorecoil)): cerveau humain, tests & idées
 - **paranoid.K** ([@ParanoidKryoTo](https://github.com/ParanoidKryoTo)): cerveau humain, tests & idées
