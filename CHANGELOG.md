@@ -4,7 +4,7 @@ Every version of aGoldenDiagnose, and everything that changed in it. Nothing is 
 lists the files that changed and links to the exact line-by-line differences, which GitHub produces from the code itself,
 so this list can always be checked against what really changed.
 
-## 2.94–2.160 (not published yet)
+## 2.94–2.160 - 2026-12-24
 
 - **New: ✨ Ask AI about this game.** On the Games tab, a game with problem reports has **✨ Ask AI about this game** (when an AI is set up in Settings → AI/Internet): its last 6 problem reports, the Windows fixes that are on with how the problem reports went before and since, and how often it closed normally since are read together by your AI, which says what the problems have in common, the most likely cause, and the one thing to try next (then up to three more). Nothing is sent until you press **Ask**; user and PC names are taken out first; the last answer is kept for each game, with **Copy** and **Ask again**. In all 15 languages. `web/diagnose.js`, `web/lang/`, `README.md`.
 - **Fixes you can undo: the ones already on are folded.** "Turned on by this app" is folded on top with how many there are, so the fixes still to try come first; a click opens it and it stays as you leave it, and a search opens it. `web/diagnose.js`, `README.md`.
