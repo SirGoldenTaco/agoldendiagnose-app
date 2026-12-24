@@ -28,6 +28,7 @@
       "preload.js",
       "tray.js",
       "danger.js",
+      "locallog.js",
       "i18n-main.js",
       "watch.js",
       "gamesettings.js",

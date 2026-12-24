@@ -57,9 +57,11 @@ function saved() {
 }
 function uninstallText(name, gone) {
   const h = homeDir(), f = saved(), file = exe();
+  const bk = h ? path.join(h, "Backups") : ""; let hasBk = false; try { hasBk = !!bk && fs.readdirSync(bk).length > 0; } catch {}   // Backup's own copies (kit backup.js): never deleted here
   const goes = (h ? [path.join(h, "Settings") + "  (" + t("its settings") + ")", path.join(h, "bin") + "  (" + t("its helpers") + ")"] : dataDirs()).join("\n");
   return t("{1} closes, and these are deleted:", name) + "\n" + goes + "\n" + gone + (notes.length ? " " + notes.join(" ") : "") +
-    "\n\n" + t("These stay:") + "\n" + (f.n ? f.dir + "  (" + t("{1} saved files, {2}; tick the box below to delete them too", f.n, f.size) + ")\n" : "") + t("A folder you picked yourself for its files.") +
+    "\n\n" + t("These stay:") + "\n" + (f.n ? f.dir + "  (" + t("{1} saved files, {2}; tick the box below to delete them too", f.n, f.size) + ")\n" : "") +
+    (hasBk ? bk + "  (" + t("Backup's copies; delete them yourself if you want them gone") + ")\n" : "") + t("A folder you picked yourself for its files.") +
     "\n\n" + (inside(file, h) ? t("Its .exe is in the app's folder, so it goes too.") : t("The app itself stays where you put it; you can delete it yourself afterwards:") + "\n" + file);
 }
 const ownFolder = (file) => {          // its own install folder (%LOCALAPPDATA%\Programs\aGolden…) — never Downloads, Desktop or any other folder

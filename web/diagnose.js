@@ -57,7 +57,7 @@ function listSearch(box, itemSel, key, placeholder) {
   apply();
   if (LSFOCUS === key) { inp.focus({ preventScroll: true }); const n = inp.value.length; try { inp.setSelectionRange(n, n); } catch (e) {} }
 }
-let repFilter = "", repQuery = "", repOpen = false, OPEN = null;           // OPEN: the report being read
+let repFilter = "", repQuery = "", repOpen = false, OPEN = null, REPUNDO = null;      // REPUNDO: the last archiving, for Undo           // OPEN: the report being read
 
 /* ---------------------------------------------------------------- Games */
 async function refresh() {
@@ -69,7 +69,7 @@ let SELG = "";          // the game shown under the table
 try { SELG = store.get("selGame", "") || ""; } catch (e) {}
 let RENAMING = "", GPAGE = -1;          // GPAGE: the shelf page shown (-1: the one with the chosen game)
 /* the drawer reaches down to the bottom of the window */
-function fitDraw() { const d = document.querySelector("#games > .gdraw"); if (!d || !d.isConnected || !d.offsetParent) return; d.style.minHeight = ""; d.style.height = ""; d.classList.remove("fit"); const left = d.querySelector(":scope > .g"), lh = left ? left.offsetHeight : 0, r = d.getBoundingClientRect(), bar = [...document.querySelectorAll("body > *")].filter((x) => { const cs = getComputedStyle(x); return cs.position === "fixed" && x.getBoundingClientRect().top > innerHeight - 80 && x.offsetHeight < 80; }).reduce((m, x) => Math.max(m, innerHeight - x.getBoundingClientRect().top), 0); const cs = getComputedStyle(d), pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 2; d.style.height = Math.max(lh + pad, innerHeight - r.top - Math.max(bar, 46) - 72, 320) + "px"; d.classList.add("fit"); }   // what happened scrolls inside it when it is longer          // the game whose name is being edited: the list holds still meanwhile
+function fitDraw() { const d = document.querySelector("#games > .gdraw"); if (!d || !d.isConnected || !d.offsetParent) return; d.style.minHeight = ""; d.classList.remove("fit"); if (getComputedStyle(d).gridTemplateColumns.trim().split(/\s+/).length < 2) return;      /* (12-20) one column (a narrow window or big text): the panel grows with what is in it; the fixed height put "What happened" over the game's buttons */ const r = d.getBoundingClientRect(), bar = [...document.querySelectorAll("body > *")].filter((x) => { const cs = getComputedStyle(x); return cs.position === "fixed" && x.getBoundingClientRect().top > innerHeight - 80 && x.offsetHeight < 80; }).reduce((m, x) => Math.max(m, innerHeight - x.getBoundingClientRect().top), 0); d.style.minHeight = Math.max(innerHeight - r.top - Math.max(bar, 46) - 72, 320) + "px"; d.classList.add("fit"); }   // at least this tall, taller when the game's readings and buttons need it (.gdraw.fit); what happened scrolls inside it when it is longer          // the game whose name is being edited: the list holds still meanwhile
 function drawGames() {
   if (RENAMING && document.querySelector(".g.renaming")) return;
   const running = ST.games.filter((g) => g.running), bn = $("banner");
@@ -90,6 +90,7 @@ function drawGames() {
     const acts = el("div", "acts");
     if (g.reports) acts.appendChild(btn("", g.reports + " report" + (g.reports > 1 ? "s" : ""), () => { repFilter = g.repKey || g.key; REPLIST = false; closeReport(); show("rep"); drawReports(); }));
     else acts.appendChild(el("span", "kv", "No reports"));
+    if (g.reports && aiReady()) acts.appendChild(btn("ghost", "✨ Ask AI about this game", () => askGameAI(g), "All its recent crashes, the fixes tried and how the problem reports changed, read together by the AI you chose in Settings → AI/Internet"));
     acts.appendChild(el("span", "grow"));
     const dump = btn("ghost small", "Crash dumps…", async () => {
       const cur = await N.dumps(g.exe, null), on = !!(cur && cur.on);
@@ -286,7 +287,9 @@ function gameMenu(g, x, y) {
   item("Remove", viaDrawer("Remove"), "bad");
   if (N.cover && !PHONE) { line(); item("Cover picture…", async () => { const r = await N.cover({ key: g.key }); if (r && r.ok) { ARTC.delete(g.key); toast("Cover picture saved for " + g.name + "."); refresh(); } else if (r && r.error) throw new Error(r.error); }, "dim", "Use a picture of your own for this game's cover (kept small in the app's folder)");
     if (N.steamfind) item("Find a cover by name…", () => coverByName(g), "dim", "Type the game's name, pick it in Steam's shop, and its cover is downloaded and kept on this PC");
-    if (g.cover) item("Remove my picture", async () => { await N.cover({ key: g.key, clear: true }); ARTC.delete(g.key); refresh(); }, "dim"); }
+    if (g.cover) item("Remove my picture", async () => { await N.cover({ key: g.key, clear: true }); ARTC.delete(g.key); refresh(); }, "dim");
+    else if (g.noArt) item("Look for its cover again", async () => { await N.cover({ key: g.key, clear: true }); ARTC.delete(g.key); refresh(); }, "dim");
+    else if (ARTC.get(g.key)) item("Wrong cover", async () => { await N.cover({ key: g.key, none: true }); ARTC.delete(g.key); toast("The letters show for " + g.name + " now."); refresh(); }, "dim", "The picture found by itself is another game's: show the letters instead"); }
   document.body.appendChild(m);
   // the mouse position and the window's size are in real screen pixels; the menu's own left/top are multiplied by the
   // app's text size (the page zoom), so they are divided by it, or the menu opens further away the bigger the text is
@@ -498,7 +501,9 @@ function drawReports() {
   // Archiving only hides a report from the list: its folder and files stay, and Patterns still count it.
   const rarch = store.get("repArchive", {}) || {}, ids = new Set(ST.reports.map((r) => r.id));
   for (const k of Object.keys(rarch)) if (!ids.has(k)) delete rarch[k];          // reports deleted since: forgotten
-  const setArch = (fn) => { const a = Object.assign({}, store.get("repArchive", {}) || {}); fn(a); store.set("repArchive", a); drawReports(); };
+  // each archiving can be undone from the bar it leaves on top of the list (until the next one, or the list is left)
+  const setArch = (fn, what) => { const before = store.get("repArchive", {}) || {}, a = Object.assign({}, before); fn(a); store.set("repArchive", a);
+    REPUNDO = what ? { before, what } : null; drawReports(); };
   const live = list.filter((r) => !rarch[r.id]), gone = list.filter((r) => rarch[r.id]).sort((a, b) => rarch[b.id] - rarch[a.id]);
   const OLD = 30 * 86400000, old = live.filter((r) => Date.now() - r.end > OLD);
   const row = (r, archived) => {
@@ -506,7 +511,7 @@ function drawReports() {
     const b = el("button", "rrow"); b.type = "button"; b.appendChild(badge(r.kind)); b.style.paddingRight = archived ? "104px" : "44px"; if (archived) b.style.opacity = ".7";
     const t = el("div", "t"); t.appendChild(el("b", null, r.game + " · " + r.title)); t.appendChild(el("small", null, when(r.end) + " · played " + D.fmtDur(r.end - r.start) + (r.files ? " · " + r.files + " file" + (r.files > 1 ? "s" : "") + " collected" : "") + (archived ? " · archived " + when(rarch[r.id]) : "")));
     b.appendChild(t); b.onclick = guard(() => openReport(r.id)); w.appendChild(b);
-    const x = archived ? btn("ghost small", "Bring back", () => setArch((a) => { delete a[r.id]; })) : btn("ghost small", "✕", () => setArch((a) => { a[r.id] = Date.now(); }));
+    const x = archived ? btn("ghost small", "Bring back", () => setArch((a) => { delete a[r.id]; })) : btn("ghost small", "✕", () => setArch((a) => { a[r.id] = Date.now(); }, r.game + " · " + r.title + " is in the archive."));
     x.title = archived ? "Put it back in the list" : "Archive (it moves to the bottom; nothing is deleted)";
     x.style.cssText = "position:absolute;top:50%;right:8px;transform:translateY(-50%);padding:2px 8px"; w.appendChild(x);
     return w;
@@ -514,8 +519,14 @@ function drawReports() {
   if (old.length) {
     const bar = el("div", "row"); bar.style.cssText = "margin:0 0 8px;gap:8px;align-items:center";
     bar.appendChild(el("span", "kv grow", old.length + " report" + (old.length > 1 ? "s are" : " is") + " older than 30 days."));
-    bar.appendChild(btn("ghost small", "Archive them", () => setArch((a) => { const now = Date.now(); for (const r of old) a[r.id] = now; })));
+    bar.appendChild(btn("ghost small", "Archive them", () => setArch((a) => { const now = Date.now(); for (const r of old) a[r.id] = now; }, old.length + " old report" + (old.length > 1 ? "s are" : " is") + " in the archive.")));
     box.appendChild(bar);
+  }
+  if (REPUNDO) {
+    const u = el("div", "row repundo"); u.style.cssText = "margin:0 0 8px;gap:8px;align-items:center";
+    u.appendChild(el("span", "kv grow", REPUNDO.what));
+    u.appendChild(btn("ghost small", "Undo", () => { const b = REPUNDO.before; REPUNDO = null; store.set("repArchive", b); drawReports(); }));
+    box.appendChild(u);
   }
   // chips to keep one kind of problem (Crash, Froze, Error exit…), then the reports over the whole width in columns
   const kn = {}; for (const r of live) kn[r.kind] = (kn[r.kind] || 0) + 1;
@@ -524,6 +535,13 @@ function drawReports() {
     const ch = el("div", "chips rkinds"), chip = (k, label, n) => { const c = el("button", repKind === k ? "on" : ""); c.type = "button"; c.appendChild(el("span", null, label)); c.appendChild(el("span", null, String(n))); c.onclick = () => { repKind = k; drawReports(); }; ch.appendChild(c); };
     chip("", "All", live.length); for (const k of Object.keys(kn).sort((a, b) => kn[b] - kn[a])) chip(k, KIND[k] || k, kn[k]);
     box.appendChild(ch);
+  }
+  const shownNow = live.filter((r) => !repKind || r.kind === repKind);
+  if (shownNow.length > 1) {      // in the row of kind chips when there is one, else on its own row
+    const ab = btn("ghost small", "Archive all " + shownNow.length, () => setArch((a) => { const now = Date.now(); for (const r of shownNow) a[r.id] = now; }, shownNow.length + " reports are in the archive. Nothing is deleted."));
+    const kinds = box.querySelector(":scope > .rkinds");
+    if (kinds) { ab.style.marginLeft = "auto"; kinds.appendChild(ab); }
+    else { const aa = el("div", "row"); aa.style.cssText = "margin:0 0 8px;justify-content:flex-end"; aa.appendChild(ab); box.appendChild(aa); }
   }
   const rl = el("div", "rlist"); box.appendChild(rl);
   if (!live.length && gone.length) { const e = el("div", "empty", "Every report is in the archive below."); rl.appendChild(e); }
@@ -639,6 +657,7 @@ function drawReport() {
   const mas = mk("rmas"), colTry = mk("rgrp"), colWeb = mk("rgrp"), colKnown = mk("rgrp"), mid = mk("rgrp"), colProof = mk("rgrp"), colFiles = mk("rgrp"), colEv = mk("rgrp");
   for (const g of [colTry, colWeb, colKnown, mid, colProof, colFiles, colEv]) mas.appendChild(g);
   v.appendChild(mas);
+  if (N && N.gset && bad && r.platform !== "linux" && r.platform !== "android") colTry.appendChild(settingsChangeCard(r));
   if (N && N.fix && r.platform !== "linux" && r.platform !== "android") mid.appendChild(undoFixesCard(id, r));
   if (N && N.sources) colKnown.appendChild(knownIssuesCard(id, r, a));
   const ai = el("div", "card"); ai.id = "aiCard"; ai.hidden = true; ai.style.marginTop = "10px"; ai.appendChild(el("div", "sec", aiProv() === "claude" || aiProv() === "srv" ? "Claude's reading" : "The AI's reading")); ai.firstChild.style.marginTop = "0"; const aiText = el("div"); aiText.id = "ai"; ai.appendChild(aiText); colKnown.appendChild(ai);
@@ -758,7 +777,7 @@ function dashReport(v, ver, mas, r, a) {
  * numbered parts on one page (what happened, why, what to do). Tablet: the verdict as a banner, then four tiles; tap a
  * tile and that part shows under them. The boxes are the same ones as on the computer, only placed differently. */
 function phoneReport(v, ver, mas, G) {
-  const { r, a } = OPEN, tablet = innerWidth >= 700, grp = () => { const d = el("div", "rgrp"); d.setAttribute("data-ag-nocols", ""); return d; };
+  const { r, a } = OPEN, tablet = innerWidth / (parseFloat(document.documentElement.style.zoom) || 1) >= 700, grp = () => { const d = el("div", "rgrp"); d.setAttribute("data-ag-nocols", ""); return d; };
   const chart = $("chart") && $("chart").closest(".card"), gChart = grp(); if (chart) gChart.appendChild(chart);
   if (!tablet) {
     v.classList.add("rph");
@@ -787,6 +806,58 @@ const SERIES = [["cpu", "Game CPU", "#e3b341", 1, (r) => 100, "%"], ["ram", "Gam
  * The name is used for this game's reports and searches; the Steam number only for the look-ups on a report. */
 /* "Find a cover by name…" (right-click a cover): type a name, Steam's shop is searched with it (only when you press Search),
    pick the game, and its cover is downloaded once and kept on this PC as this game's own picture. Only the cover changes. */
+/* ✨ Ask AI about this game (owner 12-20): the game's last crashes (up to 6, newest first), the fixes on its list with
+   how the problem reports went before and after each one this app turned on, and how often it closed normally since,
+   read together by the AI chosen in Settings → AI/Internet, which proposes the next thing to try. Nothing is sent until
+   Ask is pressed; user and PC names are hidden first (like Find fixes). The last answer is kept for each game. */
+async function gameAIContext(g) {
+  const keys = g.keys || [g.key], reps = ST.reports.filter((r) => keys.includes(r.key || "") && isProb(r)).sort((a, b) => b.end - a.end).slice(0, 6);
+  const parts = [], cut = (x, n) => String(x == null ? "" : x).replace(/\s+/g, " ").trim().slice(0, n);
+  for (const h of reps) {
+    let x; try { x = await N.report(h.id); } catch (e) { continue; } if (!x || !x.ok) continue;
+    const r = x.report, a = D.analyze(r) || {}, L = [];
+    L.push("--- " + new Date(h.end).toLocaleString() + ": " + cut(a.title || h.title, 160) + (r.game && r.game.version ? " (game version " + cut(r.game.version, 40) + ")" : ""));
+    if (a.why) L.push("Why the tool thinks so: " + cut(a.why, 500));
+    if (a.module || a.errName) L.push("Crashed in: " + cut(a.module, 120) + (a.errName ? " · " + cut(a.errName, 80) : ""));
+    for (const f of (a.findings || []).slice(0, 6)) L.push("Finding (" + f.sev + "): " + cut(f.title, 160) + " — " + cut(f.text, 300));
+    for (const [k, v] of (a.facts || []).slice(0, 10)) L.push(cut(k, 60) + ": " + cut(v, 160));
+    const hits = (r.logHits || []).slice(-10).map((y) => "  [" + cut(y.file, 60) + "] " + cut(y.text, 220)); if (hits.length) L.push("Log lines that matter:\n" + hits.join("\n"));
+    const evs = (r.events || []).filter((e) => e.level <= 3).slice(-6).map((e) => "  " + cut(e.provider, 60) + " " + e.id + ": " + cut(e.message || (e.data || []).join(" | "), 260)); if (evs.length) L.push("Windows events:\n" + evs.join("\n"));
+    parts.push(L.join("\n").slice(0, 3200));
+  }
+  let fixes = "";
+  if (reps[0]) { try { const f = await N.fix("list", { id: reps[0].id }); if (f && f.ok) fixes = f.list.filter((y) => y.on || y.mine).map((y) => { const [t] = UNDO_FIX[y.fix] || [y.fix]; const st = y.mine && y.stats ? " — problem reports " + y.stats.before + " in the 7 days before it, " + y.stats.after + " in the " + y.stats.days + " day(s) since" : ""; return "- " + t + (y.mine ? " (turned on by this tool " + new Date(y.at).toLocaleDateString() + ")" : " (on, set outside this tool)") + st; }).join("\n"); } catch (e) {} }
+  const lastBad = reps[0] ? reps[0].end : 0, okSince = (g.hist || []).filter((y) => y.s > lastBad).length;
+  let all = "Game: " + g.name + "\nProblem reports kept: " + g.reports + " (the newest " + parts.length + " below)\nTimes it closed normally since the last problem: " + okSince + "\n\nWindows fixes for it that are on:\n" + (fixes || "(none)") + "\n\nThe problems, newest first:\n" + parts.join("\n\n");
+  try { const t = await N.tools("hide", { text: all }); if (t && t.text) all = t.text; } catch (e) {}
+  return { text: all, n: parts.length };
+}
+function askGameAI(g) {
+  const ov = el("div"); ov.style.cssText = "position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
+  const b = el("div", "card"); b.style.cssText = "max-width:680px;width:100%;max-height:90vh;overflow:auto;border-color:var(--gold)";
+  const close = () => { ov.remove(); removeEventListener("keydown", esc, true); }, esc = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
+  const h = el("div", "sec", "✨ Ask AI about " + g.name); h.style.marginTop = "0"; b.appendChild(h);
+  b.appendChild(el("div", "kv", "Its last crash reports (up to 6), the Windows fixes that are on with how the problem reports went since, and how often it closed normally are sent to " + aiWho() + " when you press Ask. User and PC names are taken out first."));
+  const out = el("div", "kv"); out.style.cssText = "white-space:pre-wrap;margin-top:12px;color:var(--text)"; b.appendChild(out);
+  const keyName = "gameai:" + (g.repKey || g.key), kept = store.get(keyName, null);
+  if (kept && kept.text) { out.textContent = kept.text; const k = el("small", "kv", "Asked " + when(kept.at) + "."); k.style.cssText = "display:block;margin-top:8px"; b.appendChild(k); }
+  const foot = el("div", "acts"); foot.style.marginTop = "12px";
+  const copy = btn("ghost", "Copy", async () => { await navigator.clipboard.writeText(out.textContent); toast("Copied."); }); copy.hidden = !(kept && kept.text);
+  const ask = btn("", kept && kept.text ? "Ask again" : "Ask", async () => {
+    ask.disabled = true; copy.hidden = true;
+    try {
+      out.textContent = "Collecting its reports…"; const ctx = await gameAIContext(g);
+      if (!ctx.n) { out.textContent = "Its reports couldn't be read."; return; }
+      out.textContent = aiWho() + " is reading its reports…";
+      const prompt = "A PC game keeps having problems. Below is everything a crash monitoring tool on the player's PC collected about this game: its recent crashes or freezes (newest first), the Windows fixes that are on (for the ones the tool turned on: how many problem reports there were in the 7 days before and since), and how often the game closed normally since the last problem.\n\nAnswer the player in plain words, without jargon, in this order:\n1. What the problems have in common (or that they differ), in two or three sentences.\n2. The most likely cause, how sure you are, and the evidence.\n3. The ONE thing to try next, concretely (which setting, driver, file or launch option), and how to tell whether it worked.\n4. If that doesn't help: at most three more things, most likely first.\nSay which fixes that are on seem to help and which could be undone. Don't propose a fix that is already on. If it points to a bug in the game itself, say so plainly and what to report to its developer. No introduction, no headings beyond the numbers.\n\n" + ctx.text;
+      const res = await window.askAI(prompt);
+      if (!res.ok) { out.textContent = res.error === "none" ? "Choose an AI in Settings → AI/Internet first." : res.error; return; }
+      out.textContent = res.text || aiWho() + " sent an empty answer."; if (res.text) { store.set(keyName, { text: res.text, at: Date.now() }); copy.hidden = false; ask.textContent = "Ask again"; }
+    } finally { ask.disabled = false; }
+  });
+  foot.appendChild(ask); foot.appendChild(copy); foot.appendChild(el("span", "grow")); foot.appendChild(btn("ghost", "Close", close)); b.appendChild(foot);
+  ov.appendChild(b); ov.onclick = (e) => { if (e.target === ov) close(); }; addEventListener("keydown", esc, true); document.body.appendChild(ov); ask.focus();
+}
 function coverByName(g) {
   const ov = el("div"); ov.style.cssText = "position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
   const b = el("div", "card"); b.style.cssText = "max-width:560px;width:100%;max-height:90vh;overflow:auto;border-color:var(--gold)";
@@ -872,6 +943,33 @@ const UNDO_FIX = {
   power: ["Use Windows' High performance power plan", "Stops the processor and devices slowing down to save power, which can cause stutter and short freezes. Uses more electricity; many laptops don't have this plan."],
 };
 const FIX_TOKEN = { fso: "fullscreen optimizations", gpu: "high-performance graphics", admin: "administrator", dpi: "DPI scaling", autohdr: "Auto HDR", winopt: "windowed optimizations", win8: "Windows 8 compatibility", win7: "Windows 7 compatibility", dvr: "background recording", gamebar: "Game Bar", xboxbtn: "Xbox button", gamemode: "Game Mode", vrr: "variable refresh", power: "power plan" };
+/* (owner 12-11, queue Q007) a crash soon after a change in Game settings says so, with Put back: the file as it was
+   before the change (the backup Game settings made just before saving). Changes in the 3 hours before the crash. */
+function settingsChangeCard(r) {
+  const c = el("div", "card"); c.style.marginTop = "10px"; c.hidden = true;
+  const ago = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : ""); };
+  const fill = guard(async () => {
+    const x = await N.gset("near", { exe: r.game.exe, end: r.end }); c.textContent = "";
+    if (!x || !x.ok || !x.list.length) { c.hidden = true; return; }
+    c.hidden = false;
+    c.appendChild(el("div", "sec", "You changed this game's settings before this crash")).style.margin = "0 0 6px";
+    c.appendChild(el("div", "kv", "The change may have caused it. Put back sets the file as it was before the change (Game settings kept a copy), then play again."));
+    for (const f of x.list) {
+      const d = el("div"); d.style.cssText = "margin-top:10px;padding-top:8px;border-top:1px solid var(--line,#262a33)";
+      d.appendChild(el("b", null, f.name)); d.appendChild(el("span", "kv", " · " + ago(r.end - f.at) + " before the crash" + (f.n > 1 ? " (" + f.n + " saves)" : "")));
+      if (f.what && f.what.length) { const u = el("ul"); u.style.cssText = "margin:6px 0 0;padding-left:18px"; for (const w of f.what) u.appendChild(el("li", "kv", w.key + (w.to === "edited" ? " (edited by hand)" : ": " + (w.from || "(not set)") + " → " + w.to))); d.appendChild(u); }
+      const row = el("div", "row"); row.style.marginTop = "8px";
+      if (f.has) row.appendChild(btn("small", "Put back", async () => {
+        if (!await agConfirm("Put back " + f.name + " as it was before this change?\n\nThe file as it is now is kept as a backup first, so this can be undone in Game settings → Backups.")) return;
+        const y = await N.gset("restore", { file: f.file, name: f.bak, game: f.game }); if (!y || !y.ok) throw new Error((y && y.error) || "It couldn't be put back.");
+        toast("Put back. Start the game again to try it."); fill();
+      }));
+      else row.appendChild(el("span", "kv", "The copy from before this change is gone (Game settings keeps the newest ones)."));
+      d.appendChild(row); c.appendChild(d);
+    }
+  });
+  fill(); return c;
+}
 function undoFixesCard(id, r) {
   const c = el("details", "card"); c.style.marginTop = "10px"; c.open = store.get("fixOpen", false) === true;
   c.addEventListener("toggle", () => { store.set("fixOpen", c.open); if (c.open) fill(); });
@@ -889,12 +987,25 @@ function undoFixesCard(id, r) {
     const score = (f) => f.mine ? (f.stats && f.stats.before > f.stats.after ? 0 : 1) : f.all ? 3 : 2;
     const sorted = x.list.slice().sort((a, b) => score(a) - score(b));
     const paint = () => {
-      listBox.textContent = ""; const s = Q.trim().toLowerCase(); let lastGroup = "";
+      listBox.textContent = ""; const s = Q.trim().toLowerCase(); let lastGroup = "", into = listBox;
+      const hit = (f) => { const [t1, t2] = UNDO_FIX[f.fix] || [f.fix, ""]; return !s || (t1 + " " + t2).toLowerCase().includes(s); };
+      const mineN = sorted.filter((f) => f.mine && hit(f)).length;
       for (const f of sorted) {
         const [title, text] = UNDO_FIX[f.fix] || [f.fix, ""];
-        if (s && !(title + " " + text).toLowerCase().includes(s)) continue;
+        if (!hit(f)) continue;
         const group = f.mine ? "Turned on by this app" : f.all ? "For every game" : "For this game only";
-        if (group !== lastGroup) { const h = el("div", "kv ugroup", group); h.style.cssText = "margin:12px 0 2px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:12px"; listBox.appendChild(h); lastGroup = group; }
+        if (group !== lastGroup) {
+          const css = "margin:12px 0 2px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:12px";
+          if (f.mine) {
+            /* the fixes this app turned on are folded (owner 12-20): the list to choose the next one from comes first;
+               open while searching, and it stays the way you left it */
+            const fold = el("details", "ugroup-fold"); fold.open = !!s || store.get("fixMineOpen", false) === true;
+            const sm = el("summary", "kv ugroup"); sm.style.cssText = css + ";cursor:pointer"; sm.appendChild(el("span", null, group)); sm.appendChild(el("span", null, " (" + mineN + ")"));
+            fold.appendChild(sm); fold.addEventListener("toggle", () => { if (!s) store.set("fixMineOpen", fold.open); });
+            listBox.appendChild(fold); into = fold;
+          } else { const h = el("div", "kv ugroup", group); h.style.cssText = css; listBox.appendChild(h); into = listBox; }
+          lastGroup = group;
+        }
         const d = el("div", "find s-" + (f.on ? "ok" : "info")); d.style.cssText = "display:flex;gap:10px;align-items:center";
         const t = el("div", "grow"); t.appendChild(el("b", null, title)); t.appendChild(el("span", null, text));
         t.appendChild(el("small", "kv", f.error ? f.error : f.mine ? "On · changed by aGoldenDiagnose " + when(f.at) : f.on ? "On · set outside this app, or by an earlier version of it" : "Off"));
@@ -909,7 +1020,7 @@ function undoFixesCard(id, r) {
           if (f.all && !await agConfirm(title + "?\n\nThis is for every game, not only this one. Undo here puts it back.")) return;
           if (f.fix === "admin" && !await agConfirm("Run this game as administrator?\n\nWindows will ask each time it starts. A game running as administrator can change anything on the PC, so only do this for a game you trust. Undo here puts it back.")) return;
           const y = await N.fix("on", { id, fix: f.fix }); if (!y || !y.ok) throw new Error((y && y.error) || "It couldn't be changed."); toast("Done. Start the game again to try it (Undo is here if it doesn't help)."); fill(); }));
-        listBox.appendChild(d);
+        into.appendChild(d);
       }
       if (!listBox.children.length) listBox.appendChild(el("div", "kv", "No fix matches that search."));
     };
@@ -1127,6 +1238,7 @@ async function findFixes() {
 /* Settings → AI → who explains the reports (aiProv): "claude" (the person's Claude key, straight to Anthropic),
    "openrouter" (their OpenRouter key; free models marked), "other" (any OpenAI-compatible address, key and model),
    "local" (Ollama on this PC). Every key is a setting ending in "Key", so it is kept encrypted (store, common.js). */
+const SRV_P = new Set(["srv"]);          // the choices that go through a sign-in server (none in a public copy)
 const aiSrvOk = () => false
   ;
 /* Settings → AI/Internet (owner 12-08): Internet on or off for this app, and who answers ✨ in a list that starts with Off.
@@ -1142,10 +1254,10 @@ const PROVS = { off: "Off", claude: "Claude", openrouter: "OpenRouter", other: "
 function aiProv() {
   let p = store.get("aiProv", "");
   if (!p) p = CFG.share ? (store.get("aiShow", false) === true ? "claude" : "off") : store.get("aiLocal", false) ? "local" : "claude";          // set before there was a choice: public copies off (or on if Show AI features was on), the local switch, or Claude
-  if (p === "srv" && !aiSrvOk()) p = "claude";
+  if (SRV_P.has(p) && !aiSrvOk()) p = "claude";
   return PROVS[p] ? p : "claude";
 }
-const aiWho = () => (aiProv() === "local" ? "The local AI model" : aiProv() === "srv" ? "Claude" : aiProv() === "claude" ? "Claude" : aiProv() === "openrouter" ? "OpenRouter (" + (store.get("aiOrModel", "") || "no model") + ")" : "The other service");
+const aiWho = () => (aiProv() === "local" ? "The local AI model" : aiProv() === "srv" ? "Claude" : aiProv() === "claude" ? "Claude" : aiProv() !== "other" && aiProv() !== "openrouter" ? PROVS[aiProv()] : aiProv() === "openrouter" ? "OpenRouter (" + (store.get("aiOrModel", "") || "no model") + ")" : "The other service");
 window.agAiWho = () => (aiProv() === "local" ? "the local AI" : aiProv() === "openrouter" || aiProv() === "other" ? String(store.get(aiProv() === "openrouter" ? "aiOrModel" : "aiOtherModel", "") || "the AI") : "Claude");
 const keyOf = (k) => String(store.get(k, "") || "").trim();
 const aiLocalOn = () => aiShown() && aiProv() === "local";
@@ -1153,7 +1265,7 @@ const hasClaude = () => aiShown() && (aiProv() === "claude" && !!keyOf("aiKey"))
 function aiReady() {
   if (!aiShown()) return false;
   const p = aiProv();
-  return p === "srv" ? true : p === "claude" ? !!keyOf("aiKey") : p === "openrouter" ? !!keyOf("aiOrKey") && !!store.get("aiOrModel", "") : p === "other" ? !!otherBase() && !!String(store.get("aiOtherModel", "") || "").trim() : true;
+  return SRV_P.has(p) ? true : p === "claude" ? !!keyOf("aiKey") : p === "openrouter" ? !!keyOf("aiOrKey") && !!store.get("aiOrModel", "") : p === "other" ? !!otherBase() && !!String(store.get("aiOtherModel", "") || "").trim() : true;
 }
 const orWeb = () => aiShown() && aiProv() === "openrouter" && aiReady() && store.get("aiOrWeb", false) === true;
 const canFix = () => hasClaude() || orWeb();
@@ -1172,7 +1284,7 @@ async function aiChat(messages, max, web) {
     if (!lr.ok || lr.status !== 200) return { ok: false, error: lr.error === "not-allowed" ? "The local AI address must be on this PC (http://127.0.0.1:port)." : !lr.ok ? "Ollama isn't answering at " + base + ". Start it (it runs next to the clock), or install it from ollama.com." : /not found/i.test((lj && lj.error) || "") ? "Ollama doesn't have " + model + " yet. In a terminal: ollama pull " + model : "The local AI answered " + lr.status + ": " + ((lj && lj.error) || "").slice(0, 200) };
     return { ok: true, text: String((lj && lj.message && lj.message.content) || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim() };
   }
-  if (p === "claude" || p === "srv") {
+  if (p === "claude" || SRV_P.has(p)) {
     const res = await claude({ model: store.get("aiModel", "claude-sonnet-5-5"), max_tokens: max || 4000, messages });
     let j = null; try { j = JSON.parse(res.body); } catch (e) {}
     if (!res.ok || res.status !== 200) { const m = (j && j.error && j.error.message) || ""; return { ok: false, error: !res.ok ? "Couldn't reach Claude. Check the internet connection." : res.status === 401 ? "That Claude API key isn't accepted. Check it in Settings." : /credit balance/i.test(m) ? "Your Claude API balance is empty (Claude Console > Billing)." : m || "Claude answered with an error (" + res.status + ")." }; }
@@ -1234,7 +1346,7 @@ function netStops() {
   L.push("Not stopped by this: Watch my internet keeps checking your connection (its own switch under PC and internet), and Check for updates keeps its own switches under Updates");
   return L;
 }
-const aiStops = () => ["✨ Explain on a crash report, and Explain each report by itself", "✨ Ask about it on the PC tab", "Find fixes (asks the AI, with a web search)", "Nothing is sent to any AI; the internet features without AI keep working", "Still works: everything else in the app"];
+const aiStops = () => ["✨ Explain on a crash report, and Explain each report by itself", "✨ Ask about it on the PC tab", "✨ Ask AI about this game on the Games tab", "Find fixes (asks the AI, with a web search)", "Nothing is sent to any AI; the internet features without AI keep working", "Still works: everything else in the app"];
 function offAsk(title, list) {
   return new Promise((res) => {
     const o = el("div", "agoff"); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
@@ -1253,17 +1365,17 @@ function drawAi() {
   $("netHint").textContent = n ? "On: the features listed on the right can go online, only when they say so." : "Off: nothing in this app goes online by itself; only On this PC (Ollama) can still answer ✨.";
   for (const r of document.querySelectorAll('#aiProvs input[name="aiProv"]')) { const lab = r.closest("label"); if (lab) lab.style.opacity = !n && !["off", "local"].includes(r.value) ? ".45" : ""; }
   $("netList").textContent = ""; for (const x of netStops()) $("netList").appendChild(el("li", null, x));
-  $("aiList").textContent = ""; for (const x of aiStops().slice(0, 3)) $("aiList").appendChild(el("li", null, x));
+  $("aiList").textContent = ""; for (const x of aiStops().slice(0, -2)) $("aiList").appendChild(el("li", null, x));
   { const tr = $("aiTest").closest(".row"); if (tr) tr.hidden = p === "off"; const au = $("aiAuto").closest("label"); if (au) au.hidden = p === "off"; }
   for (const r of document.querySelectorAll('#aiProvs input[name="aiProv"]')) r.checked = r.value === p;
   for (const f of document.querySelectorAll("#aiRest .ai-f")) f.hidden = f.dataset.p !== p;
   $("aiAddr").textContent = "";
-  for (const [k, n, a] of AI_ADDR) { if (k === "srv" && !aiSrvOk()) continue; const on = k === p; $("aiAddr").appendChild(el("span", on ? "on" : "", n + (on ? " ✓" : ""))); $("aiAddr").appendChild(el("code", on ? "on" : "", typeof a === "function" ? a() : a)); }
+  for (const [k, n, a] of AI_ADDR) { if (SRV_P.has(k) && !aiSrvOk()) continue; const on = k === p; $("aiAddr").appendChild(el("span", on ? "on" : "", n + (on ? " ✓" : ""))); const v = typeof a === "function" ? a() : a; $("aiAddr").appendChild(el(v === "the address you type" ? "em" : "code", on ? "on" : "", v)); }
   const freeM = /:free$/.test(String(store.get("aiOrModel", "")));
   $("aiWarn").hidden = p !== "openrouter"; $("aiWarn").style.borderColor = freeM ? "" : "var(--line)";
   $("aiWarnOther").hidden = p !== "other";
   const COST = { srv: "Paid from your server's Claude credit, within each app's monthly budget.", claude: "Paid from your Claude API balance (console.anthropic.com): about 2 cents a report with Sonnet, less with Haiku, more with Opus. \"Find fixes\" adds a few cents for the web searches.", openrouter: "Free models: nothing, with a limit on questions per minute and per day. Paid models: the price shown beside each one, per million tokens in and out (a report is about 10,000 in and 1,000 out). Web search for \"Find fixes\": about 2 cents.", other: "Whatever that service charges for the model you named.", local: "Nothing: it runs on this PC's graphics card." };
-  $("aiCost").textContent = COST[p] || "";
+  $("aiCost").textContent = COST[p] || (p === "off" ? "Nothing: AI is off." : "");
   const last = store.get("aiLastTest", null); $("aiLast").textContent = last ? last.text + " (" + new Date(last.at).toLocaleString() + ")" : "Not tested yet. Press Test on the left.";
   if (p === "openrouter") orModels();
   if (OPEN) drawReport();
@@ -1327,6 +1439,18 @@ $("bFolder").onclick = () => N && N.folder("");
 /* ---------------------------------------------------------------- wiring */
 function show(tab) { if (tab !== "rep" && repOpen) { repOpen = false; repQuery = ""; drawReports(); } for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.tab === tab); for (const b of $("tabs").querySelectorAll("button[data-tab]")) { const t = $("tab-" + b.dataset.tab); if (t) t.hidden = b.dataset.tab !== tab; } if (tab === "scan" && window.gsShown) window.gsShown(); if (tab === "gset" && window.gtShown) window.gtShown(); if (tab === "pc" && window.pcShown) window.pcShown(); if (tab === "rep") { boardAuto(); fitRl3(); } }
 window.show = show;
+/* "Check this game" from another program (aGoldenDiagnose.exe --check <the game's .exe>): it joins the watched games and is
+   shown on the Games tab. Your own copy's Game scanner also scans its folder (scanner.js). Answers true once taken. */
+window.diagCheck = async (p) => {
+  if (!N) return false;
+  if (/\.exe$/i.test(p) || (/Linux/i.test(navigator.userAgent) && !/[\\/]$/.test(p))) {
+    const x = await N.add({ path: p }).catch((e) => ({ ok: false, error: e.message }));
+    if (x && x.ok) { if (x.key) { SELG = x.key; store.set("selGame", SELG); } show("games"); await refresh(); toast("Added. It is watched whenever it starts."); }
+    else if (!window.diagScanCheck) toast((x && x.error) || "That couldn't be added.", true);
+  } else if (!window.diagScanCheck) toast("Choose the game's .exe file.", true);
+  if (window.diagScanCheck) window.diagScanCheck(p);
+  return true;
+};
 $("tabs").onclick = (e) => { const b = e.target.closest("button[data-tab]"); if (!b) return; if (b.dataset.tab === "rep" && !$("tab-rep").hidden) { if (OPEN) closeReport(true); else REPLIST = false; } show(b.dataset.tab); };
 $("bAddRun").onclick = guard(pick); $("pickClose").onclick = () => ($("picker").hidden = true);
 $("bAddExe").onclick = guard(async () => { const x = await N.add({}); if (x.ok) { toast("Added. It is watched whenever it starts."); refresh(); } else if (!x.cancelled) throw new Error(x.error || "That couldn't be added."); });

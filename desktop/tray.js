@@ -60,8 +60,8 @@ function getStart() {
     return !!app.getLoginItemSettings({ path: startExe(), args: ["--hidden"] }).openAtLogin;
   } catch { return false; }
 }
-function setStart(want) {
-  const exe = startExe(); if (!exe) return;
+function setStart(want, moved) {
+  const exe = moved || startExe(); if (!exe) return;
   try {
     if (LNX) {
       const f = autoFile();
@@ -104,9 +104,18 @@ const APPDIR = {
   swb: `<div class="sw" style="flex-wrap:wrap;gap:8px"><div class="t"><b>${APPDIR_T}</b><small data-d="path" style="word-break:break-all"></small></div><div style="display:flex;gap:6px;flex-wrap:wrap">${APPDIR_BTN}</div></div>`,
 };
 APPDIR.toggle = APPDIR.row = APPDIR.bilingual = APPDIR.tax = APPDIR.plain;
+/* "Where the app is" (owner, queue Q037): the .exe (AppImage) itself, with Show and Move… (built copies only) */
+const APPEXE_T = "Where the app is", APPEXE_BTN = `<button type="button" class="ghost small" data-e="show">Show</button><button type="button" class="ghost small" data-e="move">Move…</button>`;
+const APPEXE = {
+  plain: `<div style="margin:8px 0;font-size:13px"><div style="opacity:.85">${APPEXE_T}</div><div data-e="path" style="opacity:.6;word-break:break-all;margin:2px 0 6px"></div><div style="display:flex;gap:6px;flex-wrap:wrap">${APPEXE_BTN}</div><div data-e="msg" style="opacity:.75"></div></div>`,
+  card: `<div class="card"><div class="sec" style="margin-top:0">${APPEXE_T}</div><div data-e="path" class="dim" style="word-break:break-all;margin:4px 0 8px"></div><div style="display:flex;gap:6px;flex-wrap:wrap">${APPEXE_BTN}</div><div data-e="msg" class="dim"></div></div>`,
+  sw: `<div class="sw" style="flex-wrap:wrap;gap:8px"><div class="t">${APPEXE_T}<small data-e="path" style="word-break:break-all"></small><small data-e="msg"></small></div><div style="display:flex;gap:6px;flex-wrap:wrap">${APPEXE_BTN}</div></div>`,
+  swb: `<div class="sw" style="flex-wrap:wrap;gap:8px"><div class="t"><b>${APPEXE_T}</b><small data-e="path" style="word-break:break-all"></small><small data-e="msg"></small></div><div style="display:flex;gap:6px;flex-wrap:wrap">${APPEXE_BTN}</div></div>`,
+};
+APPEXE.toggle = APPEXE.row = APPEXE.bilingual = APPEXE.tax = APPEXE.plain;
 // Runs in the app's page: puts the switch into its settings, and puts it back if the page redraws them.
 function pageScript(ui) {
-  return "(" + function (html, spots, folderHtml, noStart, noAsk, appdirHtml) {
+  return "(" + function (html, spots, folderHtml, noStart, noAsk, appdirHtml, appexeHtml) {
     if (!window.trayOpt || window.__trayUi) return; window.__trayUi = 1;
     var state = { min: false, close: false, start: false, ask: false };
     // every copy of the switches on the page shows what's really set (a page that redraws its Settings gets a new copy)
@@ -149,22 +158,36 @@ function pageScript(ui) {
       d.querySelector('[data-d="path"]').textContent = appdir;
       d.querySelector('[data-d="open"]').onclick = function () { window.trayOpt({ __x: "appdir", v: "open" }); };
       t.insertAdjacentElement("afterend", d);
+      appexeRow();
+    }
+    var appexe = "";            // the .exe / AppImage itself, with Show and Move…
+    function appexeRow() {
+      if (!appexe || document.getElementById("agAppExeRow")) return;
+      var t = document.getElementById("agAppDirRow") || document.getElementById("agFolderRow") || document.getElementById("trayRow"); if (!t) return;
+      var d = document.createElement("div"); d.id = "agAppExeRow"; d.style.display = "contents"; d.innerHTML = appexeHtml;
+      var q = function (k) { return d.querySelector('[data-e="' + k + '"]'); };
+      q("path").textContent = appexe;
+      q("show").onclick = function () { window.trayOpt({ __x: "appexe", v: "show" }); };
+      q("move").onclick = function () { var b = q("move"); b.disabled = true; q("msg").textContent = "";
+        window.trayOpt({ __x: "appexe", v: "move" }).then(function (r) { b.disabled = false; if (r && r.msg) q("msg").textContent = r.msg; }, function () { b.disabled = false; }); };
+      t.insertAdjacentElement("afterend", d);
     }
     function place() {
-      if (document.getElementById("trayRow")) { folderRow(); return appdirRow(); }
+      if (document.getElementById("trayRow")) { folderRow(); appdirRow(); return appexeRow(); }
       for (var i = 0; i < spots.length; i++) {
         var a = document.querySelector(spots[i][0]); if (!a) continue;
         var how = spots[i][1], r = make();
         if (how === "append") a.appendChild(r);
         else if (how.indexOf("after:") === 0) { var p = a.closest(how.slice(6)); (p || a).insertAdjacentElement("afterend", r); }
         else a.insertAdjacentElement("afterend", r);
-        folderRow(); return appdirRow();
+        folderRow(); appdirRow(); return appexeRow();
       }
     }
     window.trayOpt().then(function (v) { state = v; place(); new MutationObserver(place).observe(document.body, { childList: true, subtree: true }); });
     window.trayOpt({ __x: "folder", v: "get" }).then(function (r) { if (r && r.dir) { folder = r; var a = document.getElementById("agAppDirRow"); if (a) a.remove(); folderRow(); appdirRow(); } }, function () {});
     window.trayOpt({ __x: "appdir", v: "get" }).then(function (r) { if (r && r.dir) { appdir = r.dir; appdirRow(); } }, function () {});
-  } + ")(" + JSON.stringify(ROW[ui.row] || ROW.plain) + "," + JSON.stringify(ui.spots) + "," + JSON.stringify(FOLDER[ui.row] || FOLDER.plain) + "," + JSON.stringify(noStart || !startExe()) + "," + JSON.stringify(noAsk) + "," + JSON.stringify(APPDIR[ui.row] || APPDIR.plain) + ")";
+    window.trayOpt({ __x: "appexe", v: "get" }).then(function (r) { if (r && r.file) { appexe = r.file; appexeRow(); } }, function () {});
+  } + ")(" + JSON.stringify(ROW[ui.row] || ROW.plain) + "," + JSON.stringify(ui.spots) + "," + JSON.stringify(FOLDER[ui.row] || FOLDER.plain) + "," + JSON.stringify(noStart || !startExe()) + "," + JSON.stringify(noAsk) + "," + JSON.stringify(APPDIR[ui.row] || APPDIR.plain) + "," + JSON.stringify(APPEXE[ui.row] || APPEXE.plain) + ")";
 }
 
 /* Other shared files add their own requests on this same channel (so no app's preload has to change):
@@ -182,6 +205,54 @@ EXT.appdir = async (v) => {
   if (v === "open") { try { await require("electron").shell.openPath(d); } catch {} }
   return { dir: d };
 };
+/* "Where the app is" (owner, queue Q037): Show opens its folder with it selected; Move… asks for a folder, copies the
+   .exe (AppImage) there, moves "Start with Windows" and its shortcuts (Desktop, Start menu, taskbar) to the new file,
+   and restarts from there; the new copy deletes the old file once it runs. The app's settings and files stay in
+   C:\Users\<you>\aGolden\<app>: nothing else moves. */
+const exeSame = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+function shortcutsTo(oldF, newF) {          // Windows: the user's own shortcuts that start the old file now start the new one
+  if (LNX) return 0;
+  const { shell } = require("electron"), ad = process.env.APPDATA || "", n = { v: 0 };
+  const dirs = [path.join(ad, "Microsoft", "Windows", "Start Menu", "Programs"), path.join(ad, "Microsoft", "Internet Explorer", "Quick Launch", "User Pinned", "TaskBar")];
+  try { dirs.unshift(app.getPath("desktop")); } catch {}
+  const walk = (d, depth) => { let es = []; try { es = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of es) { const f = path.join(d, e.name);
+      if (e.isDirectory()) { if (depth < 2) walk(f, depth + 1); continue; }
+      if (!/\.lnk$/i.test(e.name)) continue;
+      try { const l = shell.readShortcutLink(f); if (!l.target || !exeSame(l.target, oldF)) continue;
+        shell.writeShortcutLink(f, "update", Object.assign({ target: newF }, l.cwd && exeSame(l.cwd, path.dirname(oldF)) ? { cwd: path.dirname(newF) } : {})); n.v++; } catch {} } };
+  for (const d of dirs) walk(d, 0);
+  return n.v;
+}
+EXT.appexe = async (v, sender) => {
+  const f = app.isPackaged ? startExe() : ""; if (!f) return { file: "" };
+  const { shell, dialog, BrowserWindow } = require("electron");
+  if (v === "show") { shell.showItemInFolder(f); return { file: f }; }
+  if (v !== "move") return { file: f };
+  const w = (sender && BrowserWindow.fromWebContents(sender)) || win || undefined;
+  const pick = await dialog.showOpenDialog(w, { title: tr("Move {1} to a folder", name), defaultPath: path.dirname(f), properties: ["openDirectory", "createDirectory"] });
+  if (pick.canceled || !pick.filePaths[0]) return { file: f };
+  const to = path.join(pick.filePaths[0], path.basename(f));
+  if (exeSame(to, f)) return { file: f, msg: tr("It's already in that folder.") };
+  const box = (o) => require("./agdialog").box(w, Object.assign({ type: "question", title: name, noLink: true, defaultId: 0, cancelId: 1 }, o));
+  const r = await box({ message: tr("Move {1} to this folder?", name), detail: tr("From:") + "\n" + f + "\n" + tr("To:") + "\n" + to + "\n\n" + tr("{1} restarts from there. \"Start with Windows\" and its shortcuts follow it, and this copy is deleted once the new one runs. Its settings and files stay where they are.", name) + (fs.existsSync(to) ? "\n\n" + tr("A file with that name is already there: it is replaced.") : ""), buttons: [tr("Move it"), tr("Cancel")] });
+  if (r.response !== 0) return { file: f };
+  try { await fs.promises.copyFile(f, to + ".agmove"); await fs.promises.rename(to + ".agmove", to); if (LNX) fs.chmodSync(to, 0o755); }
+  catch (e) { try { fs.unlinkSync(to + ".agmove"); } catch {} return { file: f, msg: tr("Couldn't copy it there: {1}", e.code === "EPERM" || e.code === "EACCES" ? tr("that folder needs administrator rights, pick one of your own") : e.message) }; }
+  if (getStart()) setStart(true, to);         // the sign-in entry now starts the new file (same entry, new path)
+  try { shortcutsTo(f, to); } catch {}
+  app.relaunch({ execPath: to, args: ["--ag-moved-from=" + f, "--ag-wait-pid=" + process.pid] });
+  quitting = true; setTimeout(() => app.exit(0), 300);
+  return { file: to, msg: tr("Restarting from the new folder…") };
+};
+// the new copy, started by Move…: deletes the old file once that copy has closed (a minute at most), only when it's an
+// older copy of this same file (same name), never this one
+app.whenReady().then(() => {
+  const a = process.argv.find((x) => /^--ag-moved-from=/.test(x)); if (!a) return;
+  const old = a.slice("--ag-moved-from=".length), me = startExe();
+  if (!old || !me || exeSame(old, me) || path.basename(old).toLowerCase() !== path.basename(me).toLowerCase()) return;
+  let n = 0; const t = setInterval(() => { try { fs.unlinkSync(old); } catch (e) { if (e.code !== "ENOENT" && ++n < 30) return; } clearInterval(t); }, 2000);
+});
 /* The start setup's "Bring settings from another aGolden app": each app keeps its look (theme, language, the aGoldenHub
    bar, and its Window switches) in <app>\Settings\look.json; "list" reads the other aGolden apps' ones on this computer.
    Only those folders are read, and nothing leaves the computer. */
@@ -269,6 +340,7 @@ exports.attach = function (w, o) {
   if (!wired) {
     wired = true; load();
     try { require("./danger").wire(exports); } catch {}
+    try { require("./locallog").wire(exports); } catch {}      // Settings → Logs (when locallog.js sits next to this file)
     // the page's language (kit i18n.html): the tray menu and the app's own pop-ups follow it
     try { const L = require("./i18n-main"); exports.extend("lang", (v) => { let dir = ""; try { const u = new URL(win.webContents.getURL()); if (u.protocol === "file:") dir = path.dirname(decodeURIComponent(u.pathname.replace(/^\/([A-Za-z]:)/, "$1"))); } catch {} L.set(v, dir); if (own) { try { own.destroy(); } catch {} own = null; } try { sync(); } catch {} return { ok: true }; }); } catch {}      // Settings → Danger zone (when danger.js sits next to this file)
     [8000, 60000].forEach((ms) => setTimeout(() => { try { keepIconShown(); } catch {} }, ms));     // once its icon exists
@@ -293,6 +365,7 @@ exports.attach = function (w, o) {
   if (o.ui) w.webContents.on("did-finish-load", () => { w.webContents.executeJavaScript(pageScript(o.ui)).catch(() => {}); });
 };
 exports.appName = () => name || app.getName();
+exports.tip = (t) => { try { const tr0 = own || appTray(); if (tr0 && !tr0.isDestroyed()) tr0.setToolTip(t ? String(t).slice(0, 120) : (name || app.getName())); } catch {} };      // the tray icon's tooltip (a timer app shows the time left there)
 exports.unstart = () => { if (!noStart) { try { setStart(false); } catch {} } };      // the Danger zone: before a reset or uninstall
 exports.on = () => on;
 exports.okToQuit = okToQuit;      // apps with their own X rule or their own tray menu: ask before they quit (true: go on)

@@ -23,7 +23,7 @@ const WIN = process.platform === "win32";
 let W = null;                     // watch.js: the Games tab's list, shared or not, the app's folder
 let DIR = "", CFGF = "", BAK = "";
 let CFG = null;
-const DEF = (shared) => ({ lookup: !shared, readOnly: false, wait: !shared, keep: 10, hidden: [], extra: [], changed: {}, pending: [] });
+const DEF = (shared) => ({ lookup: !shared, readOnly: false, wait: !shared, keep: 10, hidden: [], extra: [], changed: {}, pending: [], recent: [] });
 const saveCfg = () => { try { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(CFGF, JSON.stringify(CFG, null, 1)); } catch {} };
 const exists = (p) => { try { fs.accessSync(p); return true; } catch { return false; } };
 const isDir = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
@@ -265,33 +265,60 @@ const bakDir = (f) => path.join(BAK, f.replace(/^[A-Za-z]:\\/, "").replace(/[\\/
 function backup(f) {
   const d = bakDir(f); fs.mkdirSync(d, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:T]/g, "-").slice(0, 19);
-  fs.copyFileSync(f, path.join(d, stamp + path.extname(f)));
+  const name = stamp + path.extname(f); fs.copyFileSync(f, path.join(d, name));
   const all = ls(d).filter((e) => e.isFile()).map((e) => e.name).sort(); for (const old of all.slice(0, Math.max(0, all.length - Math.max(1, CFG.keep | 0)))) try { fs.unlinkSync(path.join(d, old)); } catch {}
+  return name;
 }
-async function regBackup(key) { const d = bakDir(key); fs.mkdirSync(d, { recursive: true }); await run("reg", ["export", key, path.join(d, new Date().toISOString().replace(/[:T]/g, "-").slice(0, 19) + ".reg"), "/y"], 10000); }
+async function regBackup(key) { const d = bakDir(key); fs.mkdirSync(d, { recursive: true }); const name = new Date().toISOString().replace(/[:T]/g, "-").slice(0, 19) + ".reg"; await run("reg", ["export", key, path.join(d, name), "/y"], 10000); return name; }
 function gameRunning(gkey) { try { return W.state().games.some((g) => g.key === gkey && g.running); } catch { return false; } }
 async function write(job) {
   const { file, text, reg } = job;
   if (reg) {
-    await regBackup(file);
+    const bak = await regBackup(file);
     for (const r of reg) { const t = /^REG_(DWORD|QWORD)$/.test(r.type) ? r.type : "REG_SZ"; const d = t === "REG_SZ" ? String(r.val) : String(parseInt(r.val, 10) || 0);
       if (r.type === "REG_BINARY") { const hex = Buffer.from(String(r.val) + "\0", "utf8").toString("hex"); await run("reg", ["add", file, "/v", r.key, "/t", "REG_BINARY", "/d", hex, "/f"], 8000); }
       else await run("reg", ["add", file, "/v", r.key, "/t", t, "/d", d, "/f"], 8000); }
-    return;
+    return bak;
   }
-  if (exists(file)) { try { fs.chmodSync(file, 0o666); } catch {} backup(file); }
+  let bak = "";
+  if (exists(file)) { try { fs.chmodSync(file, 0o666); } catch {} bak = backup(file); }
   else fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file + ".agd-tmp", text); fs.renameSync(file + ".agd-tmp", file);
   if (CFG.readOnly) try { fs.chmodSync(file, 0o444); } catch {}
+  return bak;
+}
+/* (owner 12-11, queue Q007) each save is remembered with the backup made just before it, so a crash of that game soon
+   after can say so in its report, with Put back (the file as it was before the change). The last 40, on this PC only. */
+function remember(job, game, changes, bak) {
+  CFG.recent = [{ game: String(game || ""), file: job.file, at: Date.now(), bak: bak || "", what: (changes || []).slice(0, 6).map((x) => ({ key: (x.sect ? x.sect + " / " : "") + x.key, from: String(x.from == null ? "" : x.from).slice(0, 60), to: String(x.to == null ? "" : x.to).slice(0, 60) })) }].concat(CFG.recent || []).slice(0, 40);
 }
 function note(file, changes) { const c = CFG.changed[file] = CFG.changed[file] || {}; for (const x of changes) { const k = (x.sect ? x.sect + " / " : "") + x.key; c[k] = { from: c[k] ? c[k].from : x.from, to: x.to, at: Date.now() }; } }
 // changes that waited for a game to close are written as soon as it has
 setInterval(async () => {
   if (!CFG || !CFG.pending.length) return;
   const keep = [];
-  for (const p of CFG.pending) { if (gameRunning(p.game)) { keep.push(p); continue; } try { await write(p); note(p.file, p.changes || []); tellWin({ text: "Saved the waiting change to " + path.basename(p.file) + " now that the game has closed." }); } catch (e) { keep.push(p); } }
+  for (const p of CFG.pending) { if (gameRunning(p.game)) { keep.push(p); continue; } try { remember(p, p.game, p.changes, await write(p)); note(p.file, p.changes || []); tellWin({ text: "Saved the waiting change to " + path.basename(p.file) + " now that the game has closed." }); } catch (e) { keep.push(p); } }
   CFG.pending = keep; saveCfg();
 }, 5000).unref();
+const preFile = (game) => path.join(DIR, "Presets", String(game || "game").replace(/[\\/:*?"<>|]+/g, "_").slice(0, 120) + ".json");
+function readPre(game) { try { return JSON.parse(fs.readFileSync(preFile(game), "utf8")) || {}; } catch { return {}; } }
+function writePre(game, all) { fs.mkdirSync(path.dirname(preFile(game)), { recursive: true }); fs.writeFileSync(preFile(game), JSON.stringify(all)); }
+/* saving one file: a = { file, game, set: [{sect,key,val, line?, path?, at?}], text? (the whole file as you typed it) } */
+async function saveOne(a) {
+  const f = String(a.file || ""), kind = kindOf(f), changes = [];
+  let job;
+  if (kind === "reg") { const now = await regRead(f); job = { file: f, reg: (a.set || []).map((x) => { const o = now.find((y) => y.key === x.key); changes.push({ key: x.key, from: o ? o.val : "", to: x.val }); return { key: x.key, val: x.val, type: x.type || (o && o.type) || (/^-?\d+$/.test(String(x.val)) ? "REG_DWORD" : "REG_SZ") }; }) }; }
+  else {
+    let text = exists(f) ? fs.readFileSync(f, "utf8") : "";
+    if (typeof a.text === "string") { changes.push(a.preset ? { key: "(the preset " + a.preset + ")", from: "", to: "edited" } : { key: "(the whole file)", from: "", to: "edited" }); text = a.text; }
+    for (const x of a.set || []) { const cur = parse(kind, text); const e = cur.find((y) => y.key === x.key && (y.sect || "") === (x.sect || "")) || { sect: x.sect || "", key: x.key }; changes.push({ sect: x.sect, key: x.key, from: e.val != null ? e.val : "(not set)", to: x.val }); text = setIn(kind, text, e, String(x.val)); }
+    if (kind === "json") JSON.parse(text);           // never write a broken .json
+    job = { file: f, text };
+  }
+  if (CFG.wait && gameRunning(a.game)) { CFG.pending = CFG.pending.filter((p) => p.file !== f).concat([Object.assign(job, { game: a.game, changes })]); saveCfg(); return { ok: true, waiting: true }; }
+  remember(job, a.game, changes, await write(job)); note(f, changes); saveCfg(); INDEX = null;
+  return { ok: true };
+}
 let getWin = () => null;
 function tellWin(a) { try { const w = getWin(); if (w && !w.isDestroyed()) w.webContents.send("diag-note", a); } catch {} }
 
@@ -310,21 +337,35 @@ function start(o) {
         const text = fs.readFileSync(f, "utf8"); const st = fs.statSync(f);
         return { ok: true, kind, text, entries: parse(kind, text), ro: !(st.mode & 0o200), changed: CFG.changed[f] || {}, backups: ls(bakDir(f)).filter((e) => e.isFile()).map((e) => e.name).sort().reverse() };
       }
-      if (what === "save") {
-        // a = { file, game, set: [{sect,key,val, line?, path?, at?}], text? (the whole file as you typed it) }
-        const f = String(a.file || ""), kind = kindOf(f), changes = [];
-        let job;
-        if (kind === "reg") { const now = await regRead(f); job = { file: f, reg: (a.set || []).map((x) => { const o = now.find((y) => y.key === x.key); changes.push({ key: x.key, from: o ? o.val : "", to: x.val }); return { key: x.key, val: x.val, type: x.type || (o && o.type) || (/^-?\d+$/.test(String(x.val)) ? "REG_DWORD" : "REG_SZ") }; }) }; }
-        else {
-          let text = exists(f) ? fs.readFileSync(f, "utf8") : "";
-          if (typeof a.text === "string") { changes.push({ key: "(the whole file)", from: "", to: "edited" }); text = a.text; }
-          for (const x of a.set || []) { const cur = parse(kind, text); const e = cur.find((y) => y.key === x.key && (y.sect || "") === (x.sect || "")) || { sect: x.sect || "", key: x.key }; changes.push({ sect: x.sect, key: x.key, from: e.val != null ? e.val : "(not set)", to: x.val }); text = setIn(kind, text, e, String(x.val)); }
-          if (kind === "json") JSON.parse(text);           // never write a broken .json
-          job = { file: f, text };
-        }
-        if (CFG.wait && gameRunning(a.game)) { CFG.pending = CFG.pending.filter((p) => p.file !== f).concat([Object.assign(job, { game: a.game, changes })]); saveCfg(); return { ok: true, waiting: true }; }
-        await write(job); note(f, changes); saveCfg(); INDEX = null;
-        return { ok: true };
+      if (what === "save") return await saveOne(a);
+      /* (owner 12-11, queue Q007) presets per game: a copy of all its settings files (not the registry) under a name
+         (Performance, Quality…) in "Game settings\Presets"; Use puts them all back at once, each file saved as a change
+         is (a backup first, waiting while the game runs, remembered for the crash note). */
+      if (what === "presets") return { ok: true, list: Object.entries(readPre(a.game)).map(([name, p]) => ({ name, at: p.at, n: Object.keys(p.files || {}).length })).sort((x, y) => x.at - y.at) };
+      if (what === "presetSave") {
+        const name = String(a.name || "").trim().slice(0, 40); if (!name) return { ok: false, error: "Give the preset a name." };
+        const files = {}; for (const f of (a.files || []).map(String)) { if (kindOf(f) === "reg" || !exists(f)) continue; try { if (fs.statSync(f).size < 2e6) files[f] = fs.readFileSync(f, "utf8"); } catch {} }
+        if (!Object.keys(files).length) return { ok: false, error: "This game has no settings file that can be kept in a preset (registry settings can't)." };
+        const all = readPre(a.game); all[name] = { at: Date.now(), files }; writePre(a.game, all); return { ok: true, n: Object.keys(files).length };
+      }
+      if (what === "presetUse") {
+        const p = readPre(a.game)[String(a.name || "")]; if (!p) return { ok: false, error: "That preset is gone." };
+        let done = 0, waiting = 0, same = 0; const failed = [];
+        for (const [f, text] of Object.entries(p.files || {})) { try { if (exists(f) && fs.readFileSync(f, "utf8") === text) { same++; continue; } const r = await saveOne({ file: f, game: a.game, text, preset: String(a.name) }); if (r.waiting) waiting++; else done++; } catch (e) { failed.push(path.basename(f) + ": " + e.message); } }
+        return { ok: true, done, waiting, same, failed };
+      }
+      if (what === "presetDel") { const all = readPre(a.game); delete all[String(a.name || "")]; writePre(a.game, all); return { ok: true }; }
+      if (what === "engine") {
+        /* (owner 12-11, queue Q007) one hidden setting in every game of an engine at once (motion blur off in all
+           Unreal games): a = { engine, sect, key, go }. Without go: which games and files it would change. Each file is
+           saved as one by one would be: a backup first, waiting while that game runs, remembered for the crash note. */
+        const tip = (HIDDEN[a.engine] || []).find((h) => h.key === a.key && (h.sect || "") === (a.sect || "")); if (!tip) return { ok: false, error: "That setting isn't known for this engine." };
+        const idx = INDEX && Date.now() - INDEX.at < 60000 ? INDEX : await (scanning || (scanning = find().finally(() => { scanning = null; })));
+        const list = []; for (const g of idx.games || []) if (g.engine === a.engine) for (const f of g.files || []) if (tip.file.test(f.file || f)) list.push({ game: g.key, name: g.name, file: f.file || f });
+        if (!a.go) return { ok: true, list: list.map((x) => ({ name: x.name, file: x.file })) };
+        let done = 0, waiting = 0; const failed = [];
+        for (const x of list) { try { const r = await saveOne({ file: x.file, game: x.game, set: [{ sect: tip.sect, key: tip.key, val: tip.val }] }); if (r.waiting) waiting++; else done++; } catch (e) { failed.push(x.name + ": " + e.message); } }
+        return { ok: true, done, waiting, failed };
       }
       if (what === "restore") {
         const f = String(a.file || ""), src = path.join(bakDir(f), path.basename(String(a.name || "")));
@@ -332,7 +373,17 @@ function start(o) {
         if (gameRunning(a.game) && CFG.wait) return { ok: false, error: "Close the game first: its settings can't be put back while it runs." };
         if (/\.reg$/i.test(src)) { await run("reg", ["import", src], 10000); }
         else { if (exists(f)) { try { fs.chmodSync(f, 0o666); } catch {} backup(f); } fs.copyFileSync(src, f); if (CFG.readOnly) try { fs.chmodSync(f, 0o444); } catch {} }
-        delete CFG.changed[f]; saveCfg(); INDEX = null; return { ok: true };
+        delete CFG.changed[f]; for (const x of CFG.recent || []) if (x.file === f) x.back = Date.now(); saveCfg(); INDEX = null; return { ok: true };
+      }
+      if (what === "near") {          // a = { exe, end }: this game's settings changes in the 3 hours before a crash, one per file
+        const key = path.basename(String(a.exe || "")).toLowerCase(), end = +a.end || Date.now(), out = new Map();
+        for (const x of CFG.recent || []) {
+          if (!key || path.basename(String(x.game || "")).toLowerCase() !== key || x.back || x.at > end || end - x.at > 3 * 3600000) continue;
+          const o = out.get(x.file);          // the earliest change in that time: its backup is the file as it was before all of them
+          if (!o || x.at < o.at) out.set(x.file, Object.assign({}, x, { what: o ? x.what.concat(o.what).slice(0, 6) : x.what, n: (o ? o.n : 0) + 1 }));
+          else { o.n++; }
+        }
+        return { ok: true, list: [...out.values()].map((x) => Object.assign(x, { name: path.basename(x.file), has: !!x.bak && exists(path.join(bakDir(x.file), x.bak)) })) };
       }
       if (what === "readonly") { const f = String(a.file || ""); fs.chmodSync(f, a.on ? 0o444 : 0o666); return { ok: true }; }
       if (what === "hidden") return HIDDEN;

@@ -52,6 +52,10 @@ function raise(app) {
 function quitFile(app) { return path.join(app.getPath("userData"), "quit.txt"); }
 
 exports.claim = function (app, name, opts) {
+  // started by "Where the app is → Move…" (tray.js) from the copy it replaces: wait (20 s at most) until that one has
+  // closed, so it isn't found "already open"
+  { const w = process.argv.find((x) => /^--ag-wait-pid=\d+$/.test(x)), pid = w ? Number(w.slice(14)) : 0;
+    for (let t = 0; pid && pid !== process.pid && t < 80; t++) { try { process.kill(pid, 0); } catch (e) { if (e.code !== "EPERM") break; } nap(250); } }
   const mine = () => {
     try { fs.unlinkSync(raiseFile(app)); } catch (e) { }
     try { fs.unlinkSync(quitFile(app)); } catch (e) { }

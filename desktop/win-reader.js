@@ -491,6 +491,9 @@ function mahm() {
     return { o, all, gpu: main === null ? "" : "GPU" + main };
   } catch { return null; } finally { try { if (p) f.UnmapViewOfFile(p); } catch {} try { if (h) f.CloseHandle(h); } catch {} }
 }
+// antivirus engines that run protected (an app can't read their share): the name people know them by
+const AV_NAMES = { msmpeng: "Microsoft Defender", nissrv: "Microsoft Defender", mssense: "Microsoft Defender", avp: "Kaspersky", ekrn: "ESET", bdservicehost: "Bitdefender", vsserv: "Bitdefender",
+  avastsvc: "Avast", avgsvc: "AVG", mbamservice: "Malwarebytes", ccsvchst: "Norton", nortonsecurity: "Norton", mcshield: "McAfee", sophoshealth: "Sophos", wrsa: "Webroot" };
 let st0 = null, pcTick = 0, pcTopAt = 0; const cpuPrev = new Map();
 function cpuFromTimes() {          // when Windows' performance counters are broken on this PC: the system's own clock of busy / idle time
   const i = [0n], k = [0n], u = [0n]; if (!f.GetSystemTimes(i, k, u)) return -1;
@@ -522,10 +525,10 @@ function pc(top, mon) {
     gpu: gUse, vramMB: gMem, vramTotalMB: smi.memTotal, gpuFan: smi.fan, gpuName: smi.name, gpuTemp: gT, gpuPower: gP, monSrc, monUsed, src, alt, monAll: M ? M.all : [], monGpu: M ? M.gpu : "", monCpuTemp: cT,
     drives, nets, rx, tx, upMs: Number(f.GetTickCount64()) };
   if (top) {
-    const t = now(), dt = pcTopAt > 0 ? (t - pcTopAt) / 1000 : 0, rows = [], alive = new Set(); pcTopAt = t;
+    const t = now(), dt = pcTopAt > 0 ? (t - pcTopAt) / 1000 : 0, rows = [], alive = new Set(), locked = []; pcTopAt = t;
     for (const e of snapshot()) {
       if (e.pid <= 4) continue; alive.add(e.pid);
-      const h = f.OpenProcess(QUERY_LIMITED, false, e.pid); if (isBad(h)) continue;
+      const h = f.OpenProcess(QUERY_LIMITED, false, e.pid); if (isBad(h)) { locked.push(e.name.replace(/\.exe$/i, "")); continue; }
       try {
         const tm = times(h), sec = tm ? Number(tm.cpu) / 1e7 : -1, pm = { cb: koffi.sizeof(PMC) }; let cpuP = 0;
         if (sec >= 0 && dt > 0 && cpuPrev.has(e.pid)) cpuP = Math.max(0, round((sec - cpuPrev.get(e.pid)) / dt / CPUS * 100, 1)); if (sec >= 0) cpuPrev.set(e.pid, sec);
@@ -534,7 +537,12 @@ function pc(top, mon) {
       } finally { f.CloseHandle(h); }
     }
     for (const p of [...cpuPrev.keys()]) if (!alive.has(p)) cpuPrev.delete(p);
-    r.topCpu = rows.slice().sort((a, b) => b.cpu - a.cpu).slice(0, 6); r.topMem = rows.slice().sort((a, b) => b.mem - a.mem).slice(0, 6); r.procs = rows.length;
+    // what Windows doesn't let an app read (Windows itself, the antivirus and other protected programs) is missing from
+    // the rows: its share is the total minus what was read, shown as its own row so the list adds up (5% or more)
+    const hidden = dt > 0 && cpu >= 0 ? Math.round(cpu - rows.reduce((a, x) => a + x.cpu, 0)) : 0;
+    const av = locked.map((n) => AV_NAMES[n.toLowerCase()]).find(Boolean);
+    const extra = hidden >= 5 ? [{ name: av ? "Windows itself and " + av + " (protected)" : "Windows itself and protected programs", pid: 0, cpu: hidden, mem: 0, hidden: true }] : [];
+    r.topCpu = rows.concat(extra).sort((a, b) => b.cpu - a.cpu).slice(0, 6); r.topMem = rows.slice().sort((a, b) => b.mem - a.mem).slice(0, 6); r.procs = rows.length;
   }
   return r;
 }

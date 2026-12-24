@@ -38,20 +38,65 @@ const DUMP_DIR = path.join(DATA, "_dumps");
  * game's own folder and the Documents folders it wrote to while it ran are checked. Only names are read: nothing is
  * renamed, moved or sent. */
 const CP1252_EXTRA = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
-function ansiCodePage() {
-  try { const o = require("child_process").execFileSync("reg", ["query", "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Nls\\CodePage", "/v", "ACP"], { encoding: "utf8", windowsHide: true, timeout: 5000 }); const m = /ACP\s+REG_SZ\s+(\d+)/.exec(o); return m ? +m[1] : 0; } catch { return 0; }
+function ansiCodePage() {          // in the background: the window and the watcher keep going while reg answers
+  return new Promise((res) => { try { require("child_process").execFile("reg", ["query", "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Nls\\CodePage", "/v", "ACP"], { encoding: "utf8", windowsHide: true, timeout: 5000 }, (err, o) => { const m = !err && /ACP\s+REG_SZ\s+(\d+)/.exec(o || ""); res(m ? +m[1] : 0); }); } catch { res(0); } });
 }
 // does the game's program list folders the older way (FindFirstFileA / FindFirstFileExA in what it uses)?
-function usesAnsiFolders(exe) {
+// Only the program's import lists are read (its headers, then the names it imports: a few KB), never the whole file:
+// games are often several GB. Works for 32- and 64-bit programs, normal and delay-loaded imports.
+const ANSI_IMPORTS = new Set(["FindFirstFileA", "FindFirstFileExA"]);
+async function usesAnsiFolders(exe) {
+  let fh; try { fh = await fs.promises.open(exe, "r"); } catch { return false; }
   try {
-    const st = fs.statSync(exe); if (st.size > 200e6) return false;
-    const b = fs.readFileSync(exe);
-    return b.includes(Buffer.from("FindFirstFileA\0", "latin1")) || b.includes(Buffer.from("FindFirstFileExA\0", "latin1"));
-  } catch { return false; }
+    const PAGE = 65536, pages = new Map();          // small reads, cached by 64 KB page (import names sit close together)
+    const read = async (at, len) => {
+      const out = Buffer.alloc(len); let done = 0;
+      while (done < len) {
+        const p = Math.floor((at + done) / PAGE); let b = pages.get(p);
+        if (!b) { if (pages.size > 256) pages.clear(); b = Buffer.alloc(PAGE); const r = await fh.read(b, 0, PAGE, p * PAGE); b = b.subarray(0, r.bytesRead); pages.set(p, b); }
+        const from = at + done - p * PAGE; if (from >= b.length) break;
+        const n = Math.min(len - done, b.length - from); b.copy(out, done, from, from + n); done += n;
+      }
+      return out.subarray(0, done);
+    };
+    const dos = await read(0, 64); if (dos.length < 64 || dos.readUInt16LE(0) !== 0x5a4d) return false;
+    const pe = dos.readUInt32LE(0x3c), fh0 = await read(pe, 24); if (fh0.length < 24 || fh0.readUInt32LE(0) !== 0x4550) return false;
+    const nSec = fh0.readUInt16LE(6), optSize = fh0.readUInt16LE(20), opt = await read(pe + 24, optSize);
+    const magic = opt.length >= 2 ? opt.readUInt16LE(0) : 0, wide = magic === 0x20b; if (magic !== 0x10b && !wide) return false;
+    const ddAt = wide ? 112 : 96, nDirs = opt.length >= ddAt ? opt.readUInt32LE(ddAt - 4) : 0, base = wide ? Number(opt.readBigUInt64LE(24)) : opt.readUInt32LE(28);
+    const dir = (i) => (i < nDirs && opt.length >= ddAt + i * 8 + 8 ? opt.readUInt32LE(ddAt + i * 8) : 0);
+    const secs = await read(pe + 24 + optSize, nSec * 40), hdrs = opt.length >= 64 ? opt.readUInt32LE(60) : 0;
+    const off = (rva) => { for (let i = 0; i + 40 <= secs.length; i += 40) { const va = secs.readUInt32LE(i + 12), sz = Math.max(secs.readUInt32LE(i + 8), secs.readUInt32LE(i + 16)); if (rva >= va && rva < va + sz) return rva - va + secs.readUInt32LE(i + 20); } return rva < hdrs ? rva : -1; };
+    const nameAt = async (rva) => { const o = off(rva + 2); if (o < 0) return ""; const b = await read(o, 24), z = b.indexOf(0); return b.toString("latin1", 0, z < 0 ? b.length : z); };
+    // the names one import list points at (each entry: a name's place, or a number when imported by number)
+    const listHas = async (rva, sub) => {
+      const w = wide ? 8 : 4; let o = off(rva); if (o < 0) return false;
+      for (let n = 0; n < 65536; n += 512) {
+        const b = await read(o + n * w, 512 * w);
+        for (let i = 0; i + w <= b.length; i += w) {
+          const v = wide ? b.readBigUInt64LE(i) : BigInt(b.readUInt32LE(i)); if (v === 0n) return false;
+          if (v >> BigInt(w * 8 - 1)) continue;          // imported by number, not by name
+          if (ANSI_IMPORTS.has(await nameAt(Number(v) - sub))) return true;
+        }
+        if (b.length < 512 * w) return false;
+      }
+      return false;
+    };
+    const imp = dir(1); if (imp) { const o = off(imp); if (o >= 0) for (let i = 0; i < 4096; i++) {          // normal imports
+      const d = await read(o + i * 20, 20); if (d.length < 20 || d.every((x) => x === 0)) break;
+      if (await listHas(d.readUInt32LE(0) || d.readUInt32LE(16), 0)) return true;
+    } }
+    const dl = dir(13); if (dl) { const o = off(dl); if (o >= 0) for (let i = 0; i < 4096; i++) {          // delay-loaded imports
+      const d = await read(o + i * 32, 32); if (d.length < 32 || d.every((x) => x === 0)) break;
+      const rvas = d.readUInt32LE(0) & 1, sub = rvas ? 0 : base;          // very old linkers wrote addresses, not places
+      const t = d.readUInt32LE(16); if (t && await listHas(t - sub, sub)) return true;
+    } }
+    return false;
+  } catch { return false; } finally { try { await fh.close(); } catch {} }
 }
-function ansiNames(s, start) {
-  if (!usesAnsiFolders(s.path)) return { checked: false, why: "unicode" };
-  const acp = ansiCodePage();
+async function ansiNames(s, start) {
+  if (!(await usesAnsiFolders(s.path))) return { checked: false, why: "unicode" };
+  const acp = await ansiCodePage();
   // only a Western (1252) setting can be checked exactly here; with any other setting nothing is listed
   if (acp !== 1252) return { checked: false, why: "acp", acp };
   const readable = (name) => [...name].every((c) => c.charCodeAt(0) < 256 || CP1252_EXTRA.includes(c));
@@ -61,34 +106,38 @@ function ansiNames(s, start) {
   if (s.dir) roots.push({ dir: s.dir, label: "the game's folder" });
   // the Documents folders the game wrote to while it ran (its saves, mods, music…), also inside "My Games"
   for (const base of [docs, path.join(docs, "My Games")]) {
-    let list = []; try { list = fs.readdirSync(base, { withFileTypes: true }); } catch {}
+    let list = []; try { list = await fs.promises.readdir(base, { withFileTypes: true }); } catch {}
     for (const e of list) {
       if (!e.isDirectory() || e.name === "My Games") continue;
       const d = path.join(base, e.name);
-      try { if (fs.statSync(d).mtimeMs >= start - 60000 || recentInside(d, start)) roots.push({ dir: d, label: "Documents\\" + path.relative(docs, d) }); } catch {}
+      try { if ((await fs.promises.stat(d)).mtimeMs >= start - 60000 || await recentInside(d, start)) roots.push({ dir: d, label: "Documents\\" + path.relative(docs, d) }); } catch {}
     }
   }
   const bad = []; let seen = 0;
   for (const r of roots) {
-    (function walk(d, depth, rel) {
-      let list = []; try { list = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    await (async function walk(d, depth, rel) {          // folder by folder in the background: the window keeps answering
+      let list = []; try { list = await fs.promises.readdir(d, { withFileTypes: true }); } catch { return; }
       for (const e of list) {
         if (++seen > 40000) return;
         const shown = r.label + "\\" + (rel ? rel + "\\" : "") + e.name;
         if (!readable(e.name)) bad.push(shown + (e.isDirectory() ? "\\" : ""));
-        if (e.isDirectory() && depth < 4) walk(path.join(d, e.name), depth + 1, rel ? rel + "\\" + e.name : e.name);
+        if (e.isDirectory() && depth < 4) await walk(path.join(d, e.name), depth + 1, rel ? rel + "\\" + e.name : e.name);
       }
     })(r.dir, 0, "");
   }
   return { checked: true, acp, folders: roots.map((r) => r.label), badCount: bad.length, bad: bad.slice(0, 40) };
 }
 // a folder whose own date didn't change can still hold files the game just wrote (one level down)
-function recentInside(d, start) {
-  try { for (const e of fs.readdirSync(d, { withFileTypes: true }).slice(0, 300)) { const p = path.join(d, e.name); if (fs.statSync(p).mtimeMs >= start - 60000) return true; } } catch {}
+async function recentInside(d, start) {
+  try { for (const e of (await fs.promises.readdir(d, { withFileTypes: true })).slice(0, 300)) { const p = path.join(d, e.name); if ((await fs.promises.stat(p)).mtimeMs >= start - 60000) return true; } } catch {}
   return false;
 }
 let CFG = { games: {}, ignore: [], auto: false, keepNormal: false, keep: 25, interval: 2000, notify: false, startup: false, covers: false };
 try { CFG = Object.assign(CFG, JSON.parse(fs.readFileSync(CFG_FILE, "utf8"))); } catch {}
+// a game named after its engine or Windows by an older version (see ENGINE_NAME) gets its program's name back, and its
+// cover is looked for again under it (names starting Unreal / Unity were never taken that way, so they could be a
+// Rename's and are left alone)
+setImmediate(() => { let n = 0; for (const g of Object.values(CFG.games || {})) if (g && g.exe && ENGINE_NAME.test(String(g.name || "").trim()) && !/^(unreal|unity|bootstrap|launcher)/i.test(String(g.name).trim())) { g.name = prettyName(g.exe); if (g.art && !g.art.no) delete g.art; n++; } if (n) saveCfg(true); });
 const saveCfg = (quiet) => {
   try { fs.mkdirSync(path.dirname(CFG_FILE), { recursive: true }); fs.writeFileSync(CFG_FILE, JSON.stringify(CFG, null, 1)); } catch {}
 };
@@ -160,6 +209,15 @@ function gameRoot(exePath) {     // the game's own folder: up from Binaries\Win6
   for (let i = 0; i < 4; i++) { const b = path.basename(dir).toLowerCase(); if (/^(binaries|win64|win32|winGDK|wingdk|linux|bin|bin64|bin32|x64|x86|x86_64|shipping|retail|release|game|engine|system|launcher|client)$/.test(b)) dir = path.dirname(dir); else break; }
   return dir;
 }
+/* The name a program gives itself (its version info) is the game's name for most games, but some programs carry the
+   name of what they were made with: "TVP(KIRIKIRI) 2 core / Scripting Platform for Win32", "Microsoft® Windows® Operating
+   System", an engine or a runtime (owner 12-20). Those are never taken: the product name is tried, then the description,
+   and with neither the program's own name stays. */
+const ENGINE_NAME = /^(unreal|unity|bootstrap|launcher)|kirikiri|\btvp\b|scripting platform|operating system|^microsoft\W*windows|^windows\b|^godot\b|ren'?py|rpg ?maker|^nw\.?js|^node(\.js)?$|^electron\b|^java(\(tm\))?\b|^openjdk|^python\b|game ?maker|^cry ?engine|^adobe air|^love2?d?$|^chromium|^cef\b|^steam\b|^easy ?anti|^battleye|^xbox\b/i;
+function verName(v) {
+  for (const x of [v && v.product, v && v.description]) { const n = String(x || "").trim(); if (n.length >= 3 && n.length <= 60 && !ENGINE_NAME.test(n)) return n; }
+  return "";
+}
 function prettyName(exe) { return exe.replace(/\.(exe|x86_64|x86|sh|appimage)$/i, "").replace(/[-_.](win64|win32|wingdk|x64|x86|shipping|dx11|dx12|vulkan|retail|final|release|64|32|game|client)\b/gi, "").replace(/[-_.]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").trim() || exe; }
 let hostedServer = () => null;
 async function onFound(o) {
@@ -185,7 +243,7 @@ async function onFound(o) {
   live.set(o.pid, s);
   log("watching " + o.name + " (pid " + o.pid + ", " + o.why + ")");
   tell("diag-update");
-  if (o.path) ask("verinfo", { path: o.path }).then((v) => { if (v && v.ok) { s.ver = v; const nice = (v.product || v.description || "").trim(); if (nice && nice.length >= 3 && nice.length <= 60 && !/^(unreal|unity|bootstrap|launcher)/i.test(nice) && g.how !== "renamed" && !g.named) { g.name = nice; g.named = true; saveCfg(); tell("diag-update"); } } });
+  if (o.path) ask("verinfo", { path: o.path }).then((v) => { if (v && v.ok) { s.ver = v; const nice = verName(v); if (nice && !g.named) { g.name = nice; g.named = true; saveCfg(); tell("diag-update"); } } });
   setTimeout(() => { if (live.get(o.pid) === s) around(s); }, 25000);
   setTimeout(() => { if (live.get(o.pid) === s) ask("modules", { pid: o.pid }).then((m) => { if (m && m.ok) s.modules = m.list; }); }, 60000);
 }
@@ -286,9 +344,8 @@ function tokensFor(s, g) {
   if (s.ver && s.ver.company) { const c = String(s.ver.company).replace(/,?\s*(inc|ltd|llc|gmbh|corp|corporation|co|s\.?a\.?|limited)\.?$/i, "").trim(); add(c); add(c.replace(/[^a-z0-9]/gi, "")); }
   return [...t].slice(0, 10);
 }
-function readText(file, max) {          // a collected log as text (UTF-16 logs too)
-  let b; try { b = fs.readFileSync(file); } catch { return ""; }
-  if (b.length > max) b = b.subarray(b.length - max);
+async function readText(file, max) {          // a collected log as text (UTF-16 logs too): only its last `max` bytes are read
+  let b; try { const fh = await fs.promises.open(file, "r"); try { const size = (await fh.stat()).size, n = Math.min(size, max); b = Buffer.alloc(n); b = b.subarray(0, (await fh.read(b, 0, n, size - n)).bytesRead); } finally { await fh.close(); } } catch { return ""; }
   if (b.length >= 2 && b[0] === 0xff && b[1] === 0xfe) return b.toString("utf16le");
   let zeros = 0; const n = Math.min(b.length, 2000); for (let i = 1; i < n; i += 2) if (b[i] === 0) zeros++;
   return zeros > n / 4 ? b.toString("utf16le") : b.toString("utf8");
@@ -356,7 +413,7 @@ async function finish(s, exit, end) {
   for (const f of sameDumps) if (/\.(dmp|mdmp)$/i.test(f.path)) { const d = await ask("dump", { path: f.path }, 20000); if (d && d.ok) dumps.push(Object.assign({ name: path.basename(f.path) }, d, { modules: undefined, re: undefined })); }
   // the lines that matter in the text logs
   const logHits = [];
-  for (const f of files) { if (!f.name || !isText(f.name) || logHits.length > 80) continue; const hits = A.scanLog(readText(path.join(filesDir, f.name), 5e6), 12, 5000); for (const h of hits) logHits.push(Object.assign({ file: f.name }, h)); f.hits = hits.length; }
+  for (const f of files) { if (!f.name || !isText(f.name) || logHits.length > 80) continue; const hits = A.scanLog(await readText(path.join(filesDir, f.name), 5e6), 12, 5000); for (const h of hits) logHits.push(Object.assign({ file: f.name }, h)); f.hits = hits.length; }
   const sys = await ask("sysinfo", {}, 15000); if (sys && sys.ok) sysCache = sys.info;
   const ld = await ask("localdumps", { exe: s.exe, mode: "get" }, 8000);
   const report = { v: 1, platform: LINUX ? "linux" : "windows", id: path.relative(DATA, s.folder).replace(/\\/g, "/"), made: Date.now(),
@@ -364,7 +421,7 @@ async function finish(s, exit, end) {
     start: s.start, end, title: s.title || "", exit, stats: statsOf(s), events, files, dumps, logHits, system: sysCache || {}, others: s.others || [],
     crashHandler: handlers,
     modules: (s.modules || []).map((m) => m.replace(/^.*[\\/]/, "")).slice(0, 400), localDumps: ld && ld.ok ? { on: !!ld.on } : null, scan: sc && sc.result ? { dirs: sc.result.dirs, ms: sc.result.ms, tokens } : null };
-  if (!LINUX && exit && exit.how !== "lost" && exit.code !== 0) { try { report.ansiNames = ansiNames(s, s.start); } catch (e) { alog("names check: " + e.message); } }
+  if (!LINUX && exit && exit.how !== "lost" && exit.code !== 0) { try { report.ansiNames = await ansiNames(s, s.start); } catch (e) { alog("names check: " + e.message); } }
   // files a crash leaves behind, even when the dump itself can't be read: any dump, or anything from a crash reporter's folder
   { const st = steamApp(s.path); if (st) { report.game.steam = st.id; if (LINUX) { const pv = protonOf(st); if (pv) report.game.proton = pv; } } }
   report.crashFiles = files.filter((f) => f.name && (/\.(dmp|mdmp|hdmp)$/i.test(f.name) || /crashcontext|[\\/]crashes[\\/]|[\\/]crashreport|crashdumps[\\/]|[\\/]crash_?reports?[\\/]/i.test(f.orig || ""))).map((f) => f.name).slice(0, 12);
@@ -419,7 +476,7 @@ function state() {
   const reports = listReports(), byKey = {};
   for (const r of reports) { const k = r.key || keyOf(r.exe); (byKey[k] = byKey[k] || []).push(r); }
   const games = Object.entries(CFG.games).map(([key, g]) => { const s = [...live.values()].find((x) => x.key === key); const rs = byKey[key] || [];
-    return { key, exe: g.exe, name: g.name, steam: g.steam || "", cover: !!g.cover, pcgw: g.pcgw || "", path: g.path || "", watch: g.watch !== false, how: g.how || "", lastSeen: g.lastSeen || 0, sessions: g.sessions || 0, hist: Array.isArray(g.hist) ? g.hist.slice(-30) : [], reports: rs.length, last: rs[0] ? { id: rs[0].id, kind: rs[0].kind, title: rs[0].title, end: rs[0].end } : null,
+    return { key, exe: g.exe, name: g.name, steam: g.steam || "", cover: !!g.cover, noArt: !!(g.art && g.art.no), pcgw: g.pcgw || "", path: g.path || "", watch: g.watch !== false, how: g.how || "", lastSeen: g.lastSeen || 0, sessions: g.sessions || 0, hist: Array.isArray(g.hist) ? g.hist.slice(-30) : [], reports: rs.length, last: rs[0] ? { id: rs[0].id, kind: rs[0].kind, title: rs[0].title, end: rs[0].end } : null,
       running: s ? { pid: s.pid, since: s.start, title: s.title, cpu: s.last ? s.last.cpu : -1, pm: s.last ? s.last.pm : -1, gpu: s.last ? s.last.gpu : -1, vram: s.last ? s.last.vram : -1, gt: s.last ? s.last.gt : -1, hung: s.last ? s.last.hung : 0 } : null };
   }).sort((a, b) => (!!b.running - !!a.running) || (b.lastSeen - a.lastSeen));
   return { ok: process.platform === "win32" || LINUX, helper: helperOk, games, reports: reports.slice(0, 300), settings: { auto: CFG.auto, keepNormal: CFG.keepNormal, keep: CFG.keep, space: CFG.space == null ? SPACE_DEF : CFG.space, interval: CFG.interval, notify: CFG.notify, startup: CFG.startup, covers: CFG.covers !== false }, ignore: CFG.ignore, folder: DATA };
@@ -444,8 +501,9 @@ exports.start = function (o) {
     if (!file) { const { dialog } = require("electron"); const r = await dialog.showOpenDialog(getWin(), LINUX ? { title: "Choose the game's program", properties: ["openFile"] } : { title: "Choose the game's program (.exe)", properties: ["openFile"], filters: [{ name: "Programs", extensions: ["exe"] }] }); if (r.canceled || !r.filePaths[0]) return { ok: false, cancelled: true }; file = r.filePaths[0]; }
     const exe = path.basename(String(file)), key = keyOf(exe); if (!LINUX && !/\.exe$/i.test(exe)) return { ok: false, error: "Choose the game's .exe file." };
     CFG.games[key] = Object.assign({ exe, name: prettyName(exe), added: Date.now() }, CFG.games[key] || {}, { path: file, watch: true, how: "you" }); CFG.ignore = CFG.ignore.filter((x) => x !== key); saveCfg(); pushWatch();
-    ask("verinfo", { path: file }).then((v) => { if (v && v.ok) { const nice = (v.product || v.description || "").trim(); if (nice.length >= 3 && nice.length <= 60 && !CFG.games[key].named) { CFG.games[key].name = nice; CFG.games[key].named = true; saveCfg(); tell("diag-update"); } } });
-    return { ok: true };
+    const added = key;
+    ask("verinfo", { path: file }).then((v) => { if (v && v.ok) { const nice = verName(v); if (nice && !CFG.games[key].named) { CFG.games[key].name = nice; CFG.games[key].named = true; saveCfg(); tell("diag-update"); } } });
+    return { ok: true, key: added };
   });
   ipcMain.handle("diag-game", async (_e, a) => {
     const g = CFG.games[a && a.key]; if (!g) return { ok: false };
@@ -487,7 +545,7 @@ exports.start = function (o) {
       return { ok: true, report, timeline: rows.filter((_, i) => i % step === 0), tail, folder: f };
     } catch (e) { return { ok: false, error: "That report couldn't be opened (" + e.message + ")." }; }
   });
-  ipcMain.handle("diag-file", (_e, id, name) => { try { const f = path.join(folderOf(id), "files", path.basename(String(name))); const st = fs.statSync(f); return { ok: true, text: isText(name) ? readText(f, 3e6) : "", binary: !isText(name), size: st.size }; } catch (e) { return { ok: false, error: e.message }; } });
+  ipcMain.handle("diag-file", async (_e, id, name) => { try { const f = path.join(folderOf(id), "files", path.basename(String(name))); const st = fs.statSync(f); return { ok: true, text: isText(name) ? await readText(f, 3e6) : "", binary: !isText(name), size: st.size }; } catch (e) { return { ok: false, error: e.message }; } });
   ipcMain.handle("diag-delete", (_e, id) => { try { fs.rmSync(folderOf(id), { recursive: true, force: true }); } catch (e) { return { ok: false, error: e.message }; } tell("diag-update"); return { ok: true }; });
   ipcMain.handle("diag-folder", (_e, id) => { try { return shell.openPath(id ? folderOf(id) : DATA); } catch { return ""; } });
   ipcMain.handle("diag-linux", (_e, what, a) => {          // Settings > Linux
@@ -803,26 +861,46 @@ exports.start = function (o) {
     const j = await artJson("https://store.steampowered.com/api/appdetails?appids=" + sid + "&filters=basic").catch(() => null), d = j && j[sid] && j[sid].data;
     return d && /^https:\/\//.test(d.header_image || "") ? d.header_image : "";
   }
+  /* The game's folder often has the full name where the program has a short one (PWAAT.exe in "Phoenix Wright Ace
+     Attorney Trilogy", owner 12-20: many letter tiles). A folder is asked about only when it is plainly the program's own:
+     the same name, one inside the other, or the program's name is the folder's initials. A helper program in a game's
+     folder (an online fix, a tool) is not, so it never gets that game's cover. */
+  const flatName = (x) => String(x || "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, "");
+  function folderNames(gamePath) {
+    const exe = flatName(path.basename(String(gamePath || "")).replace(/\.exe$/i, "").replace(/-win(64|32)-shipping$/i, "")), out = [];
+    if (exe.length < 2) return out;
+    for (const d of upFrom(gamePath, 4)) {
+      const n = path.basename(d).replace(/\s+-\s+[\w-]+\.[a-z]{2,4}$/i, "").replace(/[[(][^\])]*[\])]/g, " ").replace(/[_.]+/g, " ").trim(), f = flatName(n);
+      const initials = (n.match(/\p{N}+|\p{L}+/gu) || []).map((w) => /^\p{N}/u.test(w) ? w : w[0]).join("").toLowerCase();
+      if (f.length >= 3 && (f === exe || (exe.length >= 4 && (f.includes(exe) || exe.includes(f))) || (initials.length >= 2 && initials === exe))) out.push(n);
+    }
+    return [...new Set(out)];
+  }
+  async function folderArt(g) {
+    for (const n of folderNames(g.path)) if (flatName(n) !== flatName(g.name)) { const u = await steamNameArt(n); if (u) return u; }
+    return "";
+  }
   async function coverOf(key) {
     const g = CFG.games[key]; if (!g) return "";
     try { const f = path.join(COVERS, path.basename(String(key)) + ".jpg"); if (g.cover && fs.existsSync(f)) return "data:image/jpeg;base64," + fs.readFileSync(f).toString("base64"); } catch {}
-    if (CFG.covers === false) return "";
+    if (CFG.covers === false || (g.art && g.art.no)) return "";            // "Wrong cover": the letters, until asked again
     const sid = g.steam || steamIdOf(g.path);
     if (sid) { const loc = steamLocalArt(sid, g.path); if (loc) return loc;                     // the picture Steam itself keeps on this PC: no internet needed
       if (g.art && g.art.sid === sid && (g.art.u || Date.now() - (g.art.at || 0) < 864e5)) return g.art.u || steamCover(sid);
       let u = ""; try { u = await steamRemoteArt(sid); } catch {}
       g.art = { sid, u, at: Date.now() }; saveCfg(true); return u || steamCover(sid); }
-    // "nothing found" is kept for a week, but only when this way of looking made it (v 2): an older "nothing" is asked again
-    if (g.art && (g.art.u || (g.art.v === 2 && Date.now() - (g.art.at || 0) < 7 * 864e5))) return g.art.u || "";
-    let u = ""; try { u = (await epicArt(g)) || (await gogArt(g)) || (await steamNameArt(g.name || "")); } catch {}
+    // "nothing found" is kept for a week, but only when this way of looking made it (v 3): an older "nothing" is asked again
+    if (g.art && (g.art.u || (g.art.v === 3 && Date.now() - (g.art.at || 0) < 7 * 864e5))) return g.art.u || "";
+    let u = ""; try { u = (await epicArt(g)) || (await gogArt(g)) || (await steamNameArt(g.name || "")) || (await folderArt(g)); } catch {}
     if (u && !/^(https:\/\/|steam:\d+$)/.test(u)) u = "";
-    g.art = { u, at: Date.now(), v: 2 }; saveCfg(true); return u;
+    g.art = { u, at: Date.now(), v: 3 }; saveCfg(true); return u;
   }
   ipcMain.handle("diag-art", (_e, key) => coverOf(String(key || "")));
   ipcMain.handle("diag-cover", async (_e, a) => {
     const key = String((a && a.key) || ""), g = CFG.games[key]; if (!g) return { ok: false, error: "That game isn't on the list." };
     const f = path.join(COVERS, path.basename(key) + ".jpg");
     if (a.clear) { try { fs.rmSync(f, { force: true }); } catch {} delete g.cover; delete g.art; saveCfg(true); return { ok: true }; }
+    if (a.none) { g.art = { u: "", no: true, at: Date.now() }; saveCfg(true); return { ok: true }; }   // "Wrong cover": letters until asked again
     const { dialog, nativeImage } = require("electron");
     /* "Find a cover by name…": the Steam game picked in that list. Its library picture is downloaded once, made small and
        kept as this game's own cover (the same file as a picture chosen by hand), so nothing is asked online afterwards.
@@ -872,11 +950,18 @@ exports.start = function (o) {
     } catch (e) { return { ok: false, error: "The list couldn't be downloaded. Check the internet connection." }; }
   });
   // Reset or Uninstall (Settings → Danger zone): the fixes this app turned on are put back first
-  try { require("./danger").onGone(async () => {
+  try { require("./danger").onGone(async (v) => {
+    await putBackFixes();
+    // Reset / Uninstall end the app with a plain exit (no before-quit): tell the watcher it's on purpose first, or keep
+    // alive takes it for a crash and starts the app again 2.5 s later, and the removal window can't delete the running .exe
+    quitting = true; try { if (helper) helper.stdin.write('{"cmd":"quit"}\n'); } catch {}
+    if (v === "uninstall") { try { AUTOSTART.set(app, false); } catch {} }          // its own sign-in entry (keep alive / Start with Windows)
+  }); } catch {}
+  async function putBackFixes() {
     if (LINUX) return; const f = path.join(app.getPath("userData"), "fixes.json"); let K = {}; try { K = JSON.parse(fs.readFileSync(f, "utf8")) || {}; } catch {}
     for (const m of Object.values(K)) { try { if (m.fix === "power") { if (/^[0-9a-f-]{36}$/i.test(String(m.prevValue || ""))) await new Promise((res) => require("child_process").execFile(path.join(process.env.SystemRoot || "C:\\Windows", "System32", "powercfg.exe"), ["/setactive", String(m.prevValue)], { windowsHide: true, timeout: 10000 }, () => res())); } else await ask("regfix", { fix: m.fix, exe: m.exe, mode: "undo", prevExists: m.prevExists, prevValue: m.prevValue }, 15000); } catch {} }
     try { fs.unlinkSync(f); } catch {}
-  }); } catch {}
+  }
   ipcMain.handle("diag-dumps", async (_e, exe, on) => { const name = path.basename(String(exe)); const r = await ask("localdumps", { exe: name, mode: on === null ? "get" : on ? "on" : "off", dir: DUMP_DIR, elevate: 1 }, 60000); return r; });
   // Settings > AI: only ever to the provider chosen there: Anthropic's API, OpenRouter, an OpenAI-compatible service
   // (its chat address, which always ends in /chat/completions; plain http only on this same PC), or Ollama on this PC

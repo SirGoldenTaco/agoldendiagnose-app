@@ -41,3 +41,6 @@ contextBridge.exposeInMainWorld("trayOpt", (v) => ipcRenderer.invoke("tray-opt",
 contextBridge.exposeInMainWorld("agVault", { get: (k) => ipcRenderer.sendSync("ag-vault", "get", String(k)), set: (k, v) => ipcRenderer.sendSync("ag-vault", "set", String(k), v == null ? "" : String(v)), safe: () => ipcRenderer.sendSync("ag-vault", "safe") });      // secrets, kept encrypted (home.js)
 // the PC's name, only so an update problem report can blank it before it is copied or saved
 try { contextBridge.exposeInMainWorld("agPcName", String(ipcRenderer.sendSync("ag-pcname") || "")); } catch (e) {}
+/* Settings → Text size (kit zoom-preload.txt, 12-19): the window's real zoom, so the page lays out like a smaller window and
+   its rules for narrow windows see the bigger text; without this the page falls back to CSS zoom */
+try { const { contextBridge: cbZm, webFrame: wfZm } = require("electron"); cbZm.exposeInMainWorld("agPageZoom", (z) => { const n = Number(z); if (!(n >= 0.5 && n <= 3)) return false; wfZm.setZoomFactor(n); return true; }); } catch (e) {}

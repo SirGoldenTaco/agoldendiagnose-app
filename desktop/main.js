@@ -69,8 +69,18 @@ let exeAssetUrl = null, exeAssetSha = "";
 let win = null;
 const startHidden = process.argv.includes("--hidden");          // started with Windows: straight to the tray
 
-if (!require("./single").claim(app, "aGoldenDiagnose")) return;      // one copy at a time: a second one offers to show or force-close the open one
-app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });      // also brings it back from the tray
+/* "Check this game": aGoldenDiagnose.exe --check "C:\...\game.exe" (the start menu app's right-click entry, or any other program).
+   The page adds the game to the watched ones and shows it (your own copy also scans its folder). While the app is open,
+   a second start with --check only hands the path over and closes quietly. */
+const argCheck = (argv) => { const i = (argv || []).indexOf("--check"), p = i < 0 ? "" : String(argv[i + 1] || ""); return p && !p.startsWith("--") && path.isAbsolute(p) ? p : ""; };
+let checkPath = argCheck(process.argv);
+if (!require("./single").claim(app, "aGoldenDiagnose", { quiet: !!checkPath })) return;      // one copy at a time: a second one offers to show or force-close the open one
+app.on("second-instance", (_e, argv) => { const c = argCheck(argv); if (c) checkPath = c; if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } giveCheck(); });      // also brings it back from the tray
+function giveCheck() {
+  if (!checkPath || !win || win.isDestroyed() || win.webContents.isLoading()) return;
+  const p = checkPath; win.webContents.executeJavaScript("window.diagCheck ? window.diagCheck(" + JSON.stringify(p) + ") : false").then((ok) => { if (ok && checkPath === p) checkPath = ""; }, () => {});
+}
+setInterval(giveCheck, 1000);      // also after the first start, once the page is ready (does nothing when no game was given)
 
 function createWindow() {
   win = new BrowserWindow({
@@ -124,14 +134,32 @@ function newer(a, b) { const x = parts(a), y = parts(b); for (let i = 0; i < 3; 
 // The copy given to other people gets its updates from a public page, which needs no key (the build flips this to true).
 const PUBLIC_UPDATES = true;
 const ghHeaders = (accept) => Object.assign({ Accept: accept, "User-Agent": APP + (process.platform === "linux" ? "-Linux" : "-Windows"), "X-GitHub-Api-Version": "2022-11-28" });
+/* The public copy (PUBLIC_UPDATES, no key) when GitHub's hourly limit for this network is reached (60 API asks an hour,
+   shared by every app and browser there): the newest version is read from where the release page's own address points,
+   and the file comes from its plain download link. Neither is counted. That way gives no release notes and no SHA-256,
+   so the update screen says so (the folder edition, which is never used without a SHA-256, then sends you to the page). */
+async function plainLatest(current) {
+  const page = RELEASES.replace("https://api.github.com/repos/", "https://github.com/");
+  try {
+    const r = await fetch(page, { redirect: "manual", headers: { "User-Agent": APP } });
+    const loc = r.headers.get("location") || "", v = /\/releases\/tag\/v?([^/?#]+)$/.exec(loc); if (!v) return null;
+    const latest = v[1], tag = page.replace(/\/latest$/, "/tag/v" + latest);
+    exeAssetUrl = page.replace(/\/releases\/latest$/, "/releases/download/v" + latest + "/" + EXE_NAME); exeAssetSha = "";
+    const notes = "GitHub's hourly limit on update checks from this network is reached, so this version's notes couldn't be read here: open the release page below to see them. The file comes from the release's plain download link, without a SHA-256 to check it against this time.";
+    return { ok: true, current, latest, available: newer(latest, current), info: { notes, page: tag, date: "", size: 0, sha256: "", file: EXE_NAME } };
+  } catch { return null; }
+}
 ipcMain.handle("update-check", async () => {
   const current = app.getVersion();
   try {
     const res = await fetch(RELEASES, { headers: ghHeaders("application/vnd.github+json") });
     // why GitHub said no, in words the person can act on: its hourly limit for this network (copies without a key share
     // 60 checks an hour per network), no release right now (one being published), or a refused key
-    if (!res.ok) return { ok: false, error: (res.status === 403 || res.status === 429) && res.headers.get("x-ratelimit-remaining") === "0" ? "rate-limit" : "http-" + res.status,
-      reset: Number(res.headers.get("x-ratelimit-reset")) || 0, current };
+    if (!res.ok) {
+      const limited = (res.status === 403 || res.status === 429) && res.headers.get("x-ratelimit-remaining") === "0";
+      if (limited && PUBLIC_UPDATES) { const p = await plainLatest(current); if (p) return p; }          // the public copy (no key); queue Q062
+      return { ok: false, error: limited ? "rate-limit" : "http-" + res.status, reset: Number(res.headers.get("x-ratelimit-reset")) || 0, current };
+    }
     const rel = await res.json();
     const latest = String(rel.tag_name || "").replace(/^v/, "");
     const asset = (rel.assets || []).find((a) => a.name === EXE_NAME);
@@ -239,6 +267,9 @@ ipcMain.handle("update-install", async (e) => {
       const got = require("crypto").createHash("sha256").update(fs.readFileSync(tmp)).digest("hex");
       if (got !== exeAssetSha) { try { fs.unlinkSync(tmp); } catch {} return { ok: false, error: "checksum" }; }
     }
+    // the whole program or nothing (12-17 sweep): a dropped connection must never copy a cut-off file over the app
+    { let sz = -1, mz = ""; try { sz = fs.statSync(tmp).size; const fd = fs.openSync(tmp, "r"), b = Buffer.alloc(2); fs.readSync(fd, b, 0, 2, 0); fs.closeSync(fd); mz = b.toString("latin1"); } catch {}
+      if (sz <= 0 || (total && sz !== total) || mz !== "MZ") { try { fs.rmSync(tmp, { force: true }); } catch {} return { ok: false, error: "incomplete" }; } }
     const script = path.join(os.tmpdir(), APP + "-update.cmd");
     fs.writeFileSync(script, ["@echo off", "set tries=0", ":wait", "timeout /t 1 /nobreak >nul",
       `copy /y "${tmp}" "${target}" >nul 2>&1 && goto run`, "set /a tries+=1", "if %tries% lss 60 goto wait", "exit /b 1",

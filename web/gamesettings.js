@@ -9,7 +9,7 @@
   if (!N || !N.gset || (window.native && window.native.android)) { if (tabBtn) tabBtn.remove(); const s = document.getElementById("tab-gset"); if (s) s.remove(); return; }
   const $ = (id) => document.getElementById(id);
   const E = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
-  const T = (s) => (window.agT ? window.agT(s) : s);
+  const T = (s) => (window.tl ? window.tl(s) : s);      // the page's translator (12-22: it asked for a name that never existed, so pop-ups stayed English)
   const say = (t, bad) => { if (window.toast) window.toast(t, bad); };
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const btn = (txt, cls, fn) => { const b = el("button", cls || "ghost small"); b.type = "button"; b.textContent = txt; if (fn) b.onclick = fn; return b; };
@@ -37,6 +37,7 @@ html.gt-wide .gt-side{position:sticky;top:8px;max-height:calc(100vh - 110px);ove
 .gt-ic{flex:none;width:58px;height:58px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:20px;color:#fff;background:linear-gradient(135deg,#5b3fd6,#8a4fe0)}
 .gt-ht{flex:1 1 220px;min-width:0}.gt-ht b{display:block;font-size:22px;overflow-wrap:anywhere}.gt-ht small{color:var(--dim,#8a909c);font-size:13.5px;overflow-wrap:anywhere}
 .gt-hb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.gt-pre{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.gt-pre>b{font-size:13.5px;margin-right:4px}.gt-prc{display:inline-flex}.gt-prc>button:first-child{border-top-right-radius:0!important;border-bottom-right-radius:0!important}.gt-prc .gt-prx{border-top-left-radius:0!important;border-bottom-left-radius:0!important;border-left:0!important;padding-left:7px!important;padding-right:7px!important}
 .gt-files{display:flex;flex-wrap:wrap;gap:6px}.gt-files button{font-weight:600;font-size:13.5px;padding:7px 12px}.gt-files button span{color:var(--dim,#8a909c);font-weight:400;margin-left:6px}.gt-files button.on{border-color:#4a4f5c!important;background:var(--panel2,#1b1e25)!important}
 .gt-sub{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.gt-sub code{flex:1 1 200px;min-width:0;font-size:12px;color:var(--dim,#8a909c);overflow-wrap:anywhere}
 .gt-warn{background:rgba(227,179,65,.12);border-left:3px solid var(--gold,#e3b341);border-radius:8px;padding:8px 10px;font-size:13px}
@@ -188,6 +189,29 @@ html.gt-wide .gt-side{position:sticky;top:8px;max-height:calc(100vh - 110px);ove
     const mark = () => { save.disabled = !Object.keys(EDITS).length; };
     if (g.running) box.appendChild(el("div", "gt-warn", E(T("The game is running: a change you save waits, and is written as soon as it closes."))));
     if ((IX.pending || []).some((p) => p.game === g.key)) box.appendChild(el("div", "gt-warn", E(T("A change is waiting for the game to close."))));
+    // presets (owner 12-11, queue Q007): all this game's settings files under a name, switched in one click
+    if (g.files.some((y) => y.kind !== "reg")) {
+      const pr = el("div", "gt-pre"); pr.appendChild(el("b", null, E(T("Presets"))));
+      const q = await N.gset("presets", { game: g.key }); if (tick !== drawSide.n) return;
+      for (const p of (q && q.list) || []) {
+        const w = el("span", "gt-prc"), u = btn(p.name, "ghost small", async () => {
+          const r = await N.gset("presetUse", { game: g.key, name: p.name }); if (!r || !r.ok) { say((r && r.error) || T("Couldn't save."), true); return; }
+          say(r.failed.length ? T("Not done: {l}").replace("{l}", r.failed.join("; ")) : r.waiting ? T("The game is running: {p} is set as soon as it closes.").replace("{p}", p.name) : r.done ? T("{p} is set. A copy of each file as it was is in Backups.").replace("{p}", p.name) : T("{p} is already set.").replace("{p}", p.name), !!r.failed.length);
+          OPEN = null; load(true); });
+        u.title = T("Use these settings") + " (" + p.n + " " + T(p.n > 1 ? "files" : "file") + ")";
+        const d = btn("✕", "ghost small gt-prx", async () => { if (!await (window.agConfirm || window.confirm)(T("Delete the preset {p}? The game's files stay as they are.").replace("{p}", p.name))) return; await N.gset("presetDel", { game: g.key, name: p.name }); drawSide(); });
+        d.title = T("Delete the preset {p}").replace("{p}", p.name); d.setAttribute("aria-label", d.title);
+        w.appendChild(u); w.appendChild(d); pr.appendChild(w);
+      }
+      const names = ((q && q.list) || []).map((p) => p.name);
+      pr.appendChild(btn("+ " + T("Save as a preset"), "ghost small", async () => {
+        const n = await (window.agPrompt || window.prompt)(T("A name for this game's settings as they are now (they can be put back in one click):"), names.includes("Performance") ? (names.includes("Quality") ? "" : "Quality") : "Performance");
+        if (n == null || !String(n).trim()) return;
+        if (names.includes(String(n).trim()) && !await (window.agConfirm || window.confirm)(T("Replace the preset {p} with the settings as they are now?").replace("{p}", String(n).trim()))) return;
+        const r = await N.gset("presetSave", { game: g.key, name: String(n).trim(), files: g.files.map((y) => y.file) });
+        say(r && r.ok ? T("Saved the preset {p}.").replace("{p}", String(n).trim()) : (r && r.error) || T("Couldn't save."), !(r && r.ok)); drawSide(); }));
+      box.appendChild(pr);
+    }
     // the files, as chips
     const fl = el("div", "gt-files");
     for (const y of g.files) { const d = y.kind === "reg" ? "" : descOf(y), b = el("button", "ghost" + (y.file === SEL.file ? " on" : ""), E(y.kind === "reg" ? T("Registry") : base(y.file)) + (y.changed ? " •" : "") + (d ? "<span>" + E(d) + "</span>" : "")); b.type = "button"; b.title = y.file; b.onclick = () => { SEL.file = y.file; OPEN = null; VIEW = "set"; EDITS = {}; drawSide(); }; fl.appendChild(b); }
@@ -247,7 +271,10 @@ html.gt-wide .gt-side{position:sticky;top:8px;max-height:calc(100vh - 110px);ove
     if (hid.length) { const c = el("div", "gt-card"); c.appendChild(el("div", "gt-ch", "<b>" + E(T("Hidden settings")) + "</b><small>" + E(g.engine) + "</small>"));
       for (const hh of hid) { const now = es.find((e) => e.key === hh.key && (e.sect || "") === (hh.sect || "")), set = now && String(now.val) === String(hh.val);
         const r = el("div", "gt-row", '<div class="l"><b>' + E(T(hh.what)) + "</b><code>" + E(hh.key + " = " + hh.val) + (now ? " · " + E(T("now {v}").replace("{v}", now.val)) : "") + "</code></div>");
-        const b = btn(set ? T("Set") : T("Use it"), "ghost small", () => { EDITS[(hh.sect || "") + "\u0001" + hh.key] = { sect: hh.sect, key: hh.key, val: hh.val }; doSave(g, f, save); }); b.disabled = !!set; r.appendChild(b); c.appendChild(r); }
+        const b = btn(set ? T("Set") : T("Use it"), "ghost small", () => { EDITS[(hh.sect || "") + "\u0001" + hh.key] = { sect: hh.sect, key: hh.key, val: hh.val }; doSave(g, f, save); }); b.disabled = !!set; r.appendChild(b);
+        // the same in every game of this engine (owner 12-11, queue Q007): asks first, with the list of games and files
+        r.appendChild(btn(T("All {e} games").replace("{e}", g.engine), "ghost small", () => engineAll(g.engine, hh)));
+        c.appendChild(r); }
       box.appendChild(c); }
   }
   async function doSave(g, f, b) {
@@ -256,6 +283,17 @@ html.gt-wide .gt-side{position:sticky;top:8px;max-height:calc(100vh - 110px);ove
     const r = await N.gset("save", a);
     if (r && r.ok) { say(r.waiting ? T("The game is running: the change is written as soon as it closes.") : T("Saved. A copy of the file as it was is in Backups.")); EDITS = {}; OPEN = null; load(true); }
     else { say((r && r.error) || T("Couldn't save."), true); b.disabled = false; }
+  }
+  async function engineAll(engine, hh) {
+    const q = await N.gset("engine", { engine, sect: hh.sect, key: hh.key });
+    if (!q || !q.ok) { say((q && q.error) || T("Couldn't read the games."), true); return; }
+    if (!q.list.length) { say(T("No {e} game here has that file.").replace("{e}", engine), true); return; }
+    const names = q.list.map((x) => "• " + x.name + ": " + x.file.split(/[\\/]/).pop());
+    if (!await (window.agConfirm || window.confirm)(T("Set {k} = {v} in every {e} game?").replace("{k}", hh.key).replace("{v}", hh.val).replace("{e}", engine) + "\n\n" + T(hh.what) + "\n\n" + names.slice(0, 15).join("\n") + (names.length > 15 ? "\n" + T("…and {n} more").replace("{n}", names.length - 15) : "") + "\n\n" + T("Each file is copied to Backups first; a game that's running gets it when it closes."))) return;
+    const r = await N.gset("engine", { engine, sect: hh.sect, key: hh.key, go: true });
+    if (!r || !r.ok) { say((r && r.error) || T("Couldn't save."), true); return; }
+    say(T("Done in {n} games.").replace("{n}", r.done) + (r.waiting ? " " + T("{n} more when they close.").replace("{n}", r.waiting) : "") + (r.failed.length ? " " + T("Not done: {l}").replace("{l}", r.failed.join("; ")) : ""), !!r.failed.length);
+    load(true);
   }
   async function add(folder, key) { const r = await N.gset("add", { folder, key }); if (r && r.ok) load(true); }
   // ---------------------------------------------------------------- the bar

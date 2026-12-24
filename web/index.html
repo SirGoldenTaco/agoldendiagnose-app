@@ -59,7 +59,7 @@
 
 
 
-  #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;max-width:92vw;background:var(--card,#1e2127);border:1px solid var(--gold);color:var(--text);padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+  #toast{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:20px;z-index:60;max-width:calc(100% - 24px);box-sizing:border-box;overflow-wrap:anywhere;background:var(--card,#1e2127);border:1px solid var(--gold);color:var(--text);padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
   #toast.bad{border-color:var(--bad)}
   html{scrollbar-color:rgba(227,179,65,.45) transparent}
   ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:rgba(227,179,65,.4);border-radius:8px;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background:rgba(227,179,65,.7);background-clip:padding-box;border:2px solid transparent}::-webkit-scrollbar-track{background:transparent}
@@ -104,7 +104,9 @@
   .gpost .bdg{position:absolute;top:10px;right:10px;background:#0b0c10;color:var(--bad);font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;text-shadow:none}.gpost .bdg.ok{color:var(--ok)}.gpost .bdg.dim{color:var(--dim)}
   .gdraw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:22px;align-items:start;margin-bottom:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
   .gdraw.run{border-color:var(--gold)}
-  .gdraw.fit{grid-template-rows:minmax(0,1fr)}.gdraw.fit>.gwhat{align-self:stretch;display:flex;flex-direction:column;min-height:0}.gdraw.fit>.gwhat>.gfeed{flex:1;min-height:0;overflow-y:auto;padding-right:6px}
+  /* two columns: the game's card sets the height (its readings can come in after it is drawn), what happened takes that
+     height and scrolls inside it. One column: nothing here applies, everything keeps its own height. */
+  @container (width > 900px){.gdraw.fit{grid-template-rows:1fr}.gdraw.fit>.gwhat{contain:size;align-self:stretch;display:flex;flex-direction:column}.gdraw.fit>.gwhat>.gfeed{flex:1;min-height:0;overflow-y:auto;padding-right:6px}}
   .gdraw>.g{margin:0;border:0;background:none;padding:0;border-radius:0}.gdraw .gnote{margin-top:12px}
   .gdraw>.g:not(.renaming) .top{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;gap:0 12px;align-items:center}
   .gdraw>.g:not(.renaming) .top .gav{grid-row:1/3}.gdraw>.g:not(.renaming) .top .nm{grid-column:2;grid-row:1;align-self:end}.gdraw>.g:not(.renaming) .top .exe{grid-column:2;grid-row:2;align-self:start;font-size:13.5px}
@@ -127,7 +129,7 @@
   button.gchip.on{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
   button.gchip.run:not(.on){border-color:var(--good)}
   html.ag-botnav #games>.g .live{display:block}html.ag-botnav #games>.g .gtiles{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}html.ag-botnav #games>.g{margin-bottom:10px}
-  html.ag-botnav .banner{grid-template-columns:auto 1fr 1fr}html.ag-botnav .banner #bannerText{grid-column:2/-1}html.ag-botnav .banner button{grid-column:auto/span 1;width:auto}html.ag-botnav .banner button:first-of-type{grid-column:1/span 2}
+  html.ag-botnav .banner{grid-template-columns:auto 1fr 1fr}html.ag-botnav .banner #bannerText{grid-column:2/-1}html.ag-botnav .banner>span:not(.dot):not(.grow){grid-column:2/-1}.banner[id^=agd]>span:not(.dot):not(.grow){flex:1 1 12em;min-width:0}      /* the phone app's own lines (Usage access, root): the text beside its dot on a tablet, not under it */      /* (12-20) the Usage access and root lines' text gets the whole width too, not one column of two */html.ag-botnav .banner button{grid-column:auto/span 1;width:auto}html.ag-botnav .banner button:first-of-type{grid-column:1/span 2}
   .gphone{margin-top:6px}.gphone>button{margin-bottom:8px}
   .gwhat>.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}.gwhat .sec{margin:0;font-weight:800;letter-spacing:.08em}
   .gday{color:var(--gold);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:10px 0 6px}
@@ -296,6 +298,8 @@
   .tabs.intop button.on{background:var(--card2);color:var(--text);border-color:var(--line)}
   @container (max-width:900px){.gdraw{grid-template-columns:1fr}}
   @container (max-width:520px){.gev{grid-template-columns:60px 16px minmax(0,1fr)}.gev>button{grid-column:3;justify-self:start}.gev::after{left:77px}}
+  /* phone + tablet round (owner 12-20, pick B): a small phone at big text puts each line's time on top, so the text and Open the report get the width */
+  @container (max-width:320px){.gev{grid-template-columns:16px minmax(0,1fr);gap:2px 8px}.gev time{grid-column:2;grid-row:1;text-align:left;padding-top:0}.gev>i{grid-column:1;grid-row:1}.gev .gb{grid-column:2}.gev>button{grid-column:2;justify-self:start;white-space:normal;max-width:100%}.gev::after{left:7px}}
   @container (max-width:760px){.gr{grid-template-columns:32px minmax(0,1fr) auto auto}.gr .c3,.gr .c5,.gr .c6{display:none}}
   @container (max-width:520px){.gr{grid-template-columns:32px minmax(0,1fr) auto}.gr .ga{display:none}.gr.gh{display:none}}
   .badge{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:6px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
@@ -547,7 +551,14 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     return g;
   }
   /* the Theme row goes right under the Text size row of the Settings page (built now or later by the app) */
+  /* on a phone the text size hint says nothing about Ctrl and the mouse wheel (12-22); data-agen = its English, once translated */
+  function hint() {
+    var slot = phone && document.getElementById("textsize-slot"), sm = slot && slot.parentNode && slot.parentNode.querySelector("small");
+    if (!sm || !/Ctrl \+ mouse wheel/.test(sm.getAttribute("data-agen") || sm.textContent)) return;
+    sm.removeAttribute("data-agen"); sm.textContent = "Click the percentage to go back to 100%.";
+  }
   function mount() {
+    hint();
     if (document.getElementById("ag-theme")) return;
     var own = document.getElementById("theme-slot");
     if (own) { var w = picker(); w.id = "ag-theme"; own.appendChild(w); return; }
@@ -867,6 +878,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       <div class="ai-addr" id="aiAddr"></div>
       <div class="sec">What is sent</div>
       <div class="kv">The report's summary, its important log lines and the end of the game's log, only when you press ✨ Explain (or when "Explain each report by itself" is on), and the question when you press ✨ Ask on the PC tab. Never your files, and your key goes only to the address above.</div>
+      <div class="kv">✨ Ask AI about this game sends that game's last problem reports and the Windows fixes that are on. Find fixes sends the whole report with its logs. Each only when you press it.</div>
       <div class="ai-warn" id="aiWarn" hidden>⚠ Free models are run by providers that may keep what you send or train on it (here: the crash report's summary and log lines). In your OpenRouter account, <b>Settings → Privacy</b> lets you turn off providers that train on your data; with that off, fewer free models are offered.</div>
       <div class="ai-warn" id="aiWarnOther" hidden>⚠ The report goes to the address you typed. Check that service's privacy terms: some keep what is sent or train on it.</div>
       <div class="sec">What turning Internet off stops</div>
@@ -943,7 +955,9 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   try { z = parseFloat(localStorage.getItem(KEY)) || 1; } catch (e) {}
   function idx() { var b = 0; for (var i = 0; i < STEPS.length; i++) if (Math.abs(STEPS[i] - z) < Math.abs(STEPS[b] - z)) b = i; return b; }
   function apply(say) {
-    document.documentElement.style.zoom = z;
+    // the window's real zoom when the app offers it (kit zoom-preload.txt, 12-19), else CSS zoom (phones, pages without it)
+    var real = false; try { real = !!(window.agPageZoom && window.agPageZoom(z)); } catch (e) {}
+    document.documentElement.style.zoom = real ? "" : z;
     try { localStorage.setItem(KEY, z); } catch (e) {}
     var v = document.querySelectorAll(".agts .v");
     for (var i = 0; i < v.length; i++) v[i].textContent = Math.round(z * 100) + "%";
@@ -1010,16 +1024,68 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
 <script data-agname="aGoldenDiagnose">
 (function () {
   var NAME = document.currentScript.getAttribute("data-agname"), ICON = "data:image/png;base64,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", ver = "";
-  var UA = navigator.userAgent, PLAT = /Android/i.test(UA) ? "Android" : /Electron|Neutralino/i.test(UA) || window.NL_OS ? "Windows" : "Web";
+  var UA = navigator.userAgent, PLAT = /Android/i.test(UA) ? "Android" : /Electron|Neutralino/i.test(UA) || window.NL_OS ? (/Linux/.test(UA) || window.NL_OS === "Linux" ? "Linux" : "Windows") : "Web";
+  /* A small phone or big text (under 300 px of room): a tighter row (a smaller name, smaller buttons, no divider line)
+     that wraps into a few short lines instead of running off the screen. A long name shrinks until it fits beside the icon. */
+  function narrow(d, w) {
+    var on = w < 300, fs = "18px";
+    if (d.classList.contains("agN") !== on) d.classList.toggle("agN", on);
+    if (on) { d.style.fontSize = "15px"; var nm = d.children[1], nw = nm ? nm.offsetWidth : 0; fs = nw && nw + 32 > w ? Math.max(12, Math.floor(15 * (w - 32) / nw)) + "px" : "15px"; }
+    if (d.style.fontSize !== fs) d.style.fontSize = fs;
+  }
   function place(d) {                       // into the window's corner, whatever column the page itself is laid out in
     // the row is as wide as the window; the app's text size (page zoom) is undone here, or it runs off the right edge
     var z = 1, e; for (e = d.parentNode; e && e.nodeType === 1; e = e.parentNode) z *= parseFloat(getComputedStyle(e).zoom) || 1;
-    d.style.width = Math.max(200, window.innerWidth / z - 20) + "px";
+    // the text size for sizes in vw elsewhere (vw grows with the page zoom: 42vw at 200% text was 84% of the window)
+    var rt = document.documentElement; if (rt.style.getPropertyValue("--agz") !== String(z)) rt.style.setProperty("--agz", String(z));
+    // the screen's width, not the page's: a page that grew wider made this wider again, and at 200% text the old 200 px
+    // floor alone was wider than a small phone
+    var w = Math.max(120, (document.documentElement.clientWidth || window.innerWidth) / z - 20);
+    d.style.width = w + "px"; narrow(d, w);
     d.style.marginLeft = "0"; d.style.marginTop = "0";
     var r = d.getBoundingClientRect(), top = r.top + (window.scrollY || 0);
     // how far one pixel of margin moves it on screen: not 1 when the text size isn't 100% (the row then slid off to the left)
     d.style.marginLeft = "-100px"; var k = (r.left - d.getBoundingClientRect().left) / 100; if (!(k > 0.2 && k < 5)) k = 1;
     d.style.marginLeft = ((10 - r.left) / k) + "px"; d.style.marginTop = ((14 - top) / k) + "px";
+    fit(d); lone(d);
+  }
+  /* One row (owner 12-17, top bar pick A): when the name, the tabs and the right-hand part don't fit on one line (big text,
+     a smaller window), the row first gets class agS (an app shortens its own things there: a card meter shows just its
+     bar and the GB in use), then, if it still doesn't fit, agI: Check for updates and Settings show only their icons (their
+     words stay in the button for screen readers, and show when you point at it). With room again the words come back, and
+     when even the icons can't make one row (a small window) nothing is shortened: the row wraps with its words, as before. */
+  function items(d) {
+    var out = [], c, k, q;
+    for (c = d.firstElementChild; c; c = c.nextElementSibling) {
+      if (c.classList.contains("agdiv")) continue;
+      var L = c.classList.contains("agr") || c.classList.contains("ag-intop") ? c.children : [c];
+      for (k = 0; k < L.length; k++) { q = L[k].getBoundingClientRect(); if (q.width && q.height) out.push(q); }
+    }
+    return out;
+  }
+  function oneRow(d) {
+    var L = items(d), lo = Infinity, hi = -Infinity;
+    for (var i = 0; i < L.length; i++) { if (L[i].bottom < lo) lo = L[i].bottom; if (L[i].top > hi) hi = L[i].top; }
+    return hi < lo - 1;
+  }
+  function fit(d) {
+    var B = d.querySelectorAll(".agr button[data-agkind], .agr .ag-settab"), i, w;
+    for (i = 0; i < B.length; i++) { w = B[i].textContent.replace(/\s+/g, " ").replace(/^\u2699\s*/, "").trim(); if (!B[i].title || B[i].getAttribute("data-agtip") !== null) { B[i].title = w; B[i].setAttribute("data-agtip", ""); } }
+    var was = (d.classList.contains("agS") ? "S" : "") + (d.classList.contains("agI") ? "I" : "");
+    d.classList.remove("agS", "agI");
+    var now = "";
+    if (!oneRow(d)) { d.classList.add("agS"); now = "S"; if (!oneRow(d)) { d.classList.add("agI"); now = "SI";
+      if (!oneRow(d)) { d.classList.remove("agS", "agI"); now = ""; } } }      // still two rows: it may as well keep its words
+    if (now !== was) try { d.dispatchEvent(new CustomEvent("agfit", { detail: now })); } catch (e) {}
+  }
+  /* the line after the platform name only means something with a tab or a button after it on the same line: when the
+     right-hand buttons wrap below (a narrow window, big text) it's left at the end of the name's line, so it goes
+     invisible (it keeps its room, so the row can't jump between the two) */
+  function lone(d) {
+    var v = d.querySelector(".agdiv"); if (!v) return;
+    var n = v.nextElementSibling, vt = v.getBoundingClientRect().top, after = false;
+    for (; n; n = n.nextElementSibling) { var q = n.getBoundingClientRect(); if (!q.width || !q.height) continue; after = q.top < vt + v.getBoundingClientRect().height - 1; break; }
+    var want = after ? "" : "hidden"; if (v.style.visibility !== want) v.style.visibility = want;
   }
   /* the top row: name and version on the left; Settings and Check for updates on the right.
      The app's own copies are moved here, and what's left of the box they sat in (an empty card, a repeat of the
@@ -1079,7 +1145,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       if (isUpd) updFeedback(b);
       if (isUpd) {                                   // its status line goes with it
         var st = document.getElementById("updMsg") || document.getElementById("updStatus") || (from && from.querySelector && from.querySelector("span[id]:not(#verbar)"));
-        if (st && !d.contains(st) && !st.querySelector("button,input")) { st.style.cssText += ";font:600 12px/1.3 system-ui,sans-serif;opacity:.75;color:inherit;max-width:42vw"; right.insertBefore(st, b); }
+        if (st && !d.contains(st) && !st.querySelector("button,input")) { st.style.cssText += ";font:600 12px/1.3 system-ui,sans-serif;opacity:.75;color:inherit;max-width:calc(42vw / var(--agz,1))"; right.insertBefore(st, b); }
       }
       if (from) leftovers.push(from);
       moved = true;
@@ -1157,15 +1223,21 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     var g = d.querySelector(".agg"), v = d.querySelector(".agv");
     if (g) g.style.color = gold;
     if (v) { v.style.color = gold; v.style.borderColor = light ? "rgba(138,90,0,.5)" : "rgba(227,179,65,.45)"; }
+    var bt = document.documentElement.getAttribute("data-agbuild") || "", b = d.querySelector(".agb");
+    if (b && b.textContent !== bt) { b.textContent = bt; b.style.display = bt ? "" : "none"; }
     var B = d.querySelectorAll(".agr button"); for (var i = 0; i < B.length; i++) { B[i].style.color = "inherit"; B[i].style.borderColor = light ? "rgba(0,0,0,.28)" : "rgba(128,128,128,.45)"; }
   }
   function bar() {
     if (!document.body || document.getElementById("agname")) return;
     var d = document.createElement("div"); d.id = "agname";
+    if (!document.getElementById("agname-css")) { var cs = document.createElement("style"); cs.id = "agname-css"; (document.head || document.documentElement).appendChild(cs);
+      cs.textContent = "#agname.agI .agr :is(button[data-agkind],.ag-settab){font-size:0!important;padding:5px 10px!important;line-height:1!important}#agname.agI .agr button[data-agkind=u]::before{content:'\\27F3';font-size:17px;font-weight:700}#agname.agI .agr :is(button[data-agkind=s],.ag-settab)::before{content:'\\2699';font-size:17px}" +
+        "#agname.agN{gap:4px 6px!important}#agname.agN .agdiv{display:none!important}#agname.agN .agr{gap:6px!important}#agname.agN .agr button{padding:5px 9px!important;font-size:12px!important}#agname.agN>.ag-intop{margin-left:0!important}#agname.agN>.ag-intop>button{padding:5px 9px!important;font-size:12px!important}"; }
     d.style.cssText = "display:flex;align-items:center;flex-wrap:wrap;gap:8px;box-sizing:border-box;padding-right:10px;padding:0 0 10px;font:800 18px/1.2 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.1px;color:#f3ecdc;position:relative;z-index:2";
     var m = /^(a)(Golden)(.*)$/.exec(NAME) || ["", NAME, "", ""];
     d.innerHTML = '<img alt="" width="24" height="24" style="border-radius:6px;display:block"><span>' + m[1] + '<span class="agg" style="color:#e3b341">' + m[2] + '</span>' + m[3] + '</span>' +
       '<span class="agv" style="display:none;font-size:12px;font-weight:700;color:#e3b341;border:1px solid rgba(227,179,65,.45);border-radius:999px;padding:2px 8px"></span>' +
+      '<span class="agb" style="display:none;font-size:10.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:inherit;opacity:.6"></span>' +    // the build's tag (home.js), only in the owner's own builds
       '<span style="font-size:12px;font-weight:600;color:inherit;opacity:.7">' + PLAT + '</span>' +
       '<span class="agdiv" aria-hidden="true" style="align-self:stretch;width:1px;min-height:22px;margin:0 8px 0 6px;background:rgba(128,128,128,.45);flex:none"></span>' +    // a line after the platform, so it isn't taken for a tab
       '<span class="agr" style="margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap"></span>';
@@ -1174,15 +1246,26 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     document.body.insertBefore(d, document.body.firstChild);
     place(d); scan(d); topRow(d);
     window.addEventListener("resize", function () { place(d); });
-    new MutationObserver(function () { place(d); tone(d); }).observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class", "data-theme", "data-agtheme", "data-mode"] });   // text size or theme changed
+    new MutationObserver(function () { place(d); tone(d); }).observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class", "data-theme", "data-agtheme", "data-mode", "data-agbuild"] });   // text size or theme changed, or the build's tag arrived
     new MutationObserver(function () { tone(d); }).observe(document.body, { attributes: true, attributeFilter: ["style", "class", "data-theme", "data-agtheme", "data-mode"] });
     try { matchMedia("(prefers-color-scheme: light)").addEventListener("change", function () { tone(d); }); } catch (e) {}
     setTimeout(function () { tone(d); }, 300); setTimeout(function () { tone(d); }, 1500);      // a theme applied a moment after the page opened
     var t = 0;
-    new MutationObserver(function (ms) { if (t) return;
-      for (var i = 0, any = false; i < ms.length && !any; i++) any = ms[i].type !== "attributes" || !(d.contains(ms[i].target) || ms[i].target.hasAttribute("data-aghid") || ms[i].target.hasAttribute("data-agver") || ms[i].target.hasAttribute("data-agverp"));
-      if (!any) return; t = setTimeout(function () { t = 0; scan(d); topRow(d); if (document.body.firstChild !== d) document.body.insertBefore(d, document.body.firstChild); place(d); }, 150); })
-      .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden", "style", "class"] });
+    /* re-checked 150 ms after anything that can show, hide or move things; a change of text only (a ticking clock), or of
+       a style that shows or hides nothing (a progress bar's width), waits up to 2 s; and nothing is re-checked while the
+       window is out of sight (window.agAway, or the page hidden). A page that changes all the time was re-checked 5 times
+       a second, about 1,700 style reads a second (12-17). */
+    var slow = false, textOnly = function (r) { var L = [r.addedNodes, r.removedNodes], j, k; for (j = 0; j < 2; j++) for (k = 0; k < L[j].length; k++) if (L[j][k].nodeType !== 3) return false; return true; };
+    var shows = function (v) { var re = /(?:^|;)\s*(display|visibility)\s*:\s*([^;]*)/g, o = "", x; while ((x = re.exec(v || ""))) o += x[1] + x[2]; return o; };
+    var recheck = function () { if (window.agAway || document.hidden) { t = setTimeout(recheck, 2000); return; }
+      t = 0; slow = false; scan(d); topRow(d); if (document.body.firstChild !== d) document.body.insertBefore(d, document.body.firstChild); place(d); };
+    new MutationObserver(function (ms) {
+      for (var i = 0, any = false, fast = false; i < ms.length && !fast; i++) { var r = ms[i];
+        if (r.type === "attributes") { if (!(d.contains(r.target) || r.target.hasAttribute("data-aghid") || r.target.hasAttribute("data-agver") || r.target.hasAttribute("data-agverp"))) { any = true; if (r.attributeName !== "style" || shows(r.oldValue) !== shows(r.target.getAttribute("style"))) fast = true; } }
+        else if (r.type === "characterData" || textOnly(r)) any = true; else any = fast = true; }
+      if (!any || (t && !(fast && slow))) return; if (t) clearTimeout(t); slow = !fast;
+      t = setTimeout(recheck, fast ? 150 : 2000); })
+      .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeOldValue: true, attributeFilter: ["hidden", "style", "class"] });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bar); else bar();
 })();
@@ -1197,18 +1280,19 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   var APP = (document.querySelector("script[data-agname]") || { getAttribute: function () { return document.title; } }).getAttribute("data-agname") || document.title || "";
   var T = FR ? { h: "Configuration de départ", run: "Refaire la configuration de départ", runWhy: "Passe en revue tous les réglages, un groupe à la fois.", skip: "Passer la configuration", back: "Retour", next: "Suivant", done: "Terminer",
       welcome: "Bienvenue dans ", upnext: "Ensuite", upd: "Si vous venez de mettre l'app à jour, vos réglages sont gardés tels quels : ces écrans les montrent comme ils sont maintenant.", hello: "Quelques écrans passent en revue tous les réglages, un groupe à la fois. Changez ce que vous voulez, ou laissez tout comme c'est : rien ne change si vous ne le changez pas.", again: "Vous pourrez refaire cette configuration en tout temps : Réglages → Configuration de départ.",
-      step: "Étape ", of: " sur ", end: "Tout est prêt", endWhy: "Vos choix sont enregistrés. Tout se change plus tard dans Réglages.", start: "Commencer",
+      step: "Étape {1} sur {2}", of: "sur", end: "Tout est prêt", endWhy: "Vos choix sont enregistrés. Tout se change plus tard dans Réglages.", start: "Commencer",
       fast: "Tout est déjà réglé sur des choix sensés.", fastWhy: "Voici ce qui est activé en ce moment. Gardez tout, ou appuyez sur Modifier pour ajuster un groupe.", keep: "Tout garder et commencer", change: "Modifier", shut: "Fermer", on: "activé", off: "désactivé", lang: "Langue",
       hello2: "Changez ce que vous voulez, ou laissez tout comme c'est : rien ne change si vous ne le changez pas.", swOn: "{1} sur {2} interrupteurs activés dans ce groupe", hi: "Bienvenue", begin: "C'est parti", langWhy: "La langue dans laquelle l'app s'affiche.", theme: "Thème", changed: "Ce que vous avez changé · {1}", nochange: "Rien n'a changé pour l'instant : tout reste comme avant.", undo: "Annuler",
       look: "Voici à quoi l'app ressemblera", lookWhy: "Suit vos choix au fur et à mesure : thème, taille du texte, langue, la barre aGoldenHub.", leave: "changez ce que vous voulez, ou laissez tel quel",
       bring: "Reprendre les réglages d'une autre app aGolden", bringWhy: "Son thème, sa langue, la barre aGoldenHub et les interrupteurs de Fenêtre. Désactivé au départ.", bringGo: "Les reprendre" }
     : { h: "Start setup", run: "Run the start setup again", runWhy: "Goes through every setting again, one group at a time.", skip: "Skip the start setup", back: "Back", next: "Next", done: "Done",
       welcome: "Welcome to ", upnext: "Up next", upd: "If you just updated from an older version, your settings are kept as they are: these screens show them as they are now.", hello: "A few screens go through every setting, one group at a time. Change what you want, or leave everything as it is: nothing changes unless you change it.", again: "You can run this again any time: Settings → Start setup.",
-      step: "Step ", of: " of ", end: "All set", endWhy: "Your choices are saved. Everything can be changed later in Settings.", start: "Start",
+      step: "Step {1} of {2}", of: "of", end: "All set", endWhy: "Your choices are saved. Everything can be changed later in Settings.", start: "Start",
       fast: "Everything is already set to sensible choices.", fastWhy: "Here is what is on right now. Keep it all, or press Change on a line to adjust that group.", keep: "Keep everything and start", change: "Change", shut: "Close", on: "on", off: "off", lang: "Language",
       hello2: "Change what you want, or leave everything as it is: nothing changes unless you change it.", swOn: "{1} of {2} switches on in this group", hi: "Welcome", begin: "Let's go", langWhy: "The language the app shows itself in.", theme: "Theme", changed: "What you changed · {1}", nochange: "Nothing changed yet: everything stays as it was.", undo: "Undo",
       look: "This is how the app will look", lookWhy: "Follows your choices as you make them: theme, text size, language, the aGoldenHub bar.", leave: "change what you want, or leave it as it is",
       bring: "Bring settings from another aGolden app", bringWhy: "Its theme, language, aGoldenHub bar and Window switches. Off at first.", bringGo: "Bring them over" };
+  var stepOf = function (a, b) { return T.step.replace("{1}", a).replace("{2}", b); };      // one whole line ("Step 2 of 9"), so the translations find it
   var TH = FR ? { light: "Clair", dark: "Sombre", amoled: "AMOLED" } : { light: "Light", dark: "Dark", amoled: "AMOLED" };
   /* the step you were on, when the app closes in the middle of the start setup: it opens there again */
   var remember = function (s) { try { localStorage.setItem("ag-setup-at", JSON.stringify({ k: s.k, t: s.t })); } catch (e) {} };
@@ -1351,7 +1435,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     "#ag-setup-o .agsu-exp{padding:10px 4px 18px;border-bottom:1px solid var(--line,#2c3038)}#ag-setup-o .agsu-exp>.card,#ag-setup-o .agsu-exp>div>.card{margin:0 0 10px}" +
     "@media (max-width:760px){#ag-setup-o .agsu-rvrow{grid-template-columns:minmax(0,1fr) auto}#ag-setup-o .agsu-rvrow .agsu-chs{grid-column:1/-1;grid-row:2}#ag-setup-o.agsu-rv .agsu-body{padding:16px}}" +
     // tablet: Change opens a sheet from the bottom
-    "#ag-setup-o.agsu-sheet .agsu-exp{position:fixed;left:0;right:0;bottom:0;z-index:5;max-height:68vh;overflow:auto;background:var(--card,#1b1e24);border:0;border-top:1px solid #e2b13c;border-radius:18px 18px 0 0;padding:26px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -14px 30px rgba(0,0,0,.7)}" +
+    "#ag-setup-o.agsu-sheet .agsu-exp{position:fixed;left:0;right:0;bottom:0;z-index:5;max-height:68%;overflow:auto;background:var(--card,#1b1e24);border:0;border-top:1px solid #e2b13c;border-radius:18px 18px 0 0;padding:26px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -14px 30px rgba(0,0,0,.7)}" +
     "#ag-setup-o.agsu-sheet .agsu-exp::before{content:'';position:absolute;top:9px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:4px;background:var(--line,#3a3f48)}" +
     "#ag-setup-o .agsu-veil{display:none}#ag-setup-o.agsu-sheet .agsu-veil{display:block;position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.55)}" +
     // phone: the gold header with the big step number, bigger cards, Back / Next in a bar at the bottom
@@ -1416,7 +1500,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     "#ag-setup-o .agl.agj{grid-template-columns:minmax(280px,380px) minmax(0,1fr)}" +
     "#ag-setup-o .agj-panel{display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid var(--line,#2c3038);border-radius:16px;background:linear-gradient(170deg,rgba(226,177,60,.13),transparent 60%),var(--card,#1b1e24)}" +
     "#ag-setup-o .agj-ic{width:88px;height:88px;border-radius:24px;display:grid;place-items:center;color:#e2b13c;background:rgba(226,177,60,.12);border:1px solid rgba(226,177,60,.45)}" +
-    "#ag-setup-o .agj-st{color:#e2b13c;font:800 12px/1.2 system-ui,sans-serif;letter-spacing:.08em}#ag-setup-o .agj-panel h2{margin:0!important;padding:0!important;border:0!important;background:none!important;text-transform:none!important;letter-spacing:0!important;font:800 28px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif!important;color:var(--text,#eceef2)!important}" +
+    "#ag-setup-o .agj-st{text-transform:uppercase;color:#e2b13c;font:800 12px/1.2 system-ui,sans-serif;letter-spacing:.08em}#ag-setup-o .agj-panel h2{margin:0!important;padding:0!important;border:0!important;background:none!important;text-transform:none!important;letter-spacing:0!important;font:800 28px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif!important;color:var(--text,#eceef2)!important}" +
     "#ag-setup-o .agj-box{box-sizing:border-box;border:1px solid var(--line,#2c3038);border-radius:14px;background:var(--card,#1b1e24);padding:14px 16px}#ag-setup-o .agj-box>.card{border:0!important;background:none!important;padding:0!important;margin:0!important;box-shadow:none!important}" +
     "#ag-setup-o .agj-panel p{margin:0;color:var(--dim,#9aa1ad);font:14px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}" +
     "#ag-setup-o .agj-ring{display:flex;gap:14px;align-items:center;color:var(--text,#eceef2)}#ag-setup-o .agj-ring small{color:var(--dim,#9aa1ad);font-size:13px}" +
@@ -1424,7 +1508,11 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     "#ag-setup-o .agj-panel>*{flex:none}#ag-setup-o .agj-panel>.agl-chg{flex:0 1 auto;min-height:70px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(226,177,60,.45) transparent}#ag-setup-o .agj-panel>.agl-sp{flex:1 1 0;min-height:0}" +      /* a long "What you changed" scrolls by itself: Back and Next stay in view on every step (owner 12-11) */
     "#ag-setup-o .agj-panel .agl-chg{padding-top:4px}#ag-setup-o .agj-panel .agl-nav{flex-wrap:wrap}#ag-setup-o .agj-panel .agl-skip{margin-left:auto;padding:8px 2px}" +
     "#ag-setup-o .agl.agj .agl-mid .card .sw,#ag-setup-o .agl.agj .agl-mid .card .ag-row{padding-top:12px;padding-bottom:12px}" +
-    "@media (max-width:1250px){#ag-setup-o .agl{grid-template-columns:minmax(180px,230px) minmax(0,1fr)}#ag-setup-o .agl-side{grid-column:1/-1;flex-direction:row;overflow:visible}#ag-setup-o .agl-side>.card{flex:1;min-width:0}#ag-setup-o.agsu-l .agsu-body{overflow:auto}#ag-setup-o .agl>*{overflow:visible}#ag-setup-o .agl{height:max-content}#ag-setup-o .agl.agj{grid-template-columns:minmax(240px,300px) minmax(0,1fr)}}";
+    "@media (max-width:1250px){#ag-setup-o .agl{grid-template-columns:minmax(180px,230px) minmax(0,1fr)}#ag-setup-o .agl-side{grid-column:1/-1;flex-direction:row;overflow:visible}#ag-setup-o .agl-side>.card{flex:1;min-width:0}#ag-setup-o.agsu-l .agsu-body{overflow:auto}#ag-setup-o .agl>*{overflow:visible}#ag-setup-o .agl{height:max-content}#ag-setup-o .agl.agj{grid-template-columns:minmax(240px,300px) minmax(0,1fr)}}" +
+    /* narrow after the text size is applied (12-17: 180% text in a 720 px window is 400 px of room, which the window-width
+       rules above can't see, since the text size zooms the page): one column, the step card first, then its settings */
+    "#ag-setup-o .agsu-body{container:agsu/inline-size}" +
+    "@container agsu (max-width:640px){#ag-setup-o .agl.agj{grid-template-columns:minmax(0,1fr)!important;height:max-content;flex:none}#ag-setup-o .agl.agj>*{overflow:visible}#ag-setup-o .agj-panel>.agl-chg{max-height:40vh}#ag-setup-o .agj-ic{display:none}}";
   var open = null;
   function start(manual) {
     if (open) return true;
@@ -1456,11 +1544,11 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       at = i; putBack(); body.textContent = ""; body.scrollTop = 0;
       try { window.dispatchEvent(new CustomEvent("ag-setup-screen", { detail: { at: i } })); } catch (e) {}      // the app fills in what its cards show (lists, folders, hotkeys), as it does when Settings opens
       var dots = o.querySelectorAll(".agsu-dots i"); for (var d = 0; d < dots.length; d++) dots[d].className = d === i ? "on" : "";
-      o.querySelector(".agsu-st").textContent = T.step + (i + 1) + T.of + n;
+      o.querySelector(".agsu-st").textContent = stepOf(i + 1, n);
       { var gi = i - 1 - L, isG = gi >= 0 && gi < list.length;        // the phone's header: a big number on the settings screens only
         o.querySelector(".agsu-n").textContent = isG ? String(gi + 1) : "";
         o.querySelector(".agsu-ht").textContent = L && i === 0 ? T.lang : i === L ? T.welcome + APP : i === n - 1 ? T.end : list[gi].title;
-        o.querySelector(".agsu-hs").textContent = isG ? T.step + (gi + 1) + T.of + list.length : ""; }
+        o.querySelector(".agsu-hs").textContent = isG ? stepOf(gi + 1, list.length) : ""; }
       var back = o.querySelector(".agsu-back"), next = o.querySelector(".agsu-next");
       back.textContent = T.back; back.hidden = i === 0;
       next.textContent = i === L ? T.start : i === n - 1 ? T.done : T.next;
@@ -1620,7 +1708,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
           b.onclick = function () { go(i); }; rail.appendChild(b);
         });
         var ds = dots.children; for (var d = 0; d < ds.length; d++) ds[d].className = d === cur ? "on" : seen[d] ? "done" : "";
-        o.querySelector(".agsu-st").textContent = T.step + (cur + 1) + T.of + S.length;
+        o.querySelector(".agsu-st").textContent = stepOf(cur + 1, S.length);
       }
       function head(s, sub) {
         var h = document.createElement("div"); h.className = "agl-h"; var ic = document.createElement("span"); ic.className = "agl-hi"; ic.appendChild(icon(iconFor(s), 30));
@@ -1698,13 +1786,13 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       function paintSide() {
         side.textContent = ""; var s = S[cur];
         var ic = document.createElement("span"); ic.className = "agj-ic"; ic.appendChild(icon(iconFor(s), 46)); side.appendChild(ic);
-        var st = document.createElement("small"); st.className = "agj-st"; st.textContent = (T.step + (cur + 1) + T.of + S.length).toUpperCase(); side.appendChild(st);
+        var st = document.createElement("small"); st.className = "agj-st"; st.textContent = stepOf(cur + 1, S.length); side.appendChild(st);
         var h = document.createElement("h2"); h.textContent = s.k === "welcome" ? T.welcome + APP : s.t; side.appendChild(h);
         var p = document.createElement("p"); p.textContent = s.k === "lang" ? T.langWhy : s.k === "welcome" ? T.fast : s.k === "end" ? T.endWhy : T.hello2; side.appendChild(p);
         var rr = document.createElement("div"); rr.className = "agj-ring";
         if (s.k === "g") { var cs = chipsOf(list[s.i]).filter(function (c) { return c.sw; }), on = cs.filter(function (c) { return c.on; }).length;
           if (cs.length) { rr.appendChild(ring(88, on, cs.length, T.on)); var t = document.createElement("small"); t.textContent = T.swOn.replace("{1}", on).replace("{2}", cs.length); rr.appendChild(t); } }
-        else { rr.appendChild(ring(88, cur + 1, S.length, T.of.trim())); var t2 = document.createElement("small"); t2.textContent = T.step + (cur + 1) + T.of + S.length; rr.appendChild(t2); }
+        else { rr.appendChild(ring(88, cur + 1, S.length, T.of)); var t2 = document.createElement("small"); t2.textContent = stepOf(cur + 1, S.length); rr.appendChild(t2); }
         if (rr.children.length) side.appendChild(rr);
         var ch = changes();
         if (s.k !== "end") { var cc = document.createElement("div"); cc.className = "agl-chg"; var hh = document.createElement("b"); hh.textContent = ch.length ? T.changed.replace("{1}", ch.length) : T.nochange; cc.appendChild(hh);
@@ -1870,7 +1958,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
      a card is moved only when it's really out of place, and changes the blocks make themselves never wake them up again
      (no endless re-placing, no flicker). Same code in the three blocks: whichever loads first defines it. */
   var AGB = window.agBottom || (window.agBottom = (function () {
-    var IDS = ["ag-setup-card", "ag-hubcard", "ag-upd", "ag-danger"], OWN = "#ag-setup-card,#ag-hubcard,#ag-upd,#ag-danger,#ag-lang-card";
+    var IDS = ["ag-setup-card", "ag-hubcard", "ag-logs", "ag-upd", "ag-danger"], OWN = "#ag-setup-card,#ag-hubcard,#ag-logs,#ag-upd,#ag-danger,#ag-lang-card";
     // the app's Display card (text size, theme) comes right above them
     function display(root) {
       var H = ".sec,h3.set-h", d = root.querySelector("#textsize-slot,.agts,#ag-theme"); while (d && d.parentNode !== root) d = d.parentNode;
@@ -2082,7 +2170,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
      a card is moved only when it's really out of place, and changes the blocks make themselves never wake them up again
      (no endless re-placing, no flicker). Same code in the three blocks: whichever loads first defines it. */
   var AGB = window.agBottom || (window.agBottom = (function () {
-    var IDS = ["ag-setup-card", "ag-hubcard", "ag-upd", "ag-danger"], OWN = "#ag-setup-card,#ag-hubcard,#ag-upd,#ag-danger,#ag-lang-card";
+    var IDS = ["ag-setup-card", "ag-hubcard", "ag-logs", "ag-upd", "ag-danger"], OWN = "#ag-setup-card,#ag-hubcard,#ag-logs,#ag-upd,#ag-danger,#ag-lang-card";
     // the app's Display card (text size, theme) comes right above them
     function display(root) {
       var H = ".sec,h3.set-h", d = root.querySelector("#textsize-slot,.agts,#ag-theme"); while (d && d.parentNode !== root) d = d.parentNode;
@@ -2128,6 +2216,105 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 })();
 </script>
+<!-- Logs: a card in Settings just above Updates (queue Q044, 12-17), an ordinary card of the app like Updates
+     (its section title, so the section list and the order of Settings find it). The app keeps a short list of its own
+     errors on this computer only; "Export my logs" saves a copy with personal details taken out first, and the card
+     says what was taken out and shows the copy. Nothing is sent. The work is in kit/locallog.js (the Windows / Linux
+     app, the trayOpt channel). -->
+<script id="ag-logs-js">
+(function () {
+  var FR = /^fr/i.test(document.documentElement.lang || "");
+  var T = FR ? {
+      h: "Journaux",
+      why: "L'app garde une courte liste de ses propres erreurs sur cet ordinateur, pour aider à trouver ce qui ne va pas. Rien n'est envoyé.",
+      none: "Aucune erreur gardée.", count: function (n, since, last, kb) { return n + (n === 1 ? " erreur" : " erreurs") + " depuis le " + since + (last ? ", la dernière le " + last : "") + " (" + kb + " Ko)."; },
+      exp: "Exporter mes journaux…", copy: "Copier", see: "Voir la copie", hide: "Cacher la copie", del: "Effacer les journaux", delMore: "Encore une fois pour effacer",
+      out: "Retiré avant d'enregistrer : ", nothing: "Rien de personnel trouvé.", saved: "Enregistré : ", show: "Afficher dans le dossier", copied: "Copié (sans les détails personnels).", gone: "Journaux effacés.",
+      kinds: { "your home folder": "votre dossier personnel", "other account names in folder paths": "d'autres noms de compte dans des chemins", "your user name": "votre nom d'utilisateur", "this computer's name": "le nom de cet ordinateur",
+        "email addresses": "des adresses courriel", "the details after ? in web addresses": "les détails après ? dans des adresses web", "sign-ins written into web addresses": "des connexions écrites dans des adresses web",
+        "internet addresses": "des adresses internet", "network card ids": "des identifiants de carte réseau", "Windows account ids": "des identifiants de compte Windows", "keys and passwords": "des clés et mots de passe", "long codes that could be keys": "de longs codes qui pourraient être des clés" }
+    } : {
+      h: "Logs",
+      why: "This app keeps a short list of its own errors on this computer, to help find what went wrong. Nothing is sent anywhere.",
+      none: "No errors kept.", count: function (n, since, last, kb) { return n + (n === 1 ? " error" : " errors") + " since " + since + (last ? ", the last on " + last : "") + " (" + kb + " KB)."; },
+      exp: "Export my logs…", copy: "Copy", see: "See the copy", hide: "Hide the copy", del: "Delete the logs", delMore: "Once more to delete",
+      out: "Taken out before saving: ", nothing: "Nothing personal was found.", saved: "Saved: ", show: "Show in folder", copied: "Copied (without personal details).", gone: "Logs deleted.", kinds: {}
+    };
+  function bridge() {
+    if (typeof window.trayOpt === "function") return function (v) { return Promise.resolve(window.trayOpt({ __x: "logs", v: v })); };
+    return null;
+  }
+  function settingsRoot() {
+    var own = document.querySelector("[data-ag-secroot]"); if (own) return own;
+    var u = document.getElementById("ag-upd"); if (u && u.parentNode) return u.parentNode;
+    var s = document.getElementById("textsize-slot"), e;
+    if (s && s.closest) { e = s.closest("section,[id^=tab-],[id^=page-],[id^=view-],[id$=Settings],[id$=settings],[id=settings],[id=set],.page,.view,.tabpage"); if (e && e !== document.body) return e; }
+    var ids = ["tab-set", "tab-settings", "settings", "page-settings", "view-settings", "viewSettings", "set", "setPage", "pane-settings", "sec-settings"];
+    for (var i = 0; i < ids.length; i++) { e = document.getElementById(ids[i]); if (e) return e; }
+    return null;
+  }
+  function said(list) {
+    if (!list || !list.length) return T.nothing;
+    return T.out + list.map(function (k) { return (T.kinds[k.what] || k.what) + " (" + k.n + ")"; }).join(", ") + ".";
+  }
+  function card() {
+    var B = bridge(), c = document.createElement("div"); c.className = "card"; c.id = "ag-logs"; c.setAttribute("data-ag-nosetup", "");
+    if (!document.getElementById("agl-css")) {
+      var st = document.createElement("style"); st.id = "agl-css";
+      st.textContent = "#ag-logs .agl-p{font-size:13.5px;opacity:.85;margin:0 0 8px;overflow-wrap:anywhere}#ag-logs .agl-n{font-size:14px;margin:0 0 10px;overflow-wrap:anywhere}" +
+        "#ag-logs .agl-row{display:flex;flex-wrap:wrap;gap:8px}#ag-logs .agl-row button{flex:1 1 160px;width:auto;margin:0}#ag-logs .agl-m button{width:auto;margin:6px 0 0}" +
+        "#ag-logs .agl-o,#ag-logs .agl-m{font-size:13px;opacity:.9;margin:8px 0 0;overflow-wrap:anywhere}#ag-logs .agl-o:empty,#ag-logs .agl-m:empty{display:none}" +
+        "#ag-logs .agl-armed{border-color:#e05252!important;color:#e05252!important}" +
+        "#ag-logs textarea{display:block;box-sizing:border-box;width:100%;max-width:100%;min-height:80px;height:240px;max-height:50vh;resize:vertical;margin:8px 0 0;padding:8px;font:12px/1.4 ui-monospace,Consolas,monospace;white-space:pre;overflow:auto}#ag-logs textarea[hidden]{display:none}";
+      document.head.appendChild(st);
+    }
+    c.innerHTML = '<div class="sec" style="margin-top:0">' + T.h + '</div><p class="agl-p">' + T.why + '</p><p class="agl-n"></p>' +
+      '<div class="agl-row"><button type="button" class="small agl-x"></button><button type="button" class="ghost small agl-c"></button><button type="button" class="ghost small agl-v"></button><button type="button" class="ghost small agl-d"></button></div>' +
+      '<p class="agl-o"></p><p class="agl-m"></p><textarea readonly hidden spellcheck="false" aria-label="' + T.see + '"></textarea>';
+    var q = function (s) { return c.querySelector(s); }, n = q(".agl-n"), o = q(".agl-o"), m = q(".agl-m"), ta = q("textarea");
+    var bx = q(".agl-x"), bc = q(".agl-c"), bv = q(".agl-v"), bd = q(".agl-d");
+    bx.textContent = T.exp; bc.textContent = T.copy; bv.textContent = T.see; bd.textContent = T.del;
+    function status(r) {
+      r = r || {}; var has = (r.lines || 0) > 0;
+      n.textContent = r.errors ? T.count(r.errors, r.since, r.last, Math.max(1, Math.round((r.size || 0) / 1024))) : T.none;
+      bx.disabled = bc.disabled = bv.disabled = bd.disabled = !has;
+    }
+    function preview() { return B("preview").then(function (r) { if (r && r.ok) { o.textContent = said(r.removed); ta.value = r.text; } }); }
+    function refresh() { B("info").then(function (r) { status(r); if (r && r.lines) preview(); }); }
+    refresh();
+    try { new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) refresh(); }).observe(c); } catch (e) {}      // fresh numbers each time it's seen
+    bx.onclick = function () {
+      bx.disabled = true; m.textContent = "";
+      B("export").then(function (r) {
+        bx.disabled = false; if (!r || !r.ok) return;
+        o.textContent = said(r.removed); m.textContent = T.saved + r.file + " ";
+        var sh = document.createElement("button"); sh.type = "button"; sh.className = "ghost small"; sh.textContent = T.show;
+        sh.onclick = function () { B({ do: "show", file: r.file }); }; m.appendChild(sh);
+      }, function () { bx.disabled = false; });
+    };
+    bc.onclick = function () { B("copy").then(function (r) { if (r && r.ok) { o.textContent = said(r.removed); m.textContent = T.copied; } }); };
+    bv.onclick = function () { var show = ta.hidden; ta.hidden = !show; bv.textContent = show ? T.hide : T.see; if (show) preview(); };
+    var armed = 0;
+    bd.onclick = function () {
+      if (!armed) { bd.textContent = T.delMore; bd.classList.add("agl-armed"); armed = setTimeout(function () { armed = 0; bd.textContent = T.del; bd.classList.remove("agl-armed"); }, 5000); return; }
+      clearTimeout(armed); armed = 0; bd.textContent = T.del; bd.classList.remove("agl-armed");
+      B("clear").then(function (r) { status(r); o.textContent = ""; ta.value = ""; ta.hidden = true; bv.textContent = T.see; m.textContent = T.gone; });
+    };
+    return c;
+  }
+  // just above Updates: the bottom of Settings keeps one order in every block (window.agBottom, defined by the Display /
+  // Updates / Danger zone blocks; "ag-logs" is in its list)
+  function place() {
+    if (window.agSetupOpen || !bridge()) return;
+    var root = settingsRoot(); if (!root) return;
+    var c = document.getElementById("ag-logs") || card();
+    if (c.parentNode !== root) root.appendChild(c);
+    if (window.agBottom) window.agBottom.order(root);
+  }
+  function go() { place(); var t = 0; new MutationObserver(function (ms) { if (t || (window.agBottom && window.agBottom.own(ms))) return; t = setTimeout(function () { t = 0; place(); }, 250); }).observe(document.body, { childList: true, subtree: true }); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+})();
+</script>
 <!-- pop-ups: the app's own questions and messages, in its own colours, never the browser's grey boxes.
      agConfirm(text [, yes, no]) -> Promise<true|false>    agAlert(text) -> Promise    agPrompt(text, value) -> Promise<text|null>
      -->
@@ -2136,7 +2323,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   if (window.agConfirm) return;
   var FR = /^fr/i.test(document.documentElement.lang || "");
   var css = "#agpop{position:fixed;inset:0;z-index:2147483640;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}" +
-    "#agpop .agp-b{max-width:520px;width:100%;background:var(--panel,var(--card,#1c1f25));color:var(--text,var(--fg,#e8e6df));border:1px solid var(--gold,#e3b341);border-radius:6px;padding:18px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.5);max-height:86vh;display:flex;flex-direction:column}" +
+    "#agpop .agp-b{max-width:520px;width:100%;background:var(--panel,var(--card,#1c1f25));color:var(--text,var(--fg,#e8e6df));border:1px solid var(--gold,#e3b341);border-radius:6px;padding:18px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.5);max-height:100%;box-sizing:border-box;display:flex;flex-direction:column}" +
     "#agpop .agp-t{white-space:pre-wrap;word-wrap:break-word;font-size:14px;line-height:1.5;margin:0 0 12px;overflow:auto}" +
     "#agpop input{width:100%;box-sizing:border-box;margin:0 0 12px;padding:8px 10px;border-radius:3px;border:1px solid var(--line,#2c3038);background:var(--bg,var(--ink,#14161a));color:inherit;font:inherit}" +
     "#agpop .agp-r{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}#agpop button{width:auto!important;margin:0!important}";
@@ -2161,6 +2348,47 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   window.agConfirm = function (text, yes, no) { return open(text, "confirm", null, yes, no); };
   window.agAlert = function (text) { return open(text, "alert"); };
   window.agPrompt = function (text, value) { return open(text, "prompt", value); };
+})();
+</script>
+<!-- aGolden picture viewer (kit pop.html, owner 12-06, queue Q031): pressing a picture preview, one shown smaller than it
+     really is, opens it bigger on top of the page; Esc, the X or a click outside closes it. Left alone: pictures that
+     already do something when pressed (in a link, button or label, under an onclick, or with a cursor other than the plain
+     arrow), small
+     icons, and any marked data-ag-nozoom. agZoom(src [, caption]) opens one by hand. -->
+<script id="ag-zoom">
+(function () {
+  if (window.agZoom) return;
+  var FR = /^fr/i.test(document.documentElement.lang || "");
+  // sizes in % of the full-window layer, never vh/vw: the text size zooms the page and vh/vw came out twice too big
+  var css = "#agzoom{position:fixed;inset:0;z-index:2147483639;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:48px 16px 16px;box-sizing:border-box;cursor:zoom-out}" +
+    "#agzoom img{width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;display:block!important;object-fit:contain;border-radius:4px;box-shadow:0 12px 40px rgba(0,0,0,.6);cursor:default;background:repeating-conic-gradient(#0000 0 25%,#8883 0 50%) 0 0/16px 16px}" +
+    "#agzoom .agz-x{position:absolute;top:8px;right:10px;width:34px!important;height:34px!important;min-width:0!important;padding:0!important;margin:0!important;border-radius:50%;border:1px solid var(--gold,#e3b341);background:var(--panel,var(--card,#1c1f25));color:var(--text,var(--fg,#e8e6df));font-size:17px;line-height:1;cursor:pointer}" +
+    "#agzoom .agz-c{position:absolute;left:16px;right:60px;top:15px;color:#fff;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default}";
+  function key(e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } }
+  function close() { var o = document.getElementById("agzoom"); if (o) o.remove(); document.removeEventListener("keydown", key, true); }
+  window.agZoom = function (src, caption) {
+    if (!src) return; close();
+    if (!document.getElementById("agzoom-css")) { var st = document.createElement("style"); st.id = "agzoom-css"; st.textContent = css; document.head.appendChild(st); }
+    var o = document.createElement("div"); o.id = "agzoom"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", FR ? "Image en grand" : "Picture, bigger");
+    var im = document.createElement("img"); im.src = src; im.alt = caption || ""; im.onclick = function (e) { e.stopPropagation(); }; o.appendChild(im);
+    if (caption) { var c = document.createElement("div"); c.className = "agz-c"; c.textContent = caption; c.onclick = function (e) { e.stopPropagation(); }; o.appendChild(c); }
+    var x = document.createElement("button"); x.type = "button"; x.className = "agz-x"; x.textContent = "✕"; x.title = FR ? "Fermer (Échap)" : "Close (Esc)"; x.setAttribute("aria-label", x.title); x.onclick = close; o.appendChild(x);
+    o.onclick = close;
+    document.addEventListener("keydown", key, true); document.body.appendChild(o); try { x.focus(); } catch (e) {}
+  };
+  function can(el) {
+    if (!el || el.tagName !== "IMG" || el.hasAttribute("data-agz-no") || !el.complete || !el.naturalWidth) return false;
+    if (el.closest("a,button,label,summary,[data-ag-nozoom],[contenteditable],#agzoom,#agpop")) return false;
+    var r = el.getBoundingClientRect(); if (r.width < 48 || r.height < 48) return false;
+    if (el.naturalWidth < r.width * 1.2 && el.naturalHeight < r.height * 1.2) return false;      // already shown at full size
+    for (var p = el; p && p !== document.body; p = p.parentElement) if (p.onclick || p.onmousedown || p.onpointerdown) return false;      // the app's own click
+    var cur = getComputedStyle(el).cursor; return cur === "auto" || cur === "default" || cur === "zoom-in";      // anything else: the picture already does something
+  }
+  document.addEventListener("mouseover", function (e) { var el = e.target; if (el && el.tagName === "IMG" && !el.style.cursor && can(el)) el.style.cursor = "zoom-in"; }, true);
+  document.addEventListener("click", function (e) {
+    var el = e.target; if (e.defaultPrevented || e.button || !can(el)) return;
+    e.preventDefault(); e.stopPropagation(); window.agZoom(el.currentSrc || el.src, el.alt || el.title || "");
+  });
 })();
 </script>
 <!-- Updates card: "Check for updates" and "Force update", always at the bottom of Settings. -->
@@ -2481,7 +2709,7 @@ if (!window.AGUP) window.AGUP = (function () {
       '<label class="agu-sw"><span class="agu-t">' + T.now + '<small>' + T.nowWhy + '</small></span><span class="agu-tg"><input type="checkbox" id="ag-upd-now"><i></i></span></label>' +
       (window.agHasUpdScreen ? '<label class="agu-sw"><span class="agu-t">' + T.cl + '<small>' + T.clWhy + '</small></span><span class="agu-tg"><input type="checkbox" id="ag-upd-cl"><i></i></span></label>' +
       '<div id="ag-upd-clrow" style="display:flex;align-items:center;gap:8px;padding:0 0 12px"><input type="number" id="ag-upd-cls" min="2" max="120" step="1" inputmode="numeric" style="width:84px;margin:0"><span style="font-size:13.5px;opacity:.8">' + T.clS + '</span></div>' : '') +
-      '<div class="ag-row" style="padding-top:2px"><div class="ag-t"><span id="ag-upd-v"></span><small>' + T.why + '</small></div></div>' +
+      '<div class="ag-row" style="padding-top:2px"><div class="ag-t"><span id="ag-upd-v"></span><small>' + (/Windows/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent) ? T.why : T.why.split(/ Windows ?: /)[0]) + '</small></div></div>' +      // the command-window sentences are about Windows only (Linux, phones: left out)
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ghost small" id="ag-upd-c" style="flex:1 1 180px;margin:0">' + T.chk + '</button><button type="button" class="ghost small" id="ag-upd-f" style="flex:1 1 180px;margin:0">' + T.force + '</button></div>' +
       '<div id="ag-upd-m" style="margin-top:8px;font-size:13px;opacity:.85;min-height:1em"></div>';
     var m = c.querySelector("#ag-upd-m"), bc = c.querySelector("#ag-upd-c"), bf = c.querySelector("#ag-upd-f"), armed = 0;
@@ -2512,7 +2740,7 @@ if (!window.AGUP) window.AGUP = (function () {
      a card is moved only when it's really out of place, and changes the blocks make themselves never wake them up again
      (no endless re-placing, no flicker). Same code in the three blocks: whichever loads first defines it. */
   var AGB = window.agBottom || (window.agBottom = (function () {
-    var IDS = ["ag-setup-card", "ag-hubcard", "ag-upd", "ag-danger"], OWN = "#ag-setup-card,#ag-hubcard,#ag-upd,#ag-danger,#ag-lang-card";
+    var IDS = ["ag-setup-card", "ag-hubcard", "ag-logs", "ag-upd", "ag-danger"], OWN = "#ag-setup-card,#ag-hubcard,#ag-logs,#ag-upd,#ag-danger,#ag-lang-card";
     // the app's Display card (text size, theme) comes right above them
     function display(root) {
       var H = ".sec,h3.set-h", d = root.querySelector("#textsize-slot,.agts,#ag-theme"); while (d && d.parentNode !== root) d = d.parentNode;
@@ -2597,7 +2825,7 @@ if (!window.AGUP) window.AGUP = (function () {
   var isHead = function (e) { return e && e.nodeType === 1 && e.matches(HEAD) && alone(e); };
   var emptied = [];
   var gone = function (c) { return c.classList.contains("ag-sec-empty") || c.tagName === "SCRIPT" || c.tagName === "STYLE"; };
-  function hideEmptied(r) { emptied.forEach(function (p) { if (p && p !== r && p.parentNode && ![].some.call(p.childNodes, function (c) { return c.nodeType === 1 ? !gone(c) : c.nodeType === 3 && c.nodeValue.trim(); })) p.classList.add("ag-sec-empty"); }); }
+  function hideEmptied(r) { emptied.forEach(function (p) { if (!p || p === r || !p.parentNode) return; p.classList.toggle("ag-sec-empty", ![].some.call(p.childNodes, function (c) { return c.nodeType === 1 ? !gone(c) : c.nodeType === 3 && c.nodeValue.trim(); })); }); }      // shown again once the app fills it
   // what a title folds: what follows it up to the next title (or the end of its card)
   function body(h) {
     var out = [], e = h.nextElementSibling;
@@ -2614,13 +2842,64 @@ if (!window.AGUP) window.AGUP = (function () {
   var UNITS = ":scope>.card,:scope>.ag-seccard,:scope>section,:scope>.box,:scope>div:not(.card):not(.ag-seccard):not(.ag-sectools):not(.ag-secnone)>.card,:scope>#ag-danger";
   var norm = function (t) { t = String(t || "").toLowerCase(); try { t = t.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e) {} return t.replace(/\s+/g, " ").trim(); };
   function setAll(fold) { heads.forEach(function (h) { var k = keyOf(h); if (!k) return; if (fold) folded[k] = 1; else delete folded[k]; }); save(); heads.forEach(paint); }
+  // near matches (queue Q075): other word forms (themes, starting), related words (theme finds Dark and Look) and small typos (langauge)
+  var agNear = window.agNear || (window.agNear = (function () {
+    var REL = [["theme", "look", "dark", "light", "amoled", "colour", "color", "appearance"], ["start", "startup", "launch", "boot", "autostart"],
+      ["update", "upgrade", "version", "newer", "latest"], ["tray", "minimize", "minimise", "background"], ["delete", "remove", "uninstall", "erase", "clear", "reset", "wipe"],
+      ["hotkey", "shortcut", "key", "keyboard"], ["sound", "audio", "volume", "mute", "speaker"], ["picture", "image", "screenshot", "photo", "icon"],
+      ["folder", "directory", "path", "location", "place", "drive"], ["language", "translation", "translate"], ["size", "zoom", "scale", "bigger", "smaller"],
+      ["notify", "notification", "alert", "popup", "message"], ["backup", "restore", "export", "import"], ["ai", "claude", "internet", "online", "offline", "network"],
+      ["log", "history", "diagnostics"], ["privacy", "private", "tracking", "telemetry"], ["password", "pin", "passcode", "token", "account"],
+      ["window", "screen", "monitor", "display"], ["speed", "fast", "slow", "performance", "gpu", "cpu"], ["download", "save"]];
+    function stem(w) {                     // one form for themes/theme, starting/start, updated/updates/update
+      if (w.length > 4) w = w.replace(/i(es|ed)$/, "y").replace(/(ations?|ings?|ments?|ness|ly)$/, "").replace(/(s|x|z|ch|sh)es$/, "$1").replace(/(ed|ers?)$/, "");
+      if (w.length > 3) w = w.replace(/s$/, "");
+      return w.length > 4 ? w.replace(/e$/, "") : w;
+    }
+    function dist(a, b, max) {             // edit distance, a swap of two letters counts as one; stops early above max
+      if (Math.abs(a.length - b.length) > max) return max + 1;
+      var pp = null, p = [], c, i, j, lo; for (j = 0; j <= b.length; j++) p[j] = j;
+      for (i = 1; i <= a.length; i++) {
+        c = [i]; lo = i;
+        for (j = 1; j <= b.length; j++) {
+          c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+          if (pp && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c[j] = Math.min(c[j], pp[j - 2] + 1);
+          if (c[j] < lo) lo = c[j];
+        }
+        if (lo > max) return max + 1; pp = p; p = c;
+      }
+      return p[b.length];
+    }
+    var rel = {}; REL.forEach(function (g) { g.forEach(function (x) { var s = stem(x); rel[s] = (rel[s] || []).concat(g.map(stem)); }); });
+    function textOf(el) {                  // a group's words with a space between elements (its own text runs them together), and its hints
+      var out = [], tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n;
+      while ((n = tw.nextNode())) out.push(n.nodeValue);
+      [].forEach.call(el.querySelectorAll("[placeholder],[title],[aria-label]"), function (e) { out.push(e.getAttribute("placeholder") || "", e.getAttribute("title") || "", e.getAttribute("aria-label") || ""); });
+      var t = out.join(" ").toLowerCase(); try { t = t.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e) {}
+      return t;
+    }
+    return function (text, words) {        // text: a group (or its text, lower case); words: the search, lower case -> true when every word is in it or near something in it
+      if (text && text.nodeType) text = textOf(text);
+      var toks = null, stems = null;
+      return words.every(function (w) {
+        if (!w || text.indexOf(w) >= 0) return true;
+        if (!toks) { toks = text.split(/[^a-z0-9\u00c0-\uffff]+/).filter(Boolean); stems = toks.map(stem); }
+        var s = stem(w), near = rel[s] || [], max = w.length >= 8 ? 2 : w.length >= 4 ? 1 : 0;
+        for (var i = 0; i < toks.length; i++) {
+          if (stems[i] === s || near.indexOf(stems[i]) >= 0) return true;
+          if (max && toks[i].length >= 3 && dist(toks[i], w, max) <= max) return true;
+        }
+        return false;
+      });
+    };
+  })());
   function filter(r) {
     var q = norm(query), words = q ? q.split(" ") : [], shown = 0;
     document.documentElement.classList.toggle("ag-sec-q", !!q);               // while searching, every group that matches is shown open
     [].forEach.call(r.querySelectorAll(UNITS), function (c) {
       if (c.classList.contains("ag-sec-empty")) return;
       var t = q ? norm(c.textContent + " " + [].map.call(c.querySelectorAll("input[placeholder],[title]"), function (e) { return (e.getAttribute("placeholder") || "") + " " + (e.getAttribute("title") || ""); }).join(" ")) : "";
-      var hit = !q || words.every(function (w) { return t.indexOf(w) >= 0; });
+      var hit = !q || words.every(function (w) { return t.indexOf(w) >= 0; }) || agNear(c, words);
       c.classList.toggle("ag-sec-nomatch", !hit); if (hit && !c.hidden && c.style.display !== "none") shown++;
     });
     var none = r.querySelector(":scope>.ag-secnone"); if (none) none.hidden = !(q && !shown);
@@ -2794,7 +3073,18 @@ details.card>summary::marker{content:""}
     if (h && !h.closest("#ag-danger")) { e.stopPropagation(); if (e.type === "keydown") e.preventDefault(); }
     else if (s) { e.preventDefault(); } }
   document.addEventListener("click", stop, true); document.addEventListener("keydown", stop, true);
-  function go() { open(); setInterval(open, 400); }
+  /* No more looking through the whole page every 400 ms: open() runs only when something folded turns up (a group or card
+     added to the page, or a class / open switch changed on one) - right away instead of up to 0.4 s later. */
+  var SEL = ".ag-sec-folded,details.card:not([open])";
+  function folded(n) { return n.nodeType === 1 && (n.matches(SEL) || !!n.querySelector(SEL)); }
+  function go() {
+    open();
+    new MutationObserver(function (rs) {
+      for (var i = 0; i < rs.length; i++) { var r = rs[i], j;
+        if (r.type === "attributes") { if (r.target.matches(SEL)) { open(); return; } }
+        else for (j = 0; j < r.addedNodes.length; j++) if (folded(r.addedNodes[j])) { open(); return; } }
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "open"] });
+  }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 })();
 </script>
@@ -2821,12 +3111,12 @@ details.card>summary::marker{content:""}
     try { if (window.Neutralino && Neutralino.os && Neutralino.os.open) { Neutralino.os.open(HUB); return; } } catch (e) {}
     var a = document.createElement("a"); a.href = HUB; a.target = "_blank"; a.rel = "noopener"; a.style.display = "none"; document.body.appendChild(a); a.click(); a.remove();
   }
-  var css = "#ag-hb{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:flex;align-items:center;gap:10px;height:44px;box-sizing:border-box;padding:0 10px 0 12px;padding-bottom:env(safe-area-inset-bottom);" +
+  var css = "#ag-hb{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;container-type:inline-size;display:flex;align-items:center;gap:10px;height:44px;box-sizing:border-box;padding:0 10px 0 12px;padding-bottom:env(safe-area-inset-bottom);" +
     "background:var(--panel,var(--card,#1c1f25));border-top:1px solid var(--line,#2c3038);color:var(--text,var(--fg,#e8e6df));font-size:13px;line-height:1.2;box-shadow:0 -4px 14px rgba(0,0,0,.25)}" +
     "#ag-hb .agh-more{flex:0 0 auto;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--gold,#e3b341);white-space:nowrap}" +
-    ".agh-roll{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;transition:opacity .35s}" +
+    ".agh-roll{flex:1 1 auto;min-width:0;overflow:hidden;display:flex;align-items:center;gap:8px;transition:opacity .35s}" +
     ".agh-roll.out{opacity:0}.agh-roll img{width:24px;height:24px;flex:0 0 auto;border-radius:4px}" +
-    ".agh-roll b{flex:0 0 auto;font-weight:700;white-space:nowrap}.agh-roll span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim,#9a9aa0)}" +
+    ".agh-roll b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:700;white-space:nowrap}.agh-roll span{flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim,#9a9aa0)}" +
     ".agh-get{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;margin:0!important;padding:6px 10px!important;border-radius:3px!important;border:1px solid var(--gold,#e3b341)!important;background:rgba(227,179,65,.14)!important;color:var(--gold,#e3b341)!important;font:inherit!important;font-weight:700!important;cursor:pointer;white-space:nowrap;width:auto!important;min-height:0!important}" +
     ".agh-get img{width:18px;height:18px}.agh-get:hover{background:rgba(227,179,65,.26)!important}" +
     "#ag-hb .agh-x{flex:0 0 auto;margin:0!important;padding:4px 6px!important;border:0!important;background:transparent!important;color:var(--dim,#9a9aa0)!important;font-size:15px!important;cursor:pointer;width:auto!important;min-height:0!important}" +
@@ -2835,6 +3125,8 @@ details.card>summary::marker{content:""}
     "html:has(#ag-setup-o) #ag-hb{display:none!important}" +
     "@media (max-width:520px){#ag-hb .agh-more{display:none}.agh-roll span{display:none}}" +
     "@media (max-width:360px){.agh-get .agh-t{display:none}}" +
+    // the same by the bar's own width, so a bigger text size (zoom) counts too
+    "@container (max-width:520px){#ag-hb .agh-more{display:none}.agh-roll span{display:none}}@container (max-width:360px){.agh-get .agh-t{display:none}}" +
     "@media (prefers-reduced-motion:reduce){.agh-roll{transition:none}}" +
     "#ag-hubcard .agh-sw{display:flex;align-items:center;gap:12px;padding:2px 0 10px;cursor:pointer}#ag-hubcard .agh-st{flex:1 1 auto;min-width:0;font-size:15px}#ag-hubcard .agh-st small{display:block;opacity:.7;font-size:12.5px;margin-top:2px}" +
     "#ag-hubcard .agh-tg{position:relative;display:block;width:46px;height:26px;flex:0 0 auto}#ag-hubcard .agh-tg input{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}" +
@@ -2843,7 +3135,7 @@ details.card>summary::marker{content:""}
     "#ag-hubcard .agh-box{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:6px 0 10px;border-left:2px solid var(--gold,#e3b341);background:rgba(227,179,65,.06)}";
   var rolls = [], at = Math.floor(Math.random() * APPS.length), timer = 0;
   function rollEl() { var r = document.createElement("div"); r.className = "agh-roll"; r.innerHTML = "<img alt=''><b></b><span></span>"; rolls.push(r); fill(r); return r; }
-  function fill(r) { var a = APPS[at % APPS.length]; if (!a) return; r.querySelector("img").src = a.i; r.querySelector("b").textContent = a.n; r.querySelector("span").textContent = FR ? a.fr : a.en; r.title = a.n + " · " + (FR ? a.fr : a.en); }
+  function fill(r) { var a = APPS[at % APPS.length]; if (!a) return; r.querySelector("img").src = a.i; r.querySelector("b").textContent = a.n; r.querySelector("span").textContent = FR ? a.fr : a.en; r.title = a.n + " · " + (FR ? a.fr : window.agI18n ? window.agI18n.t(a.en) : a.en); }
   function next() {
     rolls = rolls.filter(function (r) { return r.isConnected; }); if (!rolls.length || document.hidden) return;
     rolls.forEach(function (r) { r.classList.add("out"); });
@@ -2911,16 +3203,16 @@ details.card>summary::marker{content:""}
     if (!APPS.length) return;
     var st = document.createElement("style"); st.id = "ag-hubbar-css"; st.textContent = css; document.head.appendChild(st);
     draw(); timer = setInterval(next, 6000);
-    var t = 0; new MutationObserver(function () { if (busy || t) return; t = setTimeout(function () { t = 0; var c = document.getElementById("ag-hubcard"), r = settingsRoot(); if ((r && (!c || c.parentNode !== r)) || (shown() && !document.getElementById("ag-hb"))) draw(); else if (shown()) { busy = true; lift(true); setTimeout(function () { busy = false; }, 0); } }, 300); }).observe(document.body, { childList: true, subtree: true });
+    var t = 0; new MutationObserver(function () { if (busy || t || window.agAway || document.hidden) return;      /* not while out of sight (12-17) */ t = setTimeout(function () { t = 0; var c = document.getElementById("ag-hubcard"), r = settingsRoot(); if ((r && (!c || c.parentNode !== r)) || (shown() && !document.getElementById("ag-hb"))) draw(); else if (shown()) { busy = true; lift(true); setTimeout(function () { busy = false; }, 0); } }, 300); }).observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 })();
-</script>
+</script>
 <script id="ag-div-center">/* the line after the platform name sits halfway between that name and the first tab, in every app and at any text size (owner 19:37) */
-(function(){function f(){for(const d of document.querySelectorAll(".agdiv")){const r=d.getBoundingClientRect();if(!r.height)continue;const k=(d.offsetHeight&&r.height/d.offsetHeight)||1,cur=parseFloat(d.dataset.sh||"0")*k,base=r.left-cur,y=r.top+r.height/2;
+(function(){function f(){for(const d of document.querySelectorAll(".agdiv")){const r=d.getBoundingClientRect();if(!r.height)continue;if(getComputedStyle(d).visibility==="hidden"){if(d.dataset.sh&&d.dataset.sh!=="0"){d.dataset.sh="0";d.style.transform="";}continue;}const k=(d.offsetHeight&&r.height/d.offsetHeight)||1,cur=parseFloat(d.dataset.sh||"0")*k,base=r.left-cur,y=r.top+r.height/2;
 let p=d.previousElementSibling;while(p&&!p.getBoundingClientRect().width)p=p.previousElementSibling;if(!p)continue;const pr=p.getBoundingClientRect().right;let nl=Infinity;
 for(const b of document.querySelectorAll("button,a,[role=tab],.tab,.tabs>*,nav>*")){if(d.contains(b)||b.contains(d))continue;const q=b.getBoundingClientRect();if(!q.width||q.top>y||q.bottom<y||q.left<base+1)continue;if(q.left<nl)nl=q.left;}
-if(!isFinite(nl)||nl-base>200){for(let x=base+r.width+2;x<base+200;x+=2){const e=document.elementFromPoint(x,y);if(!e||e===document.body||e===document.documentElement||e.contains(d))continue;const q=e.getBoundingClientRect();if(q.left>base+1){nl=q.left;break;}}}if(!isFinite(nl)||nl-base>200)continue;const sh=Math.max(-60,Math.min(60,((nl-(base+r.width))-(base-pr))/2))/k,v=String(Math.round(sh*10)/10);if(d.dataset.sh!==v){d.dataset.sh=v;d.style.transform="translateX("+v+"px)";}}}
+if(!isFinite(nl)||nl-base>200){for(let x=base+r.width+2;x<base+200;x+=2){const e=document.elementFromPoint(x,y);if(!e||e===document.body||e===document.documentElement||e.contains(d))continue;const q=e.getBoundingClientRect();if(q.left>base+1){nl=q.left;break;}}}if(!isFinite(nl)||nl-base>200)continue;const room=document.documentElement.clientWidth-(base+r.width)-1,sh=Math.max(-60,Math.min(60,room,((nl-(base+r.width))-(base-pr))/2))/k,v=String(Math.round(sh*10)/10);if(d.dataset.sh!==v){d.dataset.sh=v;d.style.transform="translateX("+v+"px)";}}}
 addEventListener("resize",f);addEventListener("load",f);setTimeout(f,300);setInterval(f,2000);})();</script>
 <!-- Swipe: on any touch screen (tablet, touch laptop, handheld), a quick finger swipe left or right moves to the next
      or previous tab of the app's top row (owner 12-10). It presses the tab's own button, so each app keeps its own tab code.
@@ -2996,7 +3288,7 @@ addEventListener("resize",f);addEventListener("load",f);setTimeout(f,300);setInt
   #agSetRail{grid-column:1!important;grid-row:1/span 80;position:sticky;top:12px;margin-bottom:-200vh!important;      /* the list never makes a row taller (it made a gap under the first group) */display:flex;flex-direction:column;gap:3px;max-width:none!important;align-self:start;max-height:calc(100vh - 24px);overflow:auto}
   #agSetRail button{display:block;text-align:left;background:transparent;border:0;border-radius:9px;padding:8px 13px;font-weight:600;font-size:14.5px;color:var(--dim,#9aa1ad);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;margin:0;flex:none;box-shadow:none}
   #agSetRail button:hover{color:var(--text,#ececee)}#agSetRail button.on{background:var(--card,#16181c);color:var(--text,#ececee);box-shadow:inset 0 0 0 1px var(--line,#2c3038)}#agSetRail button.red{color:#ff7b72}
-  @media (max-width:1150px){#tab-set.ag-railed,body.set [data-ag-settings].ag-railed,.ag-railed{grid-template-columns:minmax(0,1fr)!important}.ag-railed>*,.ag-railed>div:has(>:is(.card,.ag-seccard))>*{grid-column:1!important}#agSetRail{grid-row:auto;margin-bottom:0!important;flex-direction:row;flex-wrap:wrap;top:0;z-index:5;background:var(--bg,#111317);padding:6px 0;max-height:none}#agSetRail button{width:auto}}
+  @media (max-width:1150px){#tab-set.ag-railed,body.set [data-ag-settings].ag-railed,.ag-railed{grid-template-columns:minmax(0,1fr)!important}.ag-railed>*,.ag-railed>div:has(>:is(.card,.ag-seccard))>*{grid-column:1!important}#agSetRail{grid-row:auto;margin-bottom:0!important;flex-direction:row;flex-wrap:wrap;top:0;z-index:5;background:var(--bg,#111317);padding:6px 0;max-height:none}#agSetRail button{width:auto}#agSetRail.ag-tall{position:static}}
 </style>
 <script id="ag-setlook-js">
 (function () {
@@ -3017,7 +3309,7 @@ addEventListener("resize",f);addEventListener("load",f);setTimeout(f,300);setInt
       // an app may switch its pages by going through the buttons of its tab row: for the instant of any tab click,
       // Settings is back in that row (so its page gets hidden too), then back on the right
       if (!tabs.__agrow) { tabs.__agrow = 1; tabs.addEventListener("click", function (e) { if (e.target.closest("button") && !tabs.contains(st)) { tabs.appendChild(st); setTimeout(function () { right.appendChild(st); }, 0); } }, true); }
-      if (!st.__agcl) { st.__agcl = 1; st.addEventListener("click", function (e) { if (!tabs.contains(st)) { e.stopPropagation(); tabs.appendChild(st); st.click(); right.appendChild(st); } }, true); } }
+      if (!st.__agcl) { st.__agcl = 1; st.addEventListener("click", function (e) { if (!tabs.contains(st)) { e.stopPropagation(); tabs.appendChild(st); st.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window })); right.appendChild(st); } }, true); } }
   })();
   /* the top row never moves (owner 12-08 11:20): its buttons sit 14 px under the top of the window, in every app and on
      every tab, and the page starts 14 px under them: the same room above and below. Only the gap under the row is set
@@ -3055,7 +3347,7 @@ addEventListener("resize",f);addEventListener("load",f);setTimeout(f,300);setInt
   var cur = "", t = 0, hold = 0;
   var title = function (c) { var h = c.querySelector(".agd-t,.sec,.ag-sech,h2,h3,b"); return ((h && h.textContent) || c.id || "").replace(/\s+/g, " ").trim(); };
   /* the same order in every app: the list is kit/settings-order.txt (always check it there); this table follows it */
-  var RANK = { "ai/internet": 0, "privacy": 5, "sharing": 50, "saving": 55, "where files are saved": 55, "this app's folder": 58, "window": 60, "display": 70, "language": 75, "start setup": 80, "agoldenhub": 85, "updates": 90, "danger zone": 100 };
+  var RANK = { "ai/internet": 0, "privacy": 5, "sharing": 50, "saving": 55, "where files are saved": 55, "this app's folder": 58, "window": 60, "display": 70, "language": 75, "start setup": 80, "agoldenhub": 85, "logs": 88, "updates": 90, "danger zone": 100 };
   var rank = function (c, i) { if (c.id === "ag-danger") return 100; var k = title(c).replace(/^⚠\s*/, "").toLowerCase(); return k in RANK ? RANK[k] : 10 + Math.min(i, 39); };
   var groups = function () {
     var gs = [].filter.call(root.querySelectorAll(".card,.ag-seccard,#ag-danger"), function (c) { return c.offsetParent !== null && !c.parentNode.closest(".card,.ag-seccard,#ag-danger"); });
@@ -3064,13 +3356,16 @@ addEventListener("resize",f);addEventListener("load",f);setTimeout(f,300);setInt
     return r.map(function (x) { return x[0]; });
   };
   function mark() { [].forEach.call(rail.children, function (b) { b.classList.toggle("on", b.dataset.g === cur); }); }
+  /* in a narrow window the groups are a row of chips pinned at the top; at large text they wrap into many rows and covered most
+     of the page, so they stay pinned only while they take less than a fifth of the window's height */
+  function tall() { rail.classList.toggle("ag-tall", matchMedia("(max-width:1150px)").matches && rail.offsetHeight > innerHeight * 0.2); }
   function build() {
     if (root.firstElementChild !== rail) root.insertBefore(rail, root.firstChild);
     var gs = groups(); gs.forEach(function (c, i) { if (!c.dataset.setg) c.dataset.setg = "g" + i + "-" + (c.id || "x"); });
     var html = gs.map(function (c) { var tt = title(c); return '<button type="button" data-g="' + c.dataset.setg + '"' + (c.id === "ag-danger" ? ' class="red"' : "") + (tt.length > 28 ? ' title="' + E(tt) + '"' : "") + ">" + E(tt.replace(/^⚠\s*/, "")) + "</button>"; }).join("");
     if (rail.__h !== html) { rail.innerHTML = html; rail.__h = html; }
     if (!gs.some(function (c) { return c.dataset.setg === cur; })) cur = gs[0] ? gs[0].dataset.setg : "";
-    mark(); spy();
+    mark(); spy(); tall();
   }
   function spy() {
     if (root.hidden || Date.now() < hold) return; var gs = groups(); if (!gs.length) return;
@@ -3078,7 +3373,7 @@ addEventListener("resize",f);addEventListener("load",f);setTimeout(f,300);setInt
     var pick = gs[0]; gs.forEach(function (c) { if (c.getBoundingClientRect().top <= line) pick = c; });
     if (pick.dataset.setg !== cur) { cur = pick.dataset.setg; mark(); }
   }
-  addEventListener("scroll", spy, { passive: true }); addEventListener("resize", spy);
+  addEventListener("scroll", spy, { passive: true }); addEventListener("resize", spy); addEventListener("resize", tall);
   var soon = function () { clearTimeout(t); t = setTimeout(build, 80); };
   rail.addEventListener("click", function (e) { var b = e.target.closest("[data-g]"); if (!b) return; var c = root.querySelector('[data-setg="' + b.dataset.g + '"]'); if (c) { cur = b.dataset.g; mark(); hold = Infinity; c.scrollIntoView({ behavior: "smooth", block: "start" }); } });
   ["wheel", "touchmove", "keydown"].forEach(function (ev) { addEventListener(ev, function () { hold = 0; }, { passive: true }); });
@@ -3169,7 +3464,7 @@ addEventListener("resize",f);addEventListener("load",f);setTimeout(f,300);setInt
   var kind = function (t) { for (var i = 0; i < KIND.length; i++) if (KIND[i][0].test(t)) return KIND[i]; return [0, "other", "#8b93a1"]; };
   var head = function (c) { return c.querySelector(".agd-t,.sec,.ag-sech,h2,h3"); };
   var title = function (c) { var h = head(c) || c.querySelector("b"); return ((h && h.textContent) || c.id || "").replace(/\s+/g, " ").trim(); };
-  var RANK = { "ai/internet": 0, "privacy": 5, "sharing": 50, "saving": 55, "where files are saved": 55, "this app's folder": 58, "window": 60, "display": 70, "language": 75, "start setup": 80, "agoldenhub": 85, "updates": 90, "danger zone": 100 };
+  var RANK = { "ai/internet": 0, "privacy": 5, "sharing": 50, "saving": 55, "where files are saved": 55, "this app's folder": 58, "window": 60, "display": 70, "language": 75, "start setup": 80, "agoldenhub": 85, "logs": 88, "updates": 90, "danger zone": 100 };
   var rank = function (c, i) { if (c.id === "ag-danger") return 100; var k = title(c).replace(/^⚠\s*/, "").toLowerCase(); return k in RANK ? RANK[k] : 10 + Math.min(i, 39); };
   var wide = function (c) { var r = rank(c, 0); return r === 90 || r === 100; };
   // the search: the one Settings already has (ag-sections), or one of its own
@@ -3204,7 +3499,7 @@ addEventListener("resize",f);addEventListener("load",f);setTimeout(f,300);setInt
   }
   function filter() {
     if (!q) return; var t = q.value.trim().toLowerCase(), gs = groups(), n = 0;
-    gs.forEach(function (c) { var hit = !t || c.textContent.toLowerCase().indexOf(t) >= 0; c.classList.toggle("agBhide", !hit); if (hit) n++; });
+    gs.forEach(function (c) { var hit = !t || c.textContent.toLowerCase().indexOf(t) >= 0 || agNear(c, t.split(/\s+/)); c.classList.toggle("agBhide", !hit); if (hit) n++; });
     if (qn) qn.textContent = t ? (n ? n + " / " + gs.length : tl("Nothing matches")) : "";
   }
   function off() {
