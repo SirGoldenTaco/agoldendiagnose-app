@@ -216,7 +216,8 @@ const BEHIND = `(() => { const D = document.documentElement, had = D.classList.c
 /* every file of ours that a packed file loads by its name is packed too */
 function leftOut() {
   const b = (() => { try { return JSON.parse(fs.readFileSync(path.join(DIR, "package.json"), "utf8")).build; } catch (e) { return null; } })(); if (!b || !Array.isArray(b.files)) return [];
-  const pats = b.files.filter((x) => typeof x === "string").map((x) => new RegExp("^" + x.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\/$/, "/**").replace(/\*\*\/\*|\*\*/g, "\0").replace(/\*/g, "[^/]*").replace(/\0/g, ".*") + "$")), packed = (f) => pats.some((r) => r.test(f)), miss = new Set();
+  const pats = [b.files, (b.win || {}).files, (b.linux || {}).files].flat().filter((x) => typeof x === "string")      /* a file only one system gets is in that system's own list */
+    .map((x) => new RegExp("^" + x.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\/$/, "/**").replace(/\*\*\/\*|\*\*/g, "\0").replace(/\*/g, "[^/]*").replace(/\0/g, ".*") + "$")), packed = (f) => pats.some((r) => r.test(f)), miss = new Set();
   for (const f of fs.readdirSync(DIR)) { if (!/\.js$/.test(f) || !packed(f)) continue;
     for (const m of fs.readFileSync(path.join(DIR, f), "utf8").matchAll(/(?:require\(\s*["']\.\/|__dirname,\s*["'])([\w./-]+)["']/g)) { const c = [m[1], m[1] + ".js", m[1] + "/index.js"].find((x) => { try { return fs.statSync(path.join(DIR, x)).isFile(); } catch (e) { return false; } }); if (c && !/^lookcheck/.test(c) && !packed(c)) miss.add(c + " (loaded by " + f + ")"); } }
   return [...miss];

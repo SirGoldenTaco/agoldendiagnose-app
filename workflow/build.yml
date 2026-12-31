@@ -116,6 +116,10 @@ jobs:
           npm pkg set version="${TAG#v}"
           npm install
           npm run dist:linux
+          # the Linux download holds Linux parts only: no Windows program or library, and not the script that talks to Windows
+          test -f dist/linux-unpacked/resources/app.asar.unpacked/linux-helper.js
+          wrong=$(find dist/linux-unpacked -type f \( -name 'win-reader.js' -o -path '*/koffi/*' -o -exec sh -c 'test "$(head -c 2 "$1" | tr -d "\0")" = MZ' _ {} \; \) -print)
+          if [ -n "$wrong" ]; then echo "::error::Windows parts in the Linux download: $wrong"; exit 1; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: linux

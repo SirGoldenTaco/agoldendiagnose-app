@@ -4,7 +4,7 @@ Every version of aGoldenDiagnose, and everything that changed in it. Nothing is 
 lists the files that changed and links to the exact line-by-line differences, which GitHub produces from the code itself,
 so this list can always be checked against what really changed.
 
-## 2.161–2.178.7 - 2026-12-31
+## 2.161–2.178.8 - 2026-12-31
 
 - **New: Safe, Unsafe or Unknown.** ✨ Look it up and ✨ Look them all up now start with a plain verdict and its reason, and what needs a look comes first. The AI's word alone never makes a program Safe, since anything can carry a known name: its file also needs a valid signature or a folder only an administrator can put files in. A file that was changed after it was signed is always Unsafe. Windows checks the signature on your PC, and the window shows it (**Signed**). Who made and signed a program and its folder now go along with ✨ Look them all up too. `web/pc.js`, `web/index.html`, `desktop/pc.js`, `desktop/win-reader.js`.
 - **Protected programs are in the lists too** (Windows). An app may not open the antivirus, Windows' own System program and a few others, so "Using the most memory" left them out and "Using the processor most" only showed what they used together. Each now has its own line with its processor use and memory, from the list Windows keeps itself, still without administrator rights. The antivirus is named by the name people know, such as Microsoft Defender. `desktop/win-reader.js`.
@@ -26,6 +26,7 @@ so this list can always be checked against what really changed.
 - The page is up to date again in every language: AI starts at **Off** in Settings → AI/Internet (there is no "Show AI features" switch any more), and it says what the leftover firewall rules change. New pictures. `README.md`, `screenshots`.
 - The build waits for the virus scans of its own files and prints their results, so anyone can read them in its log. `.github/workflows/build.yml`.
 - Unused code is taken out. `desktop`, `web/index.html`.
+- **Each download holds only its own parts.** The Linux file no longer carries the Windows library and the script that talks to Windows (it never used them), and the build now stops if any get in. The library's leftover build files are out of the Windows downloads too.
 
 ## 2.94–2.160 - 2026-12-24
 

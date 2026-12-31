@@ -36,20 +36,22 @@
       "pc.js",
       "firewall.js",
       "linux-helper.js",
-      "linux-runs.js",
       "autostart.js",
       "exportdir.js",
       "savedir.js",
       "icon.png",
       "web/**/*",
-      "win-reader.js",
       "!node_modules/koffi/build/koffi/{darwin_*,freebsd_*,linux_*,musl_*,openbsd_*,win32_arm64,win32_ia32}/**",
-      "!node_modules/koffi/{src,doc,vendor}/**"
+      "!node_modules/koffi/{src,doc,vendor,lib}/**",
+      "!node_modules/koffi/build/koffi/**/*.{exp,lib}"
     ],
     "directories": {
       "output": "dist"
     },
     "win": {
+      "files": [
+        "win-reader.js"
+      ],
       "target": [
         {
           "target": "portable",
@@ -70,6 +72,10 @@
       "node_modules/koffi/**"
     ],
     "linux": {
+      "files": [
+        "linux-runs.js",
+        "!node_modules/koffi/**"
+      ],
       "target": [
         {
           "target": "AppImage",
