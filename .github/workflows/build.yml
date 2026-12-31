@@ -1,10 +1,8 @@
 name: Build and release
 # Every action below is pinned to an exact commit (the version is in the comment beside it), so nothing can change underneath it.
 # When a new version of the source is ready, it is put in this repository and the download is built from it,
-# here, on GitHub's own machines. It only ever runs on a timer or by hand, never for a pull request.
+# here, on GitHub's own machines. It only ever runs when started by hand: never on a timer, never for a pull request.
 on:
-  schedule:
-    - cron: "17 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -71,7 +69,7 @@ jobs:
           TAG: ${{ needs.source.outputs.tag }}
         run: |
           rm -rf web && cp -r ../web web
-          npm pkg set version="${TAG#v}.0"
+          npm pkg set version="${TAG#v}"
           npm install
           # one aGoldenDiagnose.exe that runs from any folder. There is no helper program: the app asks Windows itself.
           npm run dist
@@ -115,7 +113,7 @@ jobs:
         run: |
           rm -rf web && cp -r ../web web
           mkdir -p native
-          npm pkg set version="${TAG#v}.0"
+          npm pkg set version="${TAG#v}"
           npm install
           npm run dist:linux
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -267,3 +265,47 @@ jobs:
           } > ../notes.md
           gh release edit "$tag" -R "$GITHUB_REPOSITORY" --notes-file ../notes.md
           echo "$tag: scan links added."
+
+  scans:
+    name: Read the virus scans of the draft
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    continue-on-error: true      # the files are built either way; without a clean result the draft stays a draft
+    permissions:
+      contents: write            # only a writer can see a draft; nothing is changed
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VT_KEY: ${{ secrets.VT_API_KEY }}
+        run: |
+          if [ -z "$VT_KEY" ]; then echo "No VirusTotal key: no results to read."; exit 0; fi
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" > releases.json
+          cat > scans.py <<'PY'
+          import json, os, time, urllib.request, datetime
+          drafts = sorted((r for r in json.load(open("releases.json")) if r["draft"]), key=lambda r: r["id"])
+          files = {a["name"]: a["digest"].split(":")[1] for a in drafts[-1]["assets"]} if drafts else {}
+          end, wait = time.time() + 25 * 60, dict(files)
+          def read(sha):
+              q = urllib.request.Request("https://www.virustotal.com/api/v3/files/" + sha, headers={"x-apikey": os.environ["VT_KEY"]})
+              a = json.load(urllib.request.urlopen(q, timeout=60))["data"]["attributes"]
+              s, d = a.get("last_analysis_stats") or {}, a.get("last_analysis_date")
+              found = sorted({str(x.get("result") or x.get("category")) for x in (a.get("last_analysis_results") or {}).values() if x.get("result") or x.get("category") in ("malicious", "suspicious")})
+              when = datetime.datetime.fromtimestamp(d, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if d else None
+              return {"id": sha, "analysis_date": when, "last_analysis_stats": s, "type_description": a.get("type_description"), "detections": found}
+          last = {}
+          while wait:
+              time.sleep(60)
+              for name in list(wait):
+                  try: last[name] = read(files[name])
+                  except Exception as e: print(name + ": not ready (" + type(e).__name__ + " " + str(getattr(e, "code", "")) + ")", flush=True)
+                  time.sleep(16)      # the free key: 4 requests a minute
+                  s = (last.get(name) or {}).get("last_analysis_stats") or {}
+                  if last.get(name) and last[name]["analysis_date"] and s.get("undetected", 0) + s.get("harmless", 0) + s.get("malicious", 0) + s.get("suspicious", 0) >= 45: del wait[name]
+              if time.time() > end: break
+          for name in files:
+              if name in last: print("AGSCAN " + json.dumps(dict(last[name], name=name)), flush=True)
+              else: print(name + ": no result after 25 minutes", flush=True)
+          PY
+          python3 scans.py
