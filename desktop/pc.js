@@ -187,7 +187,7 @@ function netAdvice(what, d) {
   const saving = set.filter((x) => (/EEE|Green|PowerSav|SavePower|PowerDown|SelectiveSuspend|ULP|GigaLite|AutoDisableGigabit/i.test(x.k || "") ? !/MaxSupport|Speed/i.test(x.k) : /energy|eee|green|power sav|saving|gigabit lite|selective suspend/i.test(x.n) && !/wake|max support|speed/i.test(x.n)) && isOn(x.v, x) && offOf(x));
   const eeeOff = set.some((x) => (/^\*?EEE$|^EEELinkAdvertisement$|^AdvancedEEE$/i.test(x.k || "") || /energy[- ]efficient|^eee$|advanced eee/i.test(x.n)) && !isOn(x.v, x));
   const speed = set.find((x) => /^\*?SpeedDuplex$/i.test(x.k || "") || /speed\s*(&|and)\s*duplex|^link speed|duplex mode/i.test(x.n) && !/eee|max support/i.test(x.n));
-  const linkDown = ev.filter((e) => /disconnect|link (is )?down|network link/i.test(e.m) || e.id === 27), resets = ev.filter((e) => /resetting/i.test(e.m) || e.id === 10400);
+  const resets = ev.filter((e) => /resetting/i.test(e.m) || e.id === 10400);
   if (ev.length) found.push("Windows' log around the drop: " + ev.slice(0, 4).map((e) => e.p + " " + e.id + ": " + clip(e.m, 260)).join(" | "));
   else if (d.events) found.push("Windows' log has nothing from the network card around the drop.");
   if (wk.all != null) found.push("In the last 7 days the network card reported " + (wk.down || 0) + " link drop" + (wk.down === 1 ? "" : "s") + " and Windows reset it " + (wk.resets || 0) + " time" + (wk.resets === 1 ? "" : "s") + ".");
@@ -359,7 +359,6 @@ async function netTick() {
 }
 
 /* ---------------------------------------------------------------- what Windows wrote down */
-const FIRMWARE = /firmware|microprogramme/i;
 function classify(e) {
   const p = e.provider || "", id = e.id | 0, msg = String(e.message || "").replace(/\s+/g, " ").trim(), d = e.data || [];
   if (/Kernel-Power/i.test(p) && id === 41) return ["power", "bad", "The PC shut down or restarted without warning", "Windows found at start-up that it had not been shut down properly: a power cut, a hard reset, a freeze, or the PC losing power under load (power supply, overheating)."];
@@ -470,6 +469,19 @@ function powershellElevated(script, timeout) {
     ps.on("error", () => {});
     try { ps.stdin.end(launcher, "utf8"); } catch {}
   });
+}
+/* Firewall rules of games that are gone (firewall.js): seen without administrator rights; removing them and putting them
+ * back ask Windows first. Only on Windows. */
+let FW = null;
+const firewall = () => FW || (FW = require("./firewall")({ dir: app.getPath("userData"), admin: (s) => powershellElevated(s, 120000), known: () => X.games(),
+  read: async () => { const r = await X.ask("firewall", {}, 15000); return r && r.ok && Array.isArray(r.list) ? r.list : null; } }));
+async function firewallDo(a) {
+  if (process.platform !== "win32") return { ok: false, error: "Only on Windows." };
+  const act = String((a && a.action) || "list"), F = firewall();
+  if (act === "remove") { const r = await F.remove(Array.isArray(a.ids) ? a.ids.map(String) : []); X.alog("firewall: " + (r.ok ? r.n + " of " + r.asked + " leftover rules removed" : "nothing removed (" + r.error + ")")); return r; }
+  if (act === "putback") { const r = await F.putBack(String(a.id || "")); X.alog("firewall: " + (r.ok ? r.n + " rules put back" : "nothing put back (" + r.error + ")")); return r; }
+  if (act === "forget") return F.forget(String(a.id || ""));
+  return F.list();
 }
 // each part answers by itself: one that fails (no rights, older Windows) leaves the others standing
 const HEALTH_PS = `
@@ -695,6 +707,9 @@ async function check(opts) {
     // the plan by its id (the same in every language); a plan someone made themselves by its name
     const PLAN_FAST = /^(8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c|e9a42b02-d5df-448d-aa00-03f14749eb61|381b4222-f694-41f0-9685-ff5bb260df2e)$/i, PLAN_SAVER = /^a1841308-3541-4fab-bc81-f71556f20b4a$/i;
     const slowPlan = ps.power && (ps.powerGuid && (PLAN_SAVER.test(ps.powerGuid) || PLAN_FAST.test(ps.powerGuid)) ? PLAN_SAVER.test(ps.powerGuid) : !/high|ultimate|performance|performances|élev|optim/i.test(ps.power) && !/balanced|équilibr|utilisation normale/i.test(ps.power));
+    // firewall rules of games that are gone (games only; the list at the end of the PC tab has the other programs too)
+    if (process.platform === "win32") { const f = await firewall().list().catch(() => null), g = f && f.ok ? f.groups.filter((x) => x.game) : [];
+      if (g.length) { add("info", "Windows", g.length === 1 ? "1 game that is gone still has firewall rules" : g.length + " games that are gone still have firewall rules", "Uninstalling a game often leaves its rules in Windows' firewall. They do no harm to your games."); Object.assign(items[items.length - 1], { key: "Windows:leftover firewall rules", go: "firewall" }); } }
     if (slowPlan) add("info", "Windows", "Power plan: " + ps.power, "", "A power-saving plan holds the processor back in games.");
     // blue screens by their stop code (from Windows' log, and from the dumps' own headers when they can be read)
     {
@@ -848,6 +863,14 @@ exports.start = function (x) {
     else if (act === "remove") { DB.changes = DB.changes.filter((c) => c.id !== a.id); save(); }
     return changesOut();
   });
+  // a program in the processor / memory lists: what its own file says about it (read here, nothing is sent)
+  ipcMain.handle("pc-prog", async (_e, a) => {
+    const r = await X.ask("progof", { pid: (a && a.pid) | 0, name: String((a && a.name) || "").slice(0, 260) }); if (!r || !r.ok || LINUX) return r;
+    const s = await X.ask("signed", { path: r.path }, 20000).catch(() => null); if (s && s.ok) { r.signed = s.state; r.signer = s.who; }
+    r.kept = [process.env.SystemRoot, process.env.ProgramFiles, process.env["ProgramFiles(x86)"], process.env.ProgramW6432].some((d) => d && String(r.path).toLowerCase().startsWith(d.toLowerCase() + path.sep) && !/\\(temp|tasks|tracing)\\/i.test(r.path));      // a folder only an administrator can put files in
+    return r;
+  });
+  ipcMain.handle("pc-firewall", (_e, a) => firewallDo(a));
   ipcMain.handle("pc-ignore", (_e, a) => { const k = String((a && a.key) || ""); if (!k) return false; if (a.on) DB.ignore[k] = { at: Date.now(), title: String(a.title || "").slice(0, 200) }; else delete DB.ignore[k]; save(); return DB.ignore; });
   ipcMain.handle("pc-netdiag", async (_e, a) => { const i = DB.incidents.find((x) => x.id === (a && a.id)); return i ? netDiag(i) : null; });
   ipcMain.handle("pc-detail", async (_e, a) => detail(String((a && a.which) || "")));

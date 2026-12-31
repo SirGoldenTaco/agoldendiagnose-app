@@ -17,7 +17,7 @@ const fail = (what) => { console.error("reader check: " + what + (ended !== null
 (async () => {
   const t = Date.now();
   const steps = [["hello"], ["procs"], ["allprocs"], ["watch", { names: ["none-such-game.exe"], ignore: [], auto: 1, interval: 2 }], ["pc", { top: 1, mon: 0 }], ["pc", { top: 1, mon: 1 }],
-    ["temps"], ["sysinfo"], ["net", { hosts: ["127.0.0.1"], name: "example.com" }], ["events", { from: t - 600000, to: t }], ["verinfo", { path: exe }], ["modules", { pid: p.pid }], ["keepwin", { names: [], borderless: [] }]];
+    ["firewall", {}], ["temps"], ["sysinfo"], ["net", { hosts: ["127.0.0.1"], name: "example.com" }], ["events", { from: t - 600000, to: t }], ["verinfo", { path: exe }], ["progof", { pid: p.pid, name: require("path").basename(exe).replace(/\.exe$/i, "") }], ["signed", { path: exe }], ["modules", { pid: p.pid }], ["keepwin", { names: [], borderless: [] }]];
   for (const [cmd, args] of steps) {
     const r = await ask(cmd, args, 45000);
     if (!r) fail("no answer to \"" + cmd + "\"");

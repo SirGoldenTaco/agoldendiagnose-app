@@ -25,12 +25,13 @@ const round = (v, d) => { const m = Math.pow(10, d || 0); return Math.round(v * 
 /* ------------------------------------------------------------------ Windows' own functions */
 const K = koffi.load("kernel32.dll"), U = koffi.load("user32.dll"), PS = koffi.load("psapi.dll"), PDH = koffi.load("pdh.dll"),
   ADV = koffi.load("advapi32.dll"), IPH = koffi.load("iphlpapi.dll"), EVT = koffi.load("wevtapi.dll"), PWR = koffi.load("powrprof.dll"),
-  SH = koffi.load("shell32.dll"), VER = koffi.load("version.dll");
+  SH = koffi.load("shell32.dll"), VER = koffi.load("version.dll"), NT = koffi.load("ntdll.dll");
 const HANDLE = koffi.pointer("HANDLE", koffi.opaque());
 const isBad = (h) => !h || koffi.address(h) === 0xffffffffffffffffn;
 
 const PROCESSENTRY32W = koffi.struct("PROCESSENTRY32W", { dwSize: "uint32_t", cntUsage: "uint32_t", th32ProcessID: "uint32_t", th32DefaultHeapID: "uintptr_t", th32ModuleID: "uint32_t", cntThreads: "uint32_t", th32ParentProcessID: "uint32_t", pcPriClassBase: "int32_t", dwFlags: "uint32_t", szExeFile: koffi.array("char16_t", 260) });
 const MEMSTAT = koffi.struct("MEMORYSTATUSEX", { dwLength: "uint32_t", dwMemoryLoad: "uint32_t", ullTotalPhys: "uint64_t", ullAvailPhys: "uint64_t", ullTotalPageFile: "uint64_t", ullAvailPageFile: "uint64_t", ullTotalVirtual: "uint64_t", ullAvailVirtual: "uint64_t", ullAvailExtendedVirtual: "uint64_t" });
+const PMC2 = koffi.struct("PMC_EX2", { cb: "uint32_t", PageFaultCount: "uint32_t", a: koffi.array("uintptr_t", 9), PrivateWorkingSetSize: "uintptr_t", SharedCommitUsage: "uint64_t" });
 const PMC = koffi.struct("PROCESS_MEMORY_COUNTERS_EX", { cb: "uint32_t", PageFaultCount: "uint32_t", PeakWorkingSetSize: "uintptr_t", WorkingSetSize: "uintptr_t", QuotaPeakPagedPoolUsage: "uintptr_t", QuotaPagedPoolUsage: "uintptr_t", QuotaPeakNonPagedPoolUsage: "uintptr_t", QuotaNonPagedPoolUsage: "uintptr_t", PagefileUsage: "uintptr_t", PeakPagefileUsage: "uintptr_t", PrivateUsage: "uintptr_t" });
 const RECT = koffi.struct("RECT", { l: "int32_t", t: "int32_t", r: "int32_t", b: "int32_t" });
 const MONITORINFO = koffi.struct("MONITORINFO", { cbSize: "uint32_t", rcMonitor: RECT, rcWork: RECT, dwFlags: "uint32_t" });
@@ -59,6 +60,7 @@ const f = {
   MapViewOfFile: K.func("void * __stdcall MapViewOfFile(HANDLE h, uint32_t access, uint32_t hi, uint32_t lo, uintptr_t size)"),
   UnmapViewOfFile: K.func("bool __stdcall UnmapViewOfFile(void *p)"),
   LocalFree: K.func("void * __stdcall LocalFree(void *p)"),
+  MemInfo2: PS.func("bool __stdcall GetProcessMemoryInfo(HANDLE h, _Inout_ PMC_EX2 *c, uint32_t cb)"),
   GetProcessMemoryInfo: PS.func("bool __stdcall GetProcessMemoryInfo(HANDLE h, _Inout_ PROCESS_MEMORY_COUNTERS_EX *c, uint32_t cb)"),
   EnumProcessModulesEx: PS.func("bool __stdcall EnumProcessModulesEx(HANDLE h, _Out_ uint8_t *mods, uint32_t cb, _Out_ uint32_t *needed, uint32_t filter)"),
   GetModuleFileNameExW: PS.func("uint32_t __stdcall GetModuleFileNameExW(HANDLE h, uintptr_t mod, _Out_ uint8_t *name, uint32_t size)"),
@@ -89,6 +91,7 @@ f.RegQueryValueExW = ADV.func("int32_t __stdcall RegQueryValueExW(intptr_t key, 
 f.RegSetValueExW = ADV.func("int32_t __stdcall RegSetValueExW(intptr_t key, const char16_t *name, uint32_t res, uint32_t type, uint8_t *data, uint32_t size)");
 f.RegDeleteValueW = ADV.func("int32_t __stdcall RegDeleteValueW(intptr_t key, const char16_t *name)");
 f.RegEnumKeyExW = ADV.func("int32_t __stdcall RegEnumKeyExW(intptr_t key, uint32_t i, _Out_ uint8_t *name, _Inout_ uint32_t *len, void *res, void *cls, void *clsLen, void *time)");
+f.RegEnumValueW = ADV.func("int32_t __stdcall RegEnumValueW(intptr_t key, uint32_t i, _Out_ uint8_t *name, _Inout_ uint32_t *len, void *res, _Out_ uint32_t *type, _Out_ uint8_t *data, _Inout_ uint32_t *size)");
 f.RegCloseKey = ADV.func("int32_t __stdcall RegCloseKey(intptr_t key)");
 const KEY_READ = 0x20019, KEY_WRITE = 0x20006, WOW64_64 = 0x100;
 function regOpen(root, sub, write) { const o = [0]; return f.RegOpenKeyExW(root, sub, 0, (write ? KEY_READ | KEY_WRITE : KEY_READ) | WOW64_64, o) === 0 ? o[0] : 0; }
@@ -107,6 +110,19 @@ function regGet(root, sub, name) { const k = regOpen(root, sub); if (!k) return 
 function regSubkeys(root, sub) {
   const k = regOpen(root, sub); if (!k) return []; const out = [];
   try { for (let i = 0; i < 100000; i++) { const b = Buffer.alloc(520), len = [256]; if (f.RegEnumKeyExW(k, i, b, len, null, null, null, null) !== 0) break; out.push(w16(b, len[0] * 2)); } } finally { f.RegCloseKey(k); }
+  return out;
+}
+/** Windows' firewall rules as Windows keeps them (reading needs no administrator rights): [{ id, data }]. firewall.js reads them. */
+function firewallRules() {
+  const k = regOpen(HKLM, "SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\FirewallRules"); if (!k) return null; const out = [];
+  try {
+    for (let i = 0; i < 100000; i++) {
+      const n = Buffer.alloc(32768), len = [16383], t = [0], d = Buffer.alloc(65536), size = [d.length], e = f.RegEnumValueW(k, i, n, len, null, t, d, size);
+      if (e === 259) return out;          // no more values
+      if (e !== 0) return null;           // half a list is no list
+      if (t[0] === 1) out.push({ id: n.toString("utf16le", 0, len[0] * 2), data: w16(d, size[0]) });
+    }
+  } finally { f.RegCloseKey(k); }
   return out;
 }
 const sz = (s) => Buffer.from(String(s) + "\0", "utf16le");
@@ -526,23 +542,27 @@ function pc(top, mon) {
     drives, nets, rx, tx, upMs: Number(f.GetTickCount64()) };
   if (top) {
     const t = now(), dt = pcTopAt > 0 ? (t - pcTopAt) / 1000 : 0, rows = [], alive = new Set(), locked = []; pcTopAt = t;
-    for (const e of snapshot()) {
-      if (e.pid <= 4) continue; alive.add(e.pid);
-      const h = f.OpenProcess(QUERY_LIMITED, false, e.pid); if (isBad(h)) { locked.push(e.name.replace(/\.exe$/i, "")); continue; }
+    const used = (pid, sec) => { let c = 0; if (sec >= 0 && dt > 0 && cpuPrev.has(pid)) c = Math.max(0, round((sec - cpuPrev.get(pid)) / dt / CPUS * 100, 1)); if (sec >= 0) cpuPrev.set(pid, sec); return c; };
+    let sys; for (const e of snapshot()) {
+      if (e.pid < 4) continue; alive.add(e.pid);
+      const h = e.pid === 4 ? null : f.OpenProcess(QUERY_LIMITED, false, e.pid);
+      if (isBad(h)) {          // Windows doesn't let an app open it: what it uses is still in Windows' own list
+        const name = e.name.replace(/\.exe$/i, ""), av = AV_NAMES[name.toLowerCase()]; if (sys === undefined) sys = allUse(); const u = sys && sys.get(e.pid);
+        if (!u) { if (e.pid !== 4) locked.push(name); continue; }
+        rows.push({ name: e.pid === 4 ? "Windows itself (System)" : av ? name + " (" + av + ")" : name, pid: e.pid, cpu: used(e.pid, u.sec), mem: u.mem }); continue;
+      }
       try {
-        const tm = times(h), sec = tm ? Number(tm.cpu) / 1e7 : -1, pm = { cb: koffi.sizeof(PMC) }; let cpuP = 0;
-        if (sec >= 0 && dt > 0 && cpuPrev.has(e.pid)) cpuP = Math.max(0, round((sec - cpuPrev.get(e.pid)) / dt / CPUS * 100, 1)); if (sec >= 0) cpuPrev.set(e.pid, sec);
-        const ws = f.GetProcessMemoryInfo(h, pm, koffi.sizeof(PMC)) ? Number(pm.WorkingSetSize) : 0;
-        rows.push({ name: e.name.replace(/\.exe$/i, ""), pid: e.pid, cpu: cpuP, mem: ws });
+        const tm = times(h), sec = tm ? Number(tm.cpu) / 1e7 : -1;
+        rows.push({ name: e.name.replace(/\.exe$/i, ""), pid: e.pid, cpu: used(e.pid, sec), mem: memOf(h) });
       } finally { f.CloseHandle(h); }
     }
     for (const p of [...cpuPrev.keys()]) if (!alive.has(p)) cpuPrev.delete(p);
-    // what Windows doesn't let an app read (Windows itself, the antivirus and other protected programs) is missing from
-    // the rows: its share is the total minus what was read, shown as its own row so the list adds up (5% or more)
+    // what still isn't in the rows (Windows' own work between programs, or all protected programs when Windows didn't give
+    // its list): its share is the total minus what was read, shown as its own row so the list adds up (5% or more)
     const hidden = dt > 0 && cpu >= 0 ? Math.round(cpu - rows.reduce((a, x) => a + x.cpu, 0)) : 0;
     const av = locked.map((n) => AV_NAMES[n.toLowerCase()]).find(Boolean);
     const extra = hidden >= 5 ? [{ name: av ? "Windows itself and " + av + " (protected)" : "Windows itself and protected programs", pid: 0, cpu: hidden, mem: 0, hidden: true }] : [];
-    r.topCpu = rows.concat(extra).sort((a, b) => b.cpu - a.cpu).slice(0, 6); r.topMem = rows.slice().sort((a, b) => b.mem - a.mem).slice(0, 6); r.procs = rows.length;
+    r.topCpu = byName(rows.concat(extra), "cpu"); r.topMem = byName(rows, "mem"); r.procs = rows.length;
   }
   return r;
 }
@@ -604,6 +624,42 @@ function verStrings(file) {          // the file's own details (Properties → D
   const get = (k) => { const q = [null], l = [0]; if (!f.VerQueryValueW(b, "\\StringFileInfo\\" + lang + "\\" + k, q, l) || !l[0]) return ""; return w16(readBytes(q[0], l[0] * 2)).trim(); };
   return { product: get("ProductName"), company: get("CompanyName"), description: get("FileDescription"), version: get("ProductVersion") || get("FileVersion"), fileVersion: get("FileVersion") };
 }
+/* One program of the "Using the processor most" / "Using the most memory" lists: its file's details, and how many copies run. */
+/* A program's own memory, as the Task Manager counts it (Windows 10 22H2 and 11): what copies share isn't counted for each
+   of them again, so the copies of one program can be added up. Older Windows: all of it, as before. */
+function memOf(h) {
+  const p = { cb: koffi.sizeof(PMC2) }; if (f.MemInfo2(h, p, p.cb)) return Number(p.PrivateWorkingSetSize);
+  const pm = { cb: koffi.sizeof(PMC) }; return f.GetProcessMemoryInfo(h, pm, pm.cb) ? Number(pm.WorkingSetSize) : 0;
+}
+/* What each program uses, from the list Windows keeps of all of them (the Task Manager's own source): also those an app may
+   not open, like the antivirus. pid -> { mem, sec }; null when Windows doesn't answer. */
+f.NtQuerySystemInformation = NT.func("int32_t __stdcall NtQuerySystemInformation(int32_t what, _Out_ uint8_t *out, uint32_t size, _Out_ uint32_t *need)");
+let sysBuf = null;
+function allUse() {
+  try {
+    for (let i = 0; i < 4; i++) {
+      if (!sysBuf) sysBuf = Buffer.alloc(1 << 20); const need = [0], st = f.NtQuerySystemInformation(5, sysBuf, sysBuf.length, need);
+      if (st === -1073741820) { sysBuf = Buffer.alloc(Math.min(1 << 26, Math.max(need[0], sysBuf.length) + (1 << 18))); continue; }          // too small: the list grew
+      if (st !== 0) return null;
+      const m = new Map(); for (let at = 0; at + 88 <= sysBuf.length;) {
+        const next = sysBuf.readUInt32LE(at); m.set(Number(sysBuf.readBigUInt64LE(at + 80)), { mem: Number(sysBuf.readBigInt64LE(at + 8)), sec: Number(sysBuf.readBigInt64LE(at + 40) + sysBuf.readBigInt64LE(at + 48)) / 1e7 });
+        if (!next) break; at += next;
+      }
+      return m;
+    }
+  } catch { } return null;
+}
+/* One line per program: its copies added up (n), with the copy that uses the most as the one to look at */
+function byName(rows, key) {
+  const m = new Map(); for (const x of rows) { const k = x.name.toLowerCase(), g = m.get(k); if (!g) m.set(k, Object.assign({ n: 1, top: x[key] }, x)); else { g.n++; g.cpu = round(g.cpu + x.cpu, 1); g.mem += x.mem; if (x[key] > g.top) { g.top = x[key]; g.pid = x.pid; } } }
+  return [...m.values()].sort((a, b) => b[key] - a[key]).slice(0, 6).map(({ top, ...x }) => x);
+}
+function progOf(pid, name) {
+  const want = name.toLowerCase(), base = (n) => String(n).replace(/\.exe$/i, "").toLowerCase(), same = snapshot().filter((e) => e.pid > 4 && base(e.name) === want);
+  const it = same.find((e) => e.pid === pid) || same[0], file = it ? pathOf(it.pid) : ""; if (!file) return { ok: false, error: "it closed, or Windows protects it" };
+  let mem = 0; for (const e of same) { const h = f.OpenProcess(QUERY_LIMITED, false, e.pid); if (isBad(h)) continue; try { mem += memOf(h); } finally { f.CloseHandle(h); } }
+  return Object.assign({}, verinfo(file), { ok: true, path: file, count: same.length, mem });
+}
 function verinfo(file) {
   try { const st = fs.statSync(file), v = verStrings(file) || { product: "", company: "", description: "", version: "", fileVersion: "" };
     return Object.assign({ ok: true }, v, { sizeMB: round(st.size / 1048576, 1), modified: Math.round(st.mtimeMs) }); } catch (e) { return { ok: false, error: e.message }; }
@@ -655,6 +711,14 @@ function psJson(script, timeout) {
       p.stdin.end("$ProgressPreference='SilentlyContinue';$ErrorActionPreference='SilentlyContinue';[Console]::OutputEncoding=New-Object System.Text.UTF8Encoding $false;" + script);
     } catch { res(null); }
   });
+}
+/* who signed a program, and whether the file is still the one they signed (Windows checks it, on this PC only): ok, changed
+ * (altered after it was signed), none (no signature) or bad (signed, but Windows doesn't trust it); "" = couldn't be read */
+async function signedBy(file) {
+  if (!path.isAbsolute(file) || !fs.existsSync(file)) return { ok: false, error: "not found" };
+  const r = await psJson("$s = Get-AuthenticodeSignature -LiteralPath '" + file.replace(/['\u2018-\u201b]/g, "$&$&") + "'; @{ st = [string]$s.Status; who = $(if ($s.SignerCertificate) { $s.SignerCertificate.GetNameInfo('SimpleName', $false) } else { '' }) } | ConvertTo-Json -Compress", 15000);
+  if (!r || !r.st) return { ok: false, error: "couldn't be read" };
+  return { ok: true, state: r.st === "Valid" ? "ok" : r.st === "HashMismatch" ? "changed" : r.st === "NotSigned" ? "none" : r.st === "UnknownError" && !r.who ? "" : "bad", who: String(r.who || "").slice(0, 120) };
 }
 const HEALTH_PS = `$o = @{}
 $m=@{0='Unspecified';3='HDD';4='SSD';5='SCM'}; $b=@{0='Unknown';1='SCSI';2='ATAPI';3='ATA';4='1394';5='SSA';6='Fibre Channel';7='USB';8='RAID';9='iSCSI';10='SAS';11='SATA';12='SD';13='MMC';17='NVMe'}; $h=@{0='Healthy';1='Warning';2='Unhealthy';5='Unknown'}
@@ -848,11 +912,14 @@ async function handle(c) {
     case "gamecheck": return { ok: true, data: await gameCheck() };
     case "netdiag": return { ok: true, data: await netDiag(+c.from || now() - 1000, +c.to || now()) };
     case "pc": return { ok: true, pc: pc(!!c.top, !!c.mon) };
+    case "firewall": { const list = firewallRules(); return list ? { ok: true, list } : { ok: false, error: "the firewall rules couldn't be read" }; }
     case "temps": return temps();
     case "net": return { ok: true, net: await netCheck((c.hosts || []).map(String), String(c.name || "")) };
     case "keepalive": { const ke = String(c.exe || ""), on = !!c.on; if (on && !isTheApp(ke)) return { ok: false, error: "keep alive only starts aGoldenDiagnose itself" }; kaExe = ke; kaOn = on; return { ok: true }; }
     case "open": return openTool(String(c.tool || ""));
     case "modules": return modules(c.pid | 0);
+    case "progof": return progOf(c.pid | 0, String(c.name || ""));
+    case "signed": return signedBy(String(c.path || ""));
     case "verinfo": return verinfo(String(c.path || ""));
     case "regfix": return regFix(String(c.fix || ""), String(c.exe || ""), String(c.mode || ""), String(c.prevExists || ""), String(c.prevValue || ""));
     case "localdumps": return localDumps(String(c.exe || ""), String(c.mode || ""), String(c.dir || ""), !!c.elevate);

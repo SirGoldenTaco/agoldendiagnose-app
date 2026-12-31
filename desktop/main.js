@@ -83,7 +83,7 @@ function giveCheck() {
 setInterval(giveCheck, 1000);      // also after the first start, once the page is ready (does nothing when no game was given)
 
 function createWindow() {
-  win = new BrowserWindow({
+  win = new BrowserWindow({ ...require("./frame").opts(),
     width: 1280, height: 960, minWidth: 380, minHeight: 500, title: APP, autoHideMenuBar: true, backgroundColor: "#14161a",
     icon: path.join(__dirname, "icon.png"), show: !startHidden,
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },

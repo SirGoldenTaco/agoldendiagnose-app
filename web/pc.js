@@ -76,6 +76,98 @@
     const r = quickRow(Object.keys(QUICK)); r.style.marginTop = "8px"; c.appendChild(r);
     ($("pcLeft") || $("pcBody")).appendChild(c);
   }
+  /* Which program is this? (owner 12-27: "add ai lookup for the processor and memory observer"). A press on a program in
+     "Using the processor most" / "Using the most memory" shows what its own file says (maker, what it is, version,
+     folder: read on this PC, nothing sent), a web search for its name, and ✨ Look it up: the AI chosen in Settings →
+     AI/Internet says what it is, if that use is normal and if it can be closed. Program names are personal: they go to
+     the AI only on that press. The last answers are kept on this PC.
+     Safe, Unsafe or Unknown (owner 12-29) stands on top of the answer. The AI's word alone isn't enough, since anything can
+     carry a known name: Safe also needs a valid signature, or a folder only an administrator can put files in; a file that was
+     changed after it was signed is Unsafe whatever the AI says. */
+  const LK = "progLook", kept = (k) => (store.get(LK, {}) || {})[k], keepLook = (k, v) => { const m = Object.assign({}, store.get(LK, {}) || {}); if (v) m[k] = v; else delete m[k]; for (const x of Object.keys(m).sort((a, b) => m[b].t - m[a].t).slice(60)) delete m[x]; store.set(LK, m); };
+  const useOf = (x) => [x.cpu >= 0 ? x.cpu + "% of the processor" : "", x.mem > 0 ? gb(x.mem) + " of memory" : ""].filter(Boolean).join(" · ");
+  function pcNow() { const p = (LIVE && LIVE.pc) || {}; return "The PC now: processor " + (p.cpu >= 0 ? Math.round(p.cpu) + "%" : "not read") + (p.cores ? " of " + p.cores + " threads" : "") + ", memory " + (p.ramTotal ? gb(p.ramTotal - p.ramFree) + " of " + gb(p.ramTotal) + " in use" : "not read") + "."; }
+  const PLAIN = " Plain text, short lines, no markdown symbols. Say when you don't know a program: never guess what it is, and never call one harmful only because it's unknown. Don't tell them to end a part of Windows, a driver or the antivirus.";
+  const VERD = { safe: ["✓", "Safe", "var(--good)"], unsafe: ["✕", "Unsafe", "var(--bad)"], unknown: ["?", "Unknown", "var(--gold)"] };
+  // the AI's first line "VERDICT: SAFE | why" (its words, the reason in the person's language) → [verdict, why, the rest]
+  function readVerdict(t) { const m = /^[\s*#>]*VERDICT\s*[:：]\s*\**\s*(SAFE|UNSAFE|UNKNOWN)\b[\s*]*(?:[|:\-–—]\s*)?([^\n]*)\n*/i.exec(t); return m ? [m[1].toLowerCase(), m[2].replace(/\*/g, "").trim(), t.slice(m[0].length)] : ["unknown", "", t]; }
+  function weigh(v, why, i, own) {      // i: what its file says
+    if (i && i.signed === "changed") return ["unsafe", "This file was changed after " + (i.signer || "its maker") + " signed it. That can be a damaged file or a program that isn't what it says: install it again from its maker's own site."];
+    if (v !== "safe" || own) return [v, why || (v === "unknown" ? "The AI didn't say what this is. Unknown doesn't mean harmful: look at its folder and who signed it, or press Search the web." : "")];
+    if (!i) return ["unknown", "The name is a known program's, but its file couldn't be read here to make sure."];
+    if (i.signed === "bad") return ["unknown", "The name is a known program's, but Windows doesn't trust the signature on this file."];
+    if (i.signed === "ok" || i.kept || (LINUXUI && /^\/(usr|opt|bin|sbin|snap|app)\//.test(i.path || ""))) return [v, why];
+    return ["unknown", "The name is a known program's, but nobody signed this file and it's in a folder any program can write to. If you didn't put it there yourself, scan it with Windows Security."];
+  }
+  function verdictBox(v, why, name) {
+    const [ic, word, c] = VERD[v] || VERD.unknown, b = el("div", "pverd" + (name ? " small" : "")); b.style.setProperty("--v", c); b.appendChild(el("i", null, ic)).setAttribute("aria-hidden", "true");
+    const t = b.appendChild(el("div")), h = t.appendChild(el("div", "pverdh")); if (name) h.appendChild(el("b", "pverdn", name)).setAttribute("data-no-t", ""); h.appendChild(el("b", "pverdw", word)); if (why) t.appendChild(el("span", null, why)); return b;
+  }
+  const askV = " On the first line write exactly VERDICT: SAFE, VERDICT: UNSAFE or VERDICT: UNKNOWN (these words in English), then a | and the reason in at most 15 plain words. SAFE: a program you know, and its maker, signature and folder fit it. UNSAFE: known to be harmful, or it pretends to be another program. UNKNOWN: you don't know it, or something doesn't fit but nothing shows it's harmful. Using much of the PC isn't unsafe.";
+  const signedAs = (i) => (!i || i.signed === undefined ? "" : { ok: "Yes" + (i.signer ? ", by " + i.signer : ""), changed: "Changed after it was signed" + (i.signer ? " by " + i.signer : ""), none: "No", bad: "Yes, but Windows doesn't trust it" + (i.signer ? " (" + i.signer + ")" : "") }[i.signed] || "");
+  function lookCard(title, note, key, facts, ask, read) {
+    const ov = el("div"); ov.style.cssText = "position:fixed;inset:0;z-index:2147483050;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
+    const b = el("div", "card look"); b.setAttribute("role", "dialog"); b.setAttribute("aria-label", title); b.style.cssText = "max-width:620px;width:100%;max-height:90vh;overflow:auto;border-color:var(--gold)";
+    const was = document.activeElement, close = () => { ov.remove(); removeEventListener("keydown", esc, true); if (was && was.isConnected) was.focus(); }, esc = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
+    const h = el("div", "sec", title); h.style.cssText = "margin-top:0;overflow-wrap:anywhere;text-transform:none;font-size:16px"; b.appendChild(h);
+    const top = el("div"); b.appendChild(top); const ai = window.agAiShown && window.agAiShown(), who = () => (window.agAiWho ? window.agAiWho() : "the AI");
+    const out = el("div", "a"); out.style.cssText = "white-space:pre-wrap;margin-top:12px"; b.appendChild(out);
+    const foot = el("div", "acts"); foot.style.marginTop = "12px"; let go = null;
+    const show = (a) => { out.textContent = ""; if (!a) return; out.appendChild(el("div", "lbl2", "What " + (a.who || "the AI") + " says")); if (a.v) out.insertBefore(verdictBox(a.v[0], a.v[1]), out.firstChild); if (a.list) { const l = out.insertBefore(el("div", "pverdl"), out.firstChild); for (const [v, why, n] of a.list) l.appendChild(verdictBox(v, why, n)); } if (a.text) mdLite(out.appendChild(el("div")), a.text); const s = el("small", "dim", "Asked " + new Date(a.t).toLocaleString() + "."); s.style.cssText = "display:block;margin-top:8px"; out.appendChild(s); };
+    const label = () => (kept(key) ? "✨ Look it up again" : "✨ Look it up");
+    if (ai) {
+      { const s = el("small", "dim", note.replace("{who}", who())); s.style.cssText = "display:block;margin-top:10px"; b.insertBefore(s, out); }
+      go = btn("", label(), async () => {
+        if (typeof aiReady === "function" && !aiReady()) { close(); const s = document.querySelector('[data-tab="set"]'); if (s) s.click(); toast("Finish setting up the AI here first: Settings → AI/Internet.", false, 6000); return; }
+        go.disabled = true; go.textContent = "Asking " + who() + "…";
+        try {
+          let text = await ask(); try { const t = await P.tools("hide", { text }); if (t && t.text) text = t.text; } catch (e) { }
+          const r = window.askAI ? await window.askAI(text + (window.agI18n ? agI18n.answerIn() : "")) : { ok: false, error: "none" };
+          if (!r.ok) { out.textContent = r.error === "none" ? "No AI is set up yet: Settings → AI/Internet." : r.error; return; }
+          const a = Object.assign({ t: Date.now(), who: who() }, read(r.text || "(no answer)")); keepLook(key, a); show(a); alog("pc look-up: answered");      // never the program's name
+        } finally { go.disabled = false; go.textContent = label(); }
+      });
+      foot.appendChild(go); show(kept(key));
+    }
+    facts(top, foot); foot.appendChild(el("span", "grow")); foot.appendChild(btn("ghost", "Close", close)); b.appendChild(foot);
+    ov.appendChild(b); ov.onclick = (e) => { if (e.target === ov) close(); }; addEventListener("keydown", esc, true); document.body.appendChild(ov); (go || foot.lastChild).focus();
+  }
+  function lookProg(x) {
+    let info = null; const own = !x.pid, rows = () => (own ? [["Now", useOf(x)]] : [["Now", useOf(x)], ["What it is", (info && info.description) || (info && info.product) || ""], ["Made by", info && info.company], ["Version", info && info.version], ["Running", info && info.count > 1 ? info.count + " copies, " + gb(info.mem) + " together" : ""], ["Signed", signedAs(info)], ["File", info && info.path]]).filter((r) => r[1]);
+    const read = own ? Promise.resolve() : Promise.resolve(P.pc("prog", { pid: x.pid, name: x.name })).then((r) => { info = r && r.ok ? r : null; }, () => { });
+    lookCard(x.name, "Look it up sends its name, what its file says about it, who signed it and how much it uses to {who}. Your user and PC names are taken out first.", "p:" + x.name.toLowerCase(), (top, foot) => {
+      const draw = (done) => { top.textContent = ""; top.appendChild(factGrid(rows())); if (own) top.appendChild(el("p", "kv", "Windows doesn't let an app read these one by one: Windows itself, the antivirus and other protected programs. This is their share together.")); else if (done && !info) top.appendChild(el("p", "kv", "Its file couldn't be read: it has closed, or Windows protects it.")); else if (done && !info.company && !info.description) top.appendChild(el("p", "kv", "Its file doesn't say who made it.")); };
+      draw(false); read.then(() => draw(true));
+      if (!own) foot.appendChild(btn("ghost", "Search the web", () => window.native.openUrl("https://www.google.com/search?q=" + encodeURIComponent('"' + x.name + (LINUXUI ? "" : ".exe") + '" what is it')), "Opens your browser with its name in Google"));
+    }, async () => { await read; return "Someone sees this program in the list of what uses their PC most and asks what it is and if it's safe." + askV + " Then answer in at most 8 short lines: (1) what it is and who makes it, (2) whether this much use is normal for it, and what usually causes more, (3) whether it can be closed safely and what stops working then, (4) if it uses too much: what to do, with the exact setting if you know it. If the maker or the folder doesn't fit the name (for example a Windows name outside the Windows folder), say so." + PLAIN + "\n\nProgram: " + x.name + "\n" + rows().map((r) => r[0] + ": " + r[1]).join("\n") + "\n" + pcNow(); }, (t) => { const [v, why, rest] = readVerdict(t); return { v: weigh(v, why, info, own), text: rest }; });
+  }
+  function lookAll() {
+    const p = (LIVE && LIVE.pc) || {}, cpu = (p.topCpu || []).slice(0, 6), mem = (p.topMem || []).slice(0, 6), all = [...new Map(cpu.concat(mem).map((x) => [x.name, x])).values()], names = all.map((x) => x.name), infos = {};
+    const read = Promise.all(all.filter((x) => x.pid).map((x) => Promise.resolve(P.pc("prog", { pid: x.pid, name: x.name })).then((r) => { if (r && r.ok) infos[x.name] = r; }, () => { })));
+    lookCard("What is using your PC", "Look it up sends these program names, who made and signed each one, its folder and how much it uses to {who}. Your user and PC names are taken out first.", "list", (top) => { top.appendChild(factGrid([["Processor", cpu.map((x) => x.name + " " + x.cpu + "%").join(", ")], ["Memory", mem.map((x) => x.name + " " + gb(x.mem)).join(", ")]])); },
+      async () => { await read; return "Someone sees these lists of what uses their PC most and asks what they are and if they're safe. First one line per program, exactly like this: VERDICT: SAFE | its name as given | what it is, if its use is normal and if it can be closed, in at most 20 plain words. The word is SAFE, UNSAFE or UNKNOWN (in English). SAFE: a program you know, and its maker, signature and folder fit it. UNSAFE: known to be harmful, or it pretends to be another program. UNKNOWN: you don't know it, or something doesn't fit but nothing shows it's harmful. Using much of the PC isn't unsafe. Then one line: is anything here unusual, or is it all normal? Last, if something could be improved, the one thing to do first." + PLAIN + "\n\nPrograms:\n" + all.map((x) => { const i = infos[x.name]; return "- " + x.name + (!x.pid ? " (Windows' own protected programs together)" : i ? ": " + [i.company || i.description ? "made by " + [i.company, i.description].filter(Boolean).join(", ") : "", signedAs(i) ? "signed: " + signedAs(i) : "", "file " + i.path].filter(Boolean).join("; ") : ": its file couldn't be read"); }).join("\n") + "\nProcessor: " + cpu.map((x) => x.name + " " + x.cpu + "%").join(", ") + "\nMemory: " + mem.map((x) => x.name + " " + gb(x.mem)).join(", ") + "\n" + pcNow(); }, (t) => {
+        const got = {}, rest = t.split("\n").filter((l) => { const m = /^[\s*#>\-\d.)]*VERDICT\s*[:：]\s*\**(SAFE|UNSAFE|UNKNOWN)\**\s*\|\s*([^|]+?)\s*\|\s*(.*)$/i.exec(l); if (!m) return true; const n = names.find((x) => x.toLowerCase() === m[2].replace(/\*/g, "").replace(/\.exe$/i, "").trim().toLowerCase()); if (n) got[n] = [m[1].toLowerCase(), m[3].replace(/\*/g, "").trim()]; return !n; }).join("\n").trim();
+        const list = all.map((x) => { const g = got[x.name] || ["unknown", ""]; return weigh(g[0], g[1], infos[x.name], !x.pid).slice(0, 2).concat(x.name); }), n = { unsafe: 0, unknown: 1, safe: 2 };
+        return { list: list.sort((a, b) => n[a[0]] - n[b[0]]), text: rest };      // what needs a look comes first
+      });
+  }
+  const LINUXUI = /Linux/.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent);
+  /** One of the two lists. It is changed in place (a press or the keyboard's focus isn't lost when new readings come), and
+   *  keeps its order while the mouse or the focus is on it, so the line under the mouse stays the one you meant. */
+  function topList(box, key, title, list, fmt, n) {
+    let c = [...box.children].find((x) => x.dataset.k === key); list = (list || []).slice(0, n);
+    if (!c) { c = el("div", "topcol"); c.dataset.k = key; c.appendChild(el("div", "lbl", title)); box.appendChild(c); }
+    const rows = [...c.querySelectorAll(".toprow")], id = (x) => x.name;
+    if (rows.length === list.length && (c.matches(":hover") || c.contains(document.activeElement))) { const left = list.slice(), same = rows.map((r) => { const i = left.findIndex((x) => id(x) === id(r._x)); return i >= 0 ? left.splice(i, 1)[0] : null; }); list = same.map((x, i) => x || (rows[i].contains(document.activeElement) || rows[i].matches(":hover") ? rows[i]._x : left.shift())); }
+    list.forEach((x, i) => { let r = rows[i]; if (!r) { r = el("button", "toprow"); r.type = "button"; r.title = "What is this program?"; r.appendChild(el("span", "n")).setAttribute("data-no-t", ""); r.appendChild(el("span", "c")); r.appendChild(el("span", "v")); r.onclick = () => lookProg(r._x); c.appendChild(r); } r._x = x; const v = fmt(x); if (r.children[0].textContent !== x.name) r.children[0].textContent = x.name; const many = x.n > 1 ? "× " + x.n : ""; if (r.children[1].textContent !== many) { r.children[1].textContent = many; r.children[1].title = many ? x.n + " copies, added up" : ""; } if (r.children[2].textContent !== v) r.children[2].textContent = v; });
+    rows.slice(list.length).forEach((r) => r.remove());
+  }
+  // under the lists: what a press does, and the AI's look at all of them at once
+  function topFoot(box) {
+    const ai = !!(window.agAiShown && window.agAiShown()), has = !!box.querySelector(".toprow"); let f = box.querySelector(".topfoot");
+    if (f && (f.dataset.ai !== String(ai) || !has)) { f.remove(); f = null; } if (f || !has) return;
+    f = el("div", "topfoot"); f.dataset.ai = String(ai); f.appendChild(el("small", "dim", "Press a program to see what it is.")); if (ai) f.appendChild(btn("ghost small", "✨ Look them all up", () => lookAll(), "The AI set up in Settings says what each one is and if anything is unusual")); box.appendChild(f);
+  }
   function drawLive() {
     const L = LIVE; if (!L || $("tab-pc").hidden) return;
     const p = L.pc, n = L.net, ch = L.chart || {};
@@ -116,9 +208,7 @@
         r.appendChild(el("small", "c4", gb(d.free) + " free")); r.appendChild(el("small", "c5", "of " + gb(d.total)));
         const sb = el("span", "pst"); setState(sb, st[0] === "ok" && lvl ? [lvl, lvl === "bad" ? "Almost full" : "Getting full"] : st); r.appendChild(sb);
         drives.appendChild(r); }
-      tp.textContent = "";
-      const col = (title, list, fmt) => { const c = el("div", "topcol"); c.appendChild(el("div", "lbl", title)); for (const x of (list || []).slice(0, 5)) { const r = el("div", "toprow"); r.appendChild(el("span", "n", x.name)); r.appendChild(el("span", "v", fmt(x))); c.appendChild(r); } tp.appendChild(c); };
-      col("Using the processor most", p.topCpu, (x) => x.cpu + "%"); col("Using the most memory", p.topMem, (x) => gb(x.mem));
+      topList(tp, "cpu", "Using the processor most", p.topCpu, (x) => x.cpu + "%", 5); topList(tp, "mem", "Using the most memory", p.topMem, (x) => gb(x.mem), 5); topFoot(tp);
       $("pcUp").textContent = p.upMs ? "Windows has been running for " + span(p.upMs) + "." : "";
     } else if (!drives.children.length) { drives.textContent = ""; drives.appendChild(el("div", "kv", L.helper ? "Reading your PC…" : "Waiting for the watcher to start…")); tp.textContent = ""; $("pcUp").textContent = ""; }
     // the line at the top: is anything wrong right now?
@@ -460,13 +550,15 @@
       const r = el("div", "hrow s-" + it.sev + (ignored ? " ignored" : "")); r.appendChild(el("span", "badge b-" + it.sev, SEV[it.sev][0]));
       const t = el("div", "t"), head = el("div", "row"); head.style.cssText = "gap:8px;align-items:flex-start"; const tb = el("b", "grow", it.title); head.appendChild(tb);
       if (it.sev !== "ok") { const x = btn("ghost small", ignored ? "Unignore" : "Ignore", ignore(it, !ignored)); x.title = ignored ? "Count it again" : "Hide it and leave it out of the count (it comes back with Unignore)"; head.appendChild(x); }
-      t.appendChild(head); t.appendChild(el("small", null, it.area)); if (it.text) t.appendChild(el("p", null, it.text)); if (it.note) { const n = el("p", "muted", "⚠ " + it.note); n.style.fontSize = "12px"; t.appendChild(n); }
+      t.appendChild(head); t.appendChild(el("small", null, it.area)); if (it.text) t.appendChild(el("p", null, it.text)); if (it.go === "firewall" && !ignored) { const b = btn("ghost small", "Show the list", () => $("pcFw").scrollIntoView({ behavior: "smooth", block: "start" })); b.style.marginTop = "6px"; t.appendChild(b); } if (it.note) { const n = el("p", "muted", "⚠ " + it.note); n.style.fontSize = "12px"; t.appendChild(n); }
       const steps = it.steps || (it.tip ? [it.tip] : null);
       if (steps && !ignored) { const dd = el("details", "todo"); dd.open = it.sev === "bad"; dd.appendChild(el("summary", null, "What to do")); dd.appendChild(stepsBox(steps)); t.appendChild(dd); }
       if (!ignored) { const cx = () => [it.area + ": " + it.title, it.aiText != null ? it.aiText : it.text, "Suggested:", ...(steps || []).map((x) => typeof x === "string" ? x : x.t + ": " + (x.s || []).join(" "))].filter(Boolean).join("\n"); t.appendChild(aiBox("chk:" + keyOf(it), it.title, cx)); t.appendChild(askBox("chk:" + keyOf(it), it.title, cx)); }
       r.appendChild(t); return r;
     };
-    const shown = h.items.filter((it) => it.sev !== "ok" && !ign[keyOf(it)]), hidden = h.items.filter((it) => it.sev !== "ok" && ign[keyOf(it)]);
+    // the leftover firewall rules were removed since the check: that line is out of date
+    const done = (it) => it.go === "firewall" && FWL && FWL.ok && !FWL.groups.some((g) => g.game);
+    const shown = h.items.filter((it) => it.sev !== "ok" && !ign[keyOf(it)] && !done(it)), hidden = h.items.filter((it) => it.sev !== "ok" && ign[keyOf(it)] && !done(it));
     for (const it of shown) box.appendChild(row(it, false));
     listSearch(box, ".hrow", "health", "Search the findings");
     if (hidden.length) { const d = el("details", "okbox"); d.appendChild(el("summary", null, hidden.length + " ignored")); for (const it of hidden) d.appendChild(row(it, true)); box.appendChild(d); listSearch(d, ".hrow", "healthIgn", "Search ignored findings"); }
@@ -476,6 +568,7 @@
   function drawPcSettings() {
     const s = (PS && PS.settings) || {};
     for (const [id, k] of [["pOn", "on"], ["pNet", "net"], ["pNotify", "notify"], ["pKeep", "keepAlive"], ["pAsk", "askQuit"], ["pMon", "monitor"]]) { const c = $(id); if (!c) continue; c.checked = !!s[k]; c.onchange = guard(async () => { await P.pc("settings", { [k]: c.checked }); await load(); }); }
+    if ($("pKeep")) $("pKeep").dataset.v = ""; startupLock();
     const chips = (box, key, opts) => { box.textContent = ""; for (const [val, label] of opts) { const b = el("button", s[key] === val ? "on" : "", label); b.type = "button"; b.onclick = guard(async () => { await P.pc("settings", { [key]: val }); await load(); }); box.appendChild(b); } };
     chips($("pRam"), "ramPct", [[85, "85%"], [92, "92%"], [96, "96%"]]); chips($("pGt"), "gpuTemp", [[80, tU(80)], [87, tU(87)], [92, tU(92)]]);
     { const box = $("pTu"); if (box) { box.textContent = ""; for (const [val, label] of [["C", "Celsius (°C)"], ["F", "Fahrenheit (°F)"], ["K", "Kelvin (K)"]]) { const b = el("button", (s.tempUnit || "C") === val ? "on" : "", label); b.type = "button"; b.onclick = guard(async () => { setTUnit(val); await P.pc("settings", { tempUnit: val }); await load(); if (DET.which) drawDetail(); }); box.appendChild(b); } } }
@@ -485,7 +578,6 @@
   const DET = { which: "", data: null };
   const DET_NAME = { cpu: "Processor", ram: "Memory", gpu: "Graphics card", net: "Internet", link: "Network" };
   // what the user folded or opened on the PC tab's detail pages; remembered on this PC (the page still works when it can't be)
-  const FOLD = { m: (() => { try { return JSON.parse(localStorage.getItem("agdPcFold") || "{}") || {}; } catch { return {}; } })(), get(k) { return this.m[k]; }, set(k, v) { this.m[k] = v; try { localStorage.setItem("agdPcFold", JSON.stringify(this.m)); } catch {} } };
   // name / value pairs, laid out in as many columns as fit: a value is never pushed to the far side of a wide window
   const factGrid = (rows) => { const g = el("div", "facts2"); for (const [k, v] of rows) { if (v === "" || v == null) continue; const pr = el("div", "fp"); pr.appendChild(el("span", "k", k)); pr.appendChild(el("span", "v", String(v))); g.appendChild(pr); } return g; };
 // a titled card (always open: nothing folds)
@@ -559,16 +651,13 @@
           const inner = el("div", long ? "morecols" : ""); for (const [n, v] of rows) { const r = el("div", "morerow"); r.appendChild(el("span", "s", n)); r.appendChild(el("span", "v", v)); inner.appendChild(r); } cd.appendChild(inner); if (long) cd.classList.add("wide");
           g.appendChild(cd); }
         c.appendChild(g); box.appendChild(c); } } }
-    if (w === "cpu" || w === "ram") {
-      const list = w === "cpu" ? p.topCpu : p.topMem, c = el("div", "topcol"); c.style.marginTop = "10px"; c.appendChild(el("div", "lbl", w === "cpu" ? "Using the processor most" : "Using the most memory"));
-      for (const x of (list || []).slice(0, 6)) { const r = el("div", "toprow"); r.appendChild(el("span", "n", x.name)); r.appendChild(el("span", "v", w === "cpu" ? x.cpu + "%" : gb(x.mem))); c.appendChild(r); } box.appendChild(c);
-    }
+    const tb = $("pcDetTop"); if (tb && w === "cpu") topList(tb, w, "Using the processor most", p.topCpu, (x) => x.cpu + "%", 6); if (tb && w === "ram") topList(tb, w, "Using the most memory", p.topMem, (x) => gb(x.mem), 6); if (tb) topFoot(tb);
     requestAnimationFrame(() => { if (w === "net") spark(cv, ch.net, 1, 0, "#58a6ff"); else spark(cv, ch.pc, { cpu: 1, ram: 2, gpu: 3, link: 5 }[w], w === "link" ? 0 : 100, { cpu: "#e3b341", ram: "#56d364", gpu: "#d2a8ff", link: "#79c0ff" }[w]); });
   }
   function drawDetail() {
     const box = $("pcDetail"), w = DET.which, d = DET.data, T = (LIVE && LIVE.temps) || {}; box.textContent = ""; if (!w) return;
     const head = el("div", "row"); head.style.cssText = "margin:10px 0;gap:10px;align-items:center"; const bk = btn("ghost", "← Back", () => closeDetail()); bk.setAttribute("data-back", ""); head.appendChild(bk); head.appendChild(el("b", null, DET_NAME[w])); head.lastChild.style.fontSize = "18px"; box.appendChild(head); { const q = quickRow(QUICK_FOR[w] || []); if (q) { q.style.margin = "0 0 10px"; box.appendChild(q); } }
-    const live = el("div", "card"); live.id = "pcDetLive"; box.appendChild(live); drawDetailLive();
+    const live = el("div", "card"); live.id = "pcDetCard"; for (const id of ["pcDetLive", "pcDetTop"]) live.appendChild(el("div")).id = id; box.appendChild(live); drawDetailLive();
     // temperatures that need a sensor program (Windows)
     const isWin = !/Linux/.test(navigator.userAgent);
     if (isWin && ((w === "cpu" && !(T.cpu > 0)) || (w === "ram" && !(T.ram > 0)))) {
@@ -618,13 +707,59 @@
       link: ["Short drops on a cable: turn off the card's power saving (Energy-Efficient Ethernet, Green Ethernet) and update its driver; both are listed above when the app can read them.", "A multi-gig link (2.5/5/10 Gbps) needs Cat 6 or better cable; an old cable can drop in and out.", "Linked at only 100 Mbps: the cable or a plug is worn."],
     }[w];
     if (tips) { const c = section("What you can do"); c.appendChild(stepsBox(tips)); box.appendChild(c); }
-    { const c = section("Ask about it"); c.appendChild(askBox("det:" + w, DET_NAME[w], () => DET_NAME[w] + " page\n" + (($("pcDetLive") || {}).innerText || "").slice(0, 2500) + "\nProblems seen: " + (d.incidents || []).slice(0, 8).map((i) => i.title).join("; ") + "\nTips shown: " + (tips || []).join(" "))); c.lastChild.open = true; box.appendChild(c); }
+    { const c = section("Ask about it"); c.appendChild(askBox("det:" + w, DET_NAME[w], () => DET_NAME[w] + " page\n" + (($("pcDetCard") || {}).innerText || "").slice(0, 2500) + "\nProblems seen: " + (d.incidents || []).slice(0, 8).map((i) => i.title).join("; ") + "\nTips shown: " + (tips || []).join(" "))); c.lastChild.open = true; box.appendChild(c); }
     // the cards under the live one sit side by side when the window is wide (a card is never wider than half of it, unless it is alone)
-    { const live = $("pcDetLive"), g = el("div", "detgrid"), rest = []; for (let n = live && live.nextSibling; n; n = n.nextSibling) rest.push(n); if (rest.length > 1) { for (const n of rest) g.appendChild(n); box.appendChild(g); } }
+    { const live = $("pcDetCard"), g = el("div", "detgrid"), rest = []; for (let n = live && live.nextSibling; n; n = n.nextSibling) rest.push(n); if (rest.length > 1) { for (const n of rest) g.appendChild(n); box.appendChild(g); } }
   }
 
   async function load() { if (!P) return; PS = await P.pc("state"); if (!PS) return; setTUnit((PS.settings || {}).tempUnit); LIVE = PS.live; drawLive(); drawIncidents(); drawHealth(); drawPcSettings(); const n = (PS.incidents || []).filter((i) => i.open).length, tb = document.querySelector('#tabs button[data-tab="pc"]'); if (tb) { const sv = tb.querySelector("svg"); tb.textContent = n ? "PC (" + n + ")" : "PC"; if (sv) tb.insertBefore(sv, tb.firstChild); } }
-  window.pcShown = () => { load(); };
+  /* Leftover firewall rules (Windows): a line per game that is gone, ticked ones are removed, Put back writes them again */
+  let FWL = null, FWT = new Set(), FWBUSY = "";
+  const fwText = (rs) => {
+    const allow = rs.filter((r) => r.action === "Allow"), block = rs.filter((r) => r.action !== "Allow"), off = rs.filter((r) => !r.on).length;
+    return [rs.length === 1 ? "1 rule" : rs.length + " rules", allow.length ? "lets it through" : "", block.length ? "blocks it" : "", off === rs.length ? "turned off" : ""].filter(Boolean).join(" · ");
+  };
+  async function loadFw() { if (!P || !WIN) return; const r = await P.pc("firewall", { action: "list" }); FWL = r || { ok: false, error: "No answer." }; const all = new Set((FWL.groups || []).map((g) => g.key)); for (const k of [...FWT]) if (!all.has(k)) FWT.delete(k); drawFw(); if (PS && !checking) drawHealth(); }
+  function drawFw() {
+    const c = $("pcFw"); if (!c) return; c.hidden = !WIN; c.textContent = ""; if (!WIN || !FWL) return;
+    const G = FWL.groups || [], games = G.filter((g) => g.game), progs = G.filter((g) => !g.game), hd = el("div", "row"), t = el("div", "sec grow", "Leftover firewall rules"); t.style.margin = "0"; hd.appendChild(t);
+    const again = btn("ghost small", "Look again", async () => { await loadFw(); toast("Looked again."); }); again.disabled = !!FWBUSY; hd.appendChild(again); c.appendChild(hd);
+    const intro = el("div", "kv", "Games and programs that are no longer on this PC, but still have rules in Windows' firewall. Removing a rule doesn't touch any game; if you install it again, Windows asks again."); intro.style.margin = "6px 0 10px"; c.appendChild(intro);
+    if (!FWL.ok) { c.appendChild(el("div", "empty", FWL.error || "Windows' firewall rules couldn't be read.")); return; }
+    const count = () => { const on = G.filter((g) => FWT.has(g.key)); return { on, n: on.reduce((a, g) => a + g.rules.length, 0) }; };
+    const go = btn("small", "", async () => {
+      const { on, n } = count(); if (!on.length) return;
+      if (!await agConfirm("Remove " + (n === 1 ? "1 firewall rule" : n + " firewall rules") + "?\n\n" + on.slice(0, 8).map((g) => "• " + g.name).join("\n") + (on.length > 8 ? "\n• and " + (on.length - 8) + " more" : "") + "\n\nWindows asks for administrator rights. You can put them back from here.")) return;
+      FWBUSY = "remove"; drawFw(); let r; try { r = await P.pc("firewall", { action: "remove", ids: on.flatMap((g) => g.rules.map((x) => x.id)) }); } finally { FWBUSY = ""; }
+      if (r && r.ok) FWT.clear(); await loadFw(); if (!r || !r.ok) throw new Error((r && r.error) || "Nothing was removed.");
+      toast(r.n < r.asked ? r.n + " of " + r.asked + " rules removed. The others stay in the list." : r.n === 1 ? "1 rule removed." : r.n + " rules removed.", false, 6000);
+    });
+    const say = () => { const { on, n } = count(); go.textContent = FWBUSY === "remove" ? "Removing… (answer Windows' prompt)" : n ? "Remove the ticked (" + n + ")" : "Remove the ticked"; go.disabled = !on.length || !!FWBUSY; };
+    const line = (g, box) => {
+      const r = el("label", "hrow fwrow"), ck = el("input"); ck.type = "checkbox"; ck.checked = FWT.has(g.key); ck.disabled = !!FWBUSY; ck.onchange = () => { if (ck.checked) FWT.add(g.key); else FWT.delete(g.key); say(); }; r.appendChild(ck);
+      const b = el("div", "t"), nm = el("b", null, g.name); nm.setAttribute("data-no-t", ""); b.appendChild(nm); b.appendChild(el("small", null, fwText(g.rules) + (g.folderThere ? " · its folder is still there, the program isn't" : "")));
+      const ph = el("small", "fwpath", g.dir + (g.folderThere || !g.game ? "\\" + [...new Set(g.rules.map((x) => x.exe))].join(", ") : "")); ph.setAttribute("data-no-t", ""); b.appendChild(ph); r.appendChild(b); box.appendChild(r);
+    };
+    const tickAll = (list, box) => { const b = btn("ghost small", "Tick all", () => { const rows = Array.from(box.querySelectorAll(":scope > .fwrow")), show = list.filter((_g, i) => rows[i].style.display !== "none"), on = show.some((g) => !FWT.has(g.key)); for (const g of show) if (on) FWT.add(g.key); else FWT.delete(g.key); rows.forEach((x, i) => { x.querySelector("input").checked = FWT.has(list[i].key); }); say(); }, "Ticks every line shown; press again to untick them"); b.disabled = !!FWBUSY; return b; };
+    const group = (list, box, key, ph) => { for (const g of list) line(g, box); listSearch(box, ".fwrow", key, ph); };
+    if (!G.length) c.appendChild(el("div", "empty", "No leftover rules: every program with a firewall rule is still on this PC."));
+    else {
+      const bar = el("div", "row fwbar"); const gb = el("div", "fwlist"), pb = el("div", "fwlist");
+      if (games.length) { const h = el("div", "lbl2 grow", "Games (" + games.length + ")"); bar.appendChild(h); bar.appendChild(tickAll(games, gb)); bar.appendChild(go); c.appendChild(bar); c.appendChild(gb); group(games, gb, "fwGames", "Search the games"); }
+      else { bar.appendChild(el("div", "kv grow", "No games. Only other programs:")); bar.appendChild(go); c.appendChild(bar); }
+      if (progs.length) { const d = el("details", "okbox"); d.open = !!drawFw.open || !games.length; d.ontoggle = () => { drawFw.open = d.open; }; d.appendChild(el("summary", null, "Other programs (" + progs.length + ")")); const h = el("div", "row fwbar"); h.appendChild(el("div", "grow")); h.appendChild(tickAll(progs, pb)); d.appendChild(h); d.appendChild(pb); c.appendChild(d); group(progs, pb, "fwProgs", "Search the programs"); }
+    }
+    const notes = []; if (FWL.unplugged) notes.push((FWL.unplugged === 1 ? "1 rule is" : FWL.unplugged + " rules are") + " for a drive that isn't connected: left alone."); if (FWL.special) notes.push((FWL.special === 1 ? "1 rule has" : FWL.special + " rules have") + " settings this app couldn't put back: left alone.");
+    for (const x of notes) c.appendChild(el("div", "kv", x));
+    const K = FWL.kept || []; if (K.length) {
+      const d = el("details", "okbox"); d.open = !!drawFw.kept; d.ontoggle = () => { drawFw.kept = d.open; }; d.appendChild(el("summary", null, "Removed here (" + K.length + ")"));
+      for (const k of K) { const r = el("div", "hrow"), b = el("div", "t"), nm = el("b", null, (k.names || []).slice(0, 4).join(", ") + (k.names.length > 4 ? " +" + (k.names.length - 4) : "")); nm.setAttribute("data-no-t", ""); b.appendChild(nm); b.appendChild(el("small", null, (k.n === 1 ? "1 rule" : k.n + " rules") + " · " + when(k.t))); r.appendChild(b);
+        const pbk = btn("ghost small", FWBUSY === k.id ? "Putting back…" : "Put back", async () => { FWBUSY = k.id; drawFw(); let x; try { x = await P.pc("firewall", { action: "putback", id: k.id }); } finally { FWBUSY = ""; } await loadFw(); if (!x || !x.ok) throw new Error((x && x.error) || "Nothing was put back."); toast(x.n === 1 ? "1 rule put back." : x.n + " rules put back."); }, "Writes these rules again (Windows asks for administrator rights)"); pbk.disabled = !!FWBUSY; r.appendChild(pbk);
+        const x = btn("ghost small", "✕", async () => { if (!await agConfirm("Forget these removed rules?\n\nThey stay removed, and can't be put back from here any more.")) return; await P.pc("firewall", { action: "forget", id: k.id }); await loadFw(); }, "Forget them"); x.disabled = !!FWBUSY; r.appendChild(x); d.appendChild(r); }
+      listSearch(d, ".hrow", "fwKept", "Search what was removed"); c.appendChild(d); }
+    say();
+  }
+  window.pcShown = () => { load(); loadFw(); };
 
   if (!P) { const o = $("pcOff"); if (o) { o.hidden = false; o.textContent = "The PC tab works in the Windows app."; } $("pcBody").hidden = true; return; }
   const runCheck = (admin) => guard(async () => { checking = true; drawHealth(); try { const r = await P.pc("check", admin ? { admin: true } : undefined); if (PS) PS.health = r; } finally { checking = false; await load(); } });

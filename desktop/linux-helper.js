@@ -370,6 +370,11 @@ async function sysinfo() {
     screen: "", uptimeMin: Math.round(os.uptime() / 60), board: (dmi("board_vendor") + " " + dmi("board_name")).trim(), bios: dmi("bios_version"), biosDate: dmi("bios_date"), desktop: process.env.XDG_CURRENT_DESKTOP || "", session: process.env.XDG_SESSION_TYPE || "" };
 }
 const topPrev = new Map(); let topAt = 0;
+/* One line per program: its copies added up (n), with the copy that uses the most as the one to look at */
+function byName(rows, key) {
+  const m = new Map(); for (const x of rows) { const g = m.get(x.name); if (!g) m.set(x.name, Object.assign({ n: 1, top: x[key] }, x)); else { g.n++; g.cpu = Math.round((g.cpu + x.cpu) * 10) / 10; g.mem += x.mem; if (x[key] > g.top) { g.top = x[key]; g.pid = x.pid; } } }
+  return [...m.values()].sort((a, b) => b[key] - a[key]).slice(0, 6).map(({ top, ...x }) => x);
+}
 async function pc(top) {
   const m = mem(), cpu = sysCpu(pcSlot); if (!watched.size) await gpuRead();
   const ns = nets(); let rx = 0, tx = 0; for (const n of ns) if (n.up && n.gateway) { rx += Math.max(0, n.rx); tx += Math.max(0, n.tx); }
@@ -379,12 +384,12 @@ async function pc(top) {
     const now = Date.now(), dt = topAt ? (now - topAt) / 1000 : 0, rows = [], alive = new Set(); topAt = now;
     for (const pid of pids()) {
       const st = statOf(pid); if (!st) continue; alive.add(pid);
-      const rss = (+(read("/proc/" + pid + "/statm").split(" ")[1]) || 0) * 4096; if (!rss) continue;          // kernel threads use no memory of their own
+      const sm = read("/proc/" + pid + "/statm").split(" "), rss = +sm[1] || 0; if (!rss) continue;          // kernel threads use no memory of their own
       const prev = topPrev.get(pid), c = prev !== undefined && dt > 0 ? Math.max(0, Math.round(((st.cpuTicks - prev) / TICK) / dt / CPUS * 1000) / 10) : 0; topPrev.set(pid, st.cpuTicks);
-      rows.push({ name: st.comm, pid, cpu: c, mem: rss });
+      rows.push({ name: st.comm, pid, cpu: c, mem: Math.max(1, rss - (+sm[2] || 0)) * 4096 });          // its own part: what copies share isn't counted for each of them
     }
     for (const p of topPrev.keys()) if (!alive.has(p)) topPrev.delete(p);
-    r.topCpu = rows.slice().sort((a, b) => b.cpu - a.cpu).slice(0, 6); r.topMem = rows.slice().sort((a, b) => b.mem - a.mem).slice(0, 6); r.procs = rows.length;
+    r.topCpu = byName(rows, "cpu"); r.topMem = byName(rows, "mem"); r.procs = rows.length;
   }
   return r;
 }
@@ -468,6 +473,9 @@ async function handle(c) {
     case "runs": { const next = new Set((c.pids || []).map(Number).filter((x) => x > 1)); const added = [...next].some((p) => !runPids.has(p)); runPids = next; if (added) { seen.clear(); looks.clear(); } return { ok: true }; }
     case "keepalive": kaExe = String(c.exe || ""); kaOn = !!c.on; return { ok: true };
     case "modules": return modules(c.pid | 0);
+    case "progof": { const n = String(c.name || ""), same = pids().filter((p) => (statOf(p) || {}).comm === n), pid = same.includes(c.pid | 0) ? c.pid | 0 : same[0]; let file = ""; try { file = fs.readlinkSync("/proc/" + pid + "/exe"); } catch {}
+      if (!file) return { ok: false, error: "it closed, or it belongs to another user" };
+      return Object.assign({}, verinfo(file), { ok: true, path: file, count: same.length, mem: same.reduce((a, p) => a + (+(read("/proc/" + p + "/statm").split(" ")[1]) || 0) * 4096, 0) }); }
     case "verinfo": return verinfo(String(c.path || ""));
     case "localdumps": return { ok: true, on: false, unsupported: true };          // Windows only: on Linux systemd keeps core dumps by itself
     case "zip": try { try { fs.unlinkSync(String(c.out)); } catch {} return { ok: true, size: zipDir(String(c.dir), String(c.out)) }; } catch (e) { return { ok: false, error: e.message }; }

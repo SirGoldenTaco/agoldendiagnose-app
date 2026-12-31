@@ -167,6 +167,7 @@ function startHelper() {
   // what the watcher says when it fails (the last 1500 characters) goes into the log, so a failure can be read there
   let errText = ""; helper.stderr.setEncoding("utf8"); helper.stderr.on("data", (d) => { errText = (errText + d).slice(-1500); });
   helper.on("error", (e) => { log("helper error: " + e.message); });
+  helper.stdin.on("error", (e) => { log("helper: " + e.message); });          // it closed while a question was on its way: "exit" below answers what waits and starts it again
   helper.on("exit", (code) => {
     if (errText.trim()) { log("watcher said: " + errText.trim()); alog("the watcher said: " + errText.trim().split("\n").slice(-4).join(" | ")); }
     helperOk = false; helper = null; for (const [, p] of pending) p({ ok: false, error: "the watcher stopped" }); pending.clear();

@@ -6,7 +6,6 @@ const CFG = window.APPCFG;
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const fmtSize = (n) => n >= 1073741824 ? (n / 1073741824).toFixed(2) + " GB" : n >= 1048576 ? (n / 1048576).toFixed(n >= 104857600 ? 0 : 1) + " MB" : n >= 1024 ? Math.round(n / 1024) + " KB" : (n || 0) + " B";
-const fmtTime = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); return m + ":" + (s - m * 60).toFixed(2).padStart(5, "0"); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------------------------------------------------------------- saved settings */
@@ -73,16 +72,6 @@ const NATIVE = {
   folder() { if (this.kind === "e") window.native.openFolder(); },
   sharedFiles() { try { return this.kind === "a" && window.AndroidNative.sharedFiles ? JSON.parse(window.AndroidNative.sharedFiles() || "[]") : []; } catch (e) { return []; } },
 };
-/** Files shared to the app from another Android app ("Share → aGoldenDiagnose"). */
-async function takeSharedFiles() {
-  const list = NATIVE.sharedFiles(); const out = [];
-  for (const f of list) {
-    try { const b = await (await fetch("https://agolden.shared/" + f.i)).blob(); const file = new File([b], f.name || "file", { type: f.mime || b.type }); file.srcUri = f.uri || ""; out.push(file); }
-    catch (e) { alog("shared file failed: " + e.message); }
-  }
-  try { if (list.length) window.AndroidNative.clearShared(); } catch (e) {}
-  return out;
-}
 
 /* ---------------------------------------------------------------- updates (always at the top) */
 const updUI = { box: null, txt: null, btn: null, go: null, busy: false, latest: "" };

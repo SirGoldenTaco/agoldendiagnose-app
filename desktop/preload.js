@@ -16,7 +16,7 @@ contextBridge.exposeInMainWorld("native", {
     game: (a) => ipcRenderer.invoke("diag-game", a),
     unignore: (key) => ipcRenderer.invoke("diag-unignore", key),
     hide: (exe) => ipcRenderer.invoke("diag-hide", exe),
-    pc: (what, a) => (["state", "settings", "check", "clear", "folder", "outages", "outagesave", "ignore", "netdiag", "detail", "open", "dismiss", "netfix", "netundo", "changes", "outchanges"].includes(what) ? ipcRenderer.invoke("pc-" + what, a) : Promise.resolve(null)),
+    pc: (what, a) => (["state", "settings", "check", "clear", "folder", "outages", "outagesave", "ignore", "netdiag", "detail", "open", "dismiss", "netfix", "netundo", "changes", "outchanges", "firewall", "prog"].includes(what) ? ipcRenderer.invoke("pc-" + what, a) : Promise.resolve(null)),
     settings: (v) => ipcRenderer.invoke("diag-settings", v),
     report: (id) => ipcRenderer.invoke("diag-report", id),
     file: (id, name) => ipcRenderer.invoke("diag-file", id, name),

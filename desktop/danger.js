@@ -69,10 +69,6 @@ const ownFolder = (file) => {          // its own install folder (%LOCALAPPDATA%
   const dir = path.dirname(file), progs = path.join(process.env.LOCALAPPDATA || "", "Programs");
   return path.dirname(dir).toLowerCase() === progs.toLowerCase() && /^agolden/i.test(path.basename(dir)) ? dir : "";
 };
-// An app in the shared aGolden folder (C:\aGolden\<app>\<app>.exe, put there by aGoldenHub): its folder also holds
-// what you saved with it (Files), so it's never deleted with everything in it: after the exe goes, it's removed only if
-// it's empty (plain rmdir).
-const softFolder = (file) => { if (LNX || !file) return ""; const dir = path.dirname(file); return /^agolden$/i.test(path.basename(path.dirname(dir))) && /^agolden/i.test(path.basename(dir)) ? dir : ""; };
 // An unzipped copy (Windows): the folder its .exe sits in, when it isn't a single-file (portable) or an installed copy.
 // What it deletes comes ONLY from resources\app-files.json, written at build time by ag-afterpack.js: each file there is
 // deleted only if it still has the same name, the same size AND the same SHA-256; anything else (a file that changed, a file not on the

@@ -833,7 +833,7 @@ async function gameAIContext(g) {
   return { text: all, n: parts.length };
 }
 function askGameAI(g) {
-  const ov = el("div"); ov.style.cssText = "position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
+  const ov = el("div"); ov.style.cssText = "position:fixed;inset:0;z-index:2147483050;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
   const b = el("div", "card"); b.style.cssText = "max-width:680px;width:100%;max-height:90vh;overflow:auto;border-color:var(--gold)";
   const close = () => { ov.remove(); removeEventListener("keydown", esc, true); }, esc = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
   const h = el("div", "sec", "✨ Ask AI about " + g.name); h.style.marginTop = "0"; b.appendChild(h);
@@ -859,7 +859,7 @@ function askGameAI(g) {
   ov.appendChild(b); ov.onclick = (e) => { if (e.target === ov) close(); }; addEventListener("keydown", esc, true); document.body.appendChild(ov); ask.focus();
 }
 function coverByName(g) {
-  const ov = el("div"); ov.style.cssText = "position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
+  const ov = el("div"); ov.style.cssText = "position:fixed;inset:0;z-index:2147483050;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
   const b = el("div", "card"); b.style.cssText = "max-width:560px;width:100%;max-height:90vh;overflow:auto;border-color:var(--gold)";
   const close = () => { ov.remove(); removeEventListener("keydown", esc, true); }, esc = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
   const h = el("div", "sec", "Find a cover by name"); h.style.marginTop = "0"; b.appendChild(h);
@@ -884,7 +884,7 @@ function coverByName(g) {
   ov.appendChild(b); document.body.appendChild(ov); nm.focus(); nm.select();
 }
 function chooseGame(g, after) {
-  const ov = el("div"); ov.style.cssText = "position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
+  const ov = el("div"); ov.style.cssText = "position:fixed;inset:0;z-index:2147483050;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
   const b = el("div", "card"); b.style.cssText = "max-width:560px;width:100%;max-height:90vh;overflow:auto;border-color:var(--gold)";
   const h = el("div", "sec", "Which game is this?"); h.style.marginTop = "0"; b.appendChild(h);
   b.appendChild(el("div", "kv", "Program: " + g.exe + ". The app took it for “" + g.name + "”."));
@@ -942,7 +942,6 @@ const UNDO_FIX = {
   vrr: ["Turn off variable refresh rate for windowed games", "Windows can use G-SYNC / FreeSync for games in a window. On some monitors that causes flicker or changing brightness."],
   power: ["Use Windows' High performance power plan", "Stops the processor and devices slowing down to save power, which can cause stutter and short freezes. Uses more electricity; many laptops don't have this plan."],
 };
-const FIX_TOKEN = { fso: "fullscreen optimizations", gpu: "high-performance graphics", admin: "administrator", dpi: "DPI scaling", autohdr: "Auto HDR", winopt: "windowed optimizations", win8: "Windows 8 compatibility", win7: "Windows 7 compatibility", dvr: "background recording", gamebar: "Game Bar", xboxbtn: "Xbox button", gamemode: "Game Mode", vrr: "variable refresh", power: "power plan" };
 /* (owner 12-11, queue Q007) a crash soon after a change in Game settings says so, with Put back: the file as it was
    before the change (the backup Game settings made just before saving). Changes in the 3 hours before the crash. */
 function settingsChangeCard(r) {
@@ -1249,7 +1248,8 @@ if (store.get("aiNet", null) === null) { let used = false; try { for (let i = 0;
 const netOn = () => store.get("aiNet", !CFG.share) !== false; window.agNet = netOn;
 const netMark = () => { try { if (window.agVault) window.agVault.set("agnet.off", netOn() ? "" : "1"); } catch (e) {} };      // the Windows side reads it too
 netMark();
-const aiShown = () => aiProv() !== "off" && (netOn() || aiProv() === "local"); window.agAiShown = aiShown;
+const LOCAL_P = new Set(["local"]);          // answers on this PC: works with the internet off too
+const aiShown = () => aiProv() !== "off" && (netOn() || LOCAL_P.has(aiProv())); window.agAiShown = aiShown;
 const PROVS = { off: "Off", claude: "Claude", openrouter: "OpenRouter", other: "the other service", local: "the local AI model" };
 function aiProv() {
   let p = store.get("aiProv", "");
@@ -1260,7 +1260,6 @@ function aiProv() {
 const aiWho = () => (aiProv() === "local" ? "The local AI model" : aiProv() === "srv" ? "Claude" : aiProv() === "claude" ? "Claude" : aiProv() !== "other" && aiProv() !== "openrouter" ? PROVS[aiProv()] : aiProv() === "openrouter" ? "OpenRouter (" + (store.get("aiOrModel", "") || "no model") + ")" : "The other service");
 window.agAiWho = () => (aiProv() === "local" ? "the local AI" : aiProv() === "openrouter" || aiProv() === "other" ? String(store.get(aiProv() === "openrouter" ? "aiOrModel" : "aiOtherModel", "") || "the AI") : "Claude");
 const keyOf = (k) => String(store.get(k, "") || "").trim();
-const aiLocalOn = () => aiShown() && aiProv() === "local";
 const hasClaude = () => aiShown() && (aiProv() === "claude" && !!keyOf("aiKey"));
 function aiReady() {
   if (!aiShown()) return false;
@@ -1329,9 +1328,12 @@ async function explain() {
 }
 
 /* ---------------------------------------------------------------- Settings */
+// Keep alive also opens the app when you sign in to Windows: Start with Windows is then on, and locked, so the two never say something different
+function startupLock() { const k = $("pKeep"), c = $("oStartup"); if (!k || !c || k.dataset.v === undefined) return; c.checked = k.checked || !!(ST.settings || {}).startup; c.disabled = k.checked; }
 function drawSettings() {
   const s = ST.settings || {};
   for (const [id, k] of [["oAuto", "auto"], ["oStartup", "startup"], ["oNotify", "notify"], ["oNormal", "keepNormal"], ["oCovers", "covers"]]) { $(id).checked = !!s[k]; $(id).onchange = guard(async () => { if (k === "covers") ARTC.clear(); await N.settings({ [k]: $(id).checked }); refresh(); }); }
+  startupLock();
   const chips = (box, key, opts) => { box.textContent = ""; for (const [val, label] of opts) { const b = el("button", s[key] === val ? "on" : "", label); b.type = "button"; b.onclick = guard(async () => { await N.settings({ [key]: val }); refresh(); }); box.appendChild(b); } };
   chips($("oInterval"), "interval", [[1000, "1 s"], [2000, "2 s"], [5000, "5 s"]]); chips($("oKeep"), "keep", [[10, "10"], [25, "25"], [50, "50"], [100, "100"]]); chips($("oSpace"), "space", [[1024, "1 GB"], [2048, "2 GB"], [5120, "5 GB"], [10240, "10 GB"], [0, "No limit"]]);
 }
@@ -1346,7 +1348,7 @@ function netStops() {
   L.push("Not stopped by this: Watch my internet keeps checking your connection (its own switch under PC and internet), and Check for updates keeps its own switches under Updates");
   return L;
 }
-const aiStops = () => ["✨ Explain on a crash report, and Explain each report by itself", "✨ Ask about it on the PC tab", "✨ Ask AI about this game on the Games tab", "Find fixes (asks the AI, with a web search)", "Nothing is sent to any AI; the internet features without AI keep working", "Still works: everything else in the app"];
+const aiStops = () => ["✨ Explain on a crash report, and Explain each report by itself", "✨ Ask about it on the PC tab", "✨ Look it up, on a program in the processor and memory lists", "✨ Ask AI about this game on the Games tab", "Find fixes (asks the AI, with a web search)", "Nothing is sent to any AI; the internet features without AI keep working", "Still works: everything else in the app"];
 function offAsk(title, list) {
   return new Promise((res) => {
     const o = el("div", "agoff"); o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
@@ -1363,7 +1365,7 @@ function drawAi() {
   const p = aiProv();
   const n = netOn(); $("netOn").checked = n;
   $("netHint").textContent = n ? "On: the features listed on the right can go online, only when they say so." : "Off: nothing in this app goes online by itself; only On this PC (Ollama) can still answer ✨.";
-  for (const r of document.querySelectorAll('#aiProvs input[name="aiProv"]')) { const lab = r.closest("label"); if (lab) lab.style.opacity = !n && !["off", "local"].includes(r.value) ? ".45" : ""; }
+  for (const r of document.querySelectorAll('#aiProvs input[name="aiProv"]')) { const lab = r.closest("label"); if (lab) lab.style.opacity = !n && r.value !== "off" && !LOCAL_P.has(r.value) ? ".45" : ""; }
   $("netList").textContent = ""; for (const x of netStops()) $("netList").appendChild(el("li", null, x));
   $("aiList").textContent = ""; for (const x of aiStops().slice(0, -2)) $("aiList").appendChild(el("li", null, x));
   { const tr = $("aiTest").closest(".row"); if (tr) tr.hidden = p === "off"; const au = $("aiAuto").closest("label"); if (au) au.hidden = p === "off"; }
@@ -1523,6 +1525,6 @@ window.__agBack = () => { if (!$("viewer").hidden) { $("viewBack").click(); retu
   ["wheel", "touchmove", "keydown"].forEach((ev) => addEventListener(ev, () => { hold = 0; }, { passive: true }));      // the group you clicked stays marked until you scroll by yourself again
   addEventListener("mousedown", (e) => { if (!e.target.closest("#setRail")) hold = 0; }, { passive: true });
   new MutationObserver(soon).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "style", "class"] });
-  document.addEventListener("click", (e) => { if (e.target.closest('#tabs [data-tab="set"]')) soon(); });
+  document.addEventListener("click", (e) => { if (e.target.closest('[data-tab="set"]')) soon(); });
   window.setRailBuild = build; soon();
 })();

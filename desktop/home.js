@@ -90,6 +90,32 @@ exports.setup = function () {
   if (use) { try { app.setPath("userData", use); } catch {} }
   return use;
 };
+/* The taskbar icon (12-27). The first time an app shows a notice, Electron
+ * writes a Start menu entry for it that points at the program unpacked in the Temp folder, and Windows takes the app's
+ * taskbar icon from that entry. An update unpacks somewhere else and the old folder goes: a blank icon, and an entry that
+ * starts nothing. So at every start (and a little later, when this run made the entry) it points at the .exe you keep. */
+function ownEntries() {
+  try {
+    const exe = require("./self").portable(); if (process.platform !== "win32" || !app.isPackaged || !exe) return 0;
+    return exports.fixEntries([path.join(app.getPath("appData"), "Microsoft", "Windows", "Start Menu", "Programs"),
+      path.join(app.getPath("appData"), "Microsoft", "Internet Explorer", "Quick Launch", "User Pinned", "TaskBar")], process.execPath, exe, app.getPath("temp"));
+  } catch { return 0; }
+}
+exports.fixEntries = (dirs, unpacked, exe, temp) => {      // only entries that start this very program from the Temp folder
+  const { shell } = require("electron"), low = (p) => path.resolve(p).toLowerCase(); let n = 0;
+  for (const d of dirs) {
+    let es = []; try { es = fs.readdirSync(d).filter((f) => /\.lnk$/i.test(f)); } catch {}
+    for (const f of es) {
+      try {
+        const l = shell.readShortcutLink(path.join(d, f)); if (!l.target) continue;
+        if (path.basename(l.target).toLowerCase() !== path.basename(unpacked).toLowerCase() || !(low(l.target) === low(unpacked) || low(l.target).startsWith(low(temp) + path.sep))) continue;
+        if (shell.writeShortcutLink(path.join(d, f), "update", { target: exe, cwd: path.dirname(exe), icon: exe, iconIndex: 0 })) n++;
+      } catch {}
+    }
+  }
+  return n;
+};
+if (process.platform === "win32") app.whenReady().then(() => { ownEntries(); for (const s of [20, 120, 900]) { const t = setTimeout(ownEntries, s * 1000); if (t.unref) t.unref(); } }).catch(() => {});
 exports.dir = dir;                // C:\Users\<you>\aGolden\<app>
 exports.base = base;              // C:\Users\<you>\aGolden
 exports.name = appName;

@@ -194,6 +194,7 @@ function pageScript(ui) {
  * extend("folder", async (value, sender) => answer) answers window.trayOpt({ __x: "folder", v: value }). */
 const EXT = {};
 exports.extend = (key, fn) => { EXT[key] = fn; };
+EXT.win = (v, sender) => { try { return require("./frame").act(v, sender); } catch { return null; } };      // the app's own window frame (frame.js); an app without it keeps Windows' bar
 // "This app's folder": C:\Users\<you>\aGolden\<app> (~/aGolden/<app>), where it keeps everything (Settings, Files, bin),
 // wherever its .exe / AppImage sits; none while it isn't built
 function appDir() {
@@ -202,6 +203,7 @@ function appDir() {
 }
 EXT.appdir = async (v) => {
   const d = appDir(); if (!d) return { dir: "" };
+  if (v !== "open" && exeSame(path.dirname(startExe() || path.join(d, "x")), d)) return { dir: "" };      // the program is in this very folder: "Where the app is" shows it already (owner 12-25: "these 2 seem redundant")
   if (v === "open") { try { await require("electron").shell.openPath(d); } catch {} }
   return { dir: d };
 };
@@ -310,7 +312,7 @@ function placement(w, fileName) {
 }
 
 /* Keeps this app's icon next to the clock instead of hidden under the ^ after an update. Windows remembers each
-   tray icon by the program's path; the portable .exe now always unpacks to the same folder (unpackDirName), and any
+   tray icon by the program's path; the portable .exe unpacks to the same folder for every version (ag-afterpack.js), and any
    entry Windows still made for this program is set to "shown" (HKCU\Control Panel\NotifyIconSettings, IsPromoted). */
 function keepIconShown() {
   if (process.platform !== "win32") return;

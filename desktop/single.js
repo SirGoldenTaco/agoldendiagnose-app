@@ -61,7 +61,7 @@ exports.claim = function (app, name, opts) {
     try { fs.unlinkSync(quitFile(app)); } catch (e) { }
     try { fs.watchFile(quitFile(app), { interval: 400 }, (cur) => { if (!cur.mtimeMs) return; try { fs.unlinkSync(quitFile(app)); } catch (e) { } try { app.emit("ag-quit-asked"); } catch (e) { } app.quit(); }); } catch (e) { }
     try { fs.watchFile(raiseFile(app), { interval: 400 }, (cur) => { if (!cur.mtimeMs) return; try { fs.unlinkSync(raiseFile(app)); } catch (e) { } raise(app); }); } catch (e) { }
-    const write = () => { try { fs.mkdirSync(path.dirname(pidFile(app)), { recursive: true }); fs.writeFileSync(pidFile(app), JSON.stringify({ pid: process.pid, exe: path.basename(process.execPath).toLowerCase(), at: Date.now() })); } catch (e) { } };
+    const write = () => { try { fs.mkdirSync(path.dirname(pidFile(app)), { recursive: true }); fs.writeFileSync(pidFile(app), JSON.stringify({ pid: process.pid, exe: path.basename(process.execPath).toLowerCase(), ver: app.getVersion(), at: Date.now() })); } catch (e) { } };
     write(); app.whenReady().then(write);
     app.on("will-quit", () => { try { const j = JSON.parse(fs.readFileSync(pidFile(app), "utf8")); if (j.pid === process.pid) fs.unlinkSync(pidFile(app)); } catch (e) { } });
     return true;
@@ -80,9 +80,12 @@ exports.claim = function (app, name, opts) {
   app.whenReady().then(async () => {
     const { dialog, BrowserWindow } = require("electron");
     const owner = new BrowserWindow({ show: false, alwaysOnTop: true, skipTaskbar: true, width: 1, height: 1 });
+    // which version is open, and in the title which one this file is: someone who opens a new version while the old one
+    // still runs sees at once why the old one stays (a copy from before this note has no version in it)
+    const ver = (v) => typeof v === "string" && /^\d+(\.\d+)+$/.test(v) ? " " + v : "", open = (otherCopy(app).other || {}).ver;
     const r = await require("./agdialog").box(null, {
-      type: "info", title: name, noLink: true, defaultId: 0, cancelId: 2,
-      message: tt("{1} is already open.", name),
+      type: "info", title: name + ver(app.getVersion()), noLink: true, defaultId: 0, cancelId: 2,
+      message: tt("{1} is already open.", name + ver(open)),
       detail: tt("Only one copy can run at a time. Close the other one first (it may be in the system tray, next to the clock), or force it to close and open this one."),
       buttons: [tt("Show the open one"), tt("Force close it and open this one"), tt("Cancel")],
     });

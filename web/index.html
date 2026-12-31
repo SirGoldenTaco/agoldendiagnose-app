@@ -25,6 +25,7 @@
   .tg i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--dim,#9aa1ad);transition:transform .15s,background .15s}
   .tg input:checked+i{background:rgba(227,179,65,.35)}
   .tg input:checked+i::after{transform:translateX(20px);background:var(--gold)}
+  .tg input:disabled{cursor:default} .tg input:disabled+i{opacity:.5}
   .sec{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);margin:16px 2px 6px}
   .chips{display:flex;gap:6px;flex-wrap:wrap}
   .chips button{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:500;padding:6px 11px;font-size:13.5px;border-radius:999px}
@@ -247,6 +248,8 @@
   .pctile.prow canvas.spark{margin:0;padding:0;width:100%;height:26px;display:block}
   .pbar{height:9px;border-radius:5px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;border-radius:5px}
   .prow .c4,.prow .c5{font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}.prow small.c4,.prow small.c5{color:var(--dim)}
+  .pverd{display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:12px;border:1px solid var(--v);background:color-mix(in srgb,var(--v) 10%,var(--card2));white-space:normal;margin-bottom:12px}.pverd>i{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 22px/1 system-ui,sans-serif;color:var(--v);border:2px solid var(--v)}.pverd>div{min-width:0;overflow-wrap:anywhere}.pverdw{font-size:22px;line-height:1.2;color:var(--v)}.pverd span{display:block;margin-top:2px}
+  .pverd.small{padding:9px 12px;gap:10px;margin-bottom:6px;border-color:var(--line);background:var(--card2)}.pverd.small>i{width:24px;height:24px;font-size:13px}.pverdh{display:flex;gap:4px 10px;align-items:baseline;flex-wrap:wrap}.pverd.small .pverdw{font-size:14px}.pverdl{margin-bottom:10px}
   .pst{display:flex;gap:7px;align-items:center;font-size:13px;font-weight:600;min-width:0}.pst span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pst i{width:9px;height:9px;border-radius:50%;background:var(--good);flex:none}.pst small{color:var(--dim);font-weight:400;white-space:nowrap;flex:none}.pst.s-warn i{background:#e3b341}.pst.past span{font-weight:400;color:var(--dim)}.pst small.was{color:#e3b341;font-weight:600}.pst.s-bad i{background:var(--bad)}
   .pk3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;align-items:stretch}
   .pkl,.pkr{display:flex;flex-direction:column;gap:12px;min-width:0}.pkl>.card,.pkr>.card,.pk2>.card{margin:0!important;min-width:0}
@@ -423,7 +426,8 @@
   /* a list of names and values: several short columns, never one line across the window */
   .topcol{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:0 28px;align-content:start}
   .topcol .lbl{grid-column:1/-1}
-  .toprow{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:14px}.toprow .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.toprow .v{color:var(--dim);white-space:nowrap}
+  .toprow{display:flex;justify-content:space-between;gap:10px;padding:3px 6px;margin:0 -6px;font-size:14px;width:calc(100% + 12px);background:none;border:0;border-radius:6px;color:inherit;font-family:inherit;font-weight:400;text-align:left;cursor:pointer;min-height:0}.toprow:hover{background:color-mix(in srgb,var(--text) 8%,transparent)}.topfoot{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:8px}#pcDetTop{margin-top:10px}
+  .toprow .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.toprow .c{color:var(--dim);font-size:12px;white-space:nowrap;margin-right:auto;align-self:center}.toprow .v{color:var(--dim);white-space:nowrap}
   .b-bad{color:var(--bad);border-color:rgba(255,123,114,.5)}.b-warn{color:var(--gold);border-color:rgba(227,179,65,.5)}.b-ok{color:var(--good);border-color:rgba(86,211,100,.4)}
   .inc{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:6px;background:var(--card2)}
   .inc.s-bad{border-left-color:var(--bad)}.inc.s-warn{border-left-color:var(--gold)}.inc.open{background:rgba(255,123,114,.08)}
@@ -432,6 +436,7 @@
   .hrow{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}.hrow:last-child{border-bottom:0}
   .hrow .t{flex:1;min-width:0}.hrow .t small{display:block;color:var(--dim);font-size:12px}.hrow .t p{margin:4px 0 0;line-height:1.5;color:var(--dim);overflow-wrap:anywhere}.hrow .t p.tip{color:var(--text)}
   .hrow .badge{flex:none;min-width:62px;text-align:center}
+  .fwrow{cursor:pointer;flex-direction:row!important;gap:10px!important}.fwrow>input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--gold)}.fwrow .fwpath{overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace}.fwbar{margin:4px 0}.fwbar .lbl2{margin:0}.fwlist{max-height:420px;overflow:auto}#pcFw{margin-top:12px}#pcFw .okbox{margin-top:12px}
   .okbox{margin-top:8px}.okbox summary{cursor:pointer;color:var(--dim);padding:6px 0}
   #pcHead.is-bad{border-color:rgba(255,123,114,.6)}
   @container (max-width:520px){ #pcDrives>.drv{grid-template-columns:1fr auto} .drv{grid-template-columns:1fr auto}.drv .bar{grid-column:1/-1;order:3} .inc summary small{margin-left:0;flex:1 1 100%} .hrow{flex-direction:column;gap:4px} }
@@ -494,7 +499,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
 .agth{display:inline-flex;border:1px solid var(--line,#2c3038);border-radius:8px;overflow:hidden;flex:0 0 auto}
 .agth>button{background:transparent!important;color:var(--text,var(--fg,#eceef2))!important;border:0!important;border-radius:0!important;margin:0!important;padding:7px 13px!important;font:inherit;font-size:14px!important;font-weight:600;cursor:pointer;min-width:0;width:auto!important;box-shadow:none!important}
 .agth>button+button{border-left:1px solid var(--line,#2c3038)!important}
-.agth>button.on{background:var(--gold,var(--accent,#e3b341))!important;color:var(--gold-ink,var(--ink,var(--on-accent,#1b1503)))!important}
+.agth>button.on{background:var(--gold,var(--accent,#e3b341))!important;color:var(--gold-ink,var(--on-accent,#1b1503))!important}
 </style>
 <script id="ag-std-js">
 /* Back (the phone's Back button, the Esc key): close the inner screen that's open,
@@ -575,7 +580,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
 </script>
 <!-- languages: every text of the app comes from one file per language (lang/<code>.json, plus the shared
      parts in lang/kit/<code>.json), so a new language is one new file. Same block, in <head>.
-     The English text is the key: {"Settings": "Réglages", "{1} min ago": "il y a {1} min"}. Text on the page is
+     The English text is the key: {"Settings": "Paramètres", "{1} min ago": "il y a {1} min"}. Text on the page is
      swapped as it appears (nothing to change in the app's code); {1} {2}… stand for the parts that change (numbers,
      names). Code that makes text outside the page (pop-ups, files) uses agI18n.t("…", a, b).
      The language: what you picked in Settings → Language or the Start setup, else the same as Windows / the phone, else
@@ -806,6 +811,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     </div>
     <div class="card" id="pcIncCard"><div id="pcInc"></div></div>
   </div>
+  <div class="card" id="pcFw" data-ag-nocols hidden></div>
 </section>
 
 <section id="tab-set" hidden>
@@ -845,7 +851,6 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   </div>
   <div class="card" id="aiNetCard">
     <div class="sec" style="margin-top:0">AI/Internet</div>
-    <div class="kv" style="margin-bottom:8px">Set up in this app. <b>Internet</b>: off (it asks first and lists what stops), nothing in this app goes online by itself. <b>AI</b>: who answers ✨, starting with Off; with Internet off only On this PC can still answer.</div>
     <div class="sw" id="netRow"><div class="t">Internet<small id="netHint"></small></div><label class="tg"><input type="checkbox" id="netOn"><i></i></label></div>
     <!-- public copies only: everything about AI stays out of sight (and nothing is sent to an AI) until this is on -->
     <div class="sw" id="aiShowRow" hidden><div class="t">Show AI features<small>Off: nothing about AI shows anywhere in the app, and nothing is ever sent to an AI. On: the AI settings below appear, each one still off until you turn it on.</small></div><label class="tg"><input type="checkbox" id="aiShow"><i></i></label></div>
@@ -1033,21 +1038,26 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     if (on) { d.style.fontSize = "15px"; var nm = d.children[1], nw = nm ? nm.offsetWidth : 0; fs = nw && nw + 32 > w ? Math.max(12, Math.floor(15 * (w - 32) / nw)) + "px" : "15px"; }
     if (d.style.fontSize !== fs) d.style.fontSize = fs;
   }
-  function place(d) {                       // into the window's corner, whatever column the page itself is laid out in
+  function place(b) {                       // into the window's corner, whatever column the page itself is laid out in
+    // with the app's own frame (kit/frame.html) the row itself is fixed at the top; what is placed in the page is its spacer
+    var fr = window.agFrame && agFrame.space && agFrame.space.isConnected, d = fr ? agFrame.space : b, X = fr ? 0 : 10, Y = fr ? 0 : 14;
+    if (fr && b.nextElementSibling !== d) b.parentNode.insertBefore(d, b.nextSibling);
     // the row is as wide as the window; the app's text size (page zoom) is undone here, or it runs off the right edge
     var z = 1, e; for (e = d.parentNode; e && e.nodeType === 1; e = e.parentNode) z *= parseFloat(getComputedStyle(e).zoom) || 1;
     // the text size for sizes in vw elsewhere (vw grows with the page zoom: 42vw at 200% text was 84% of the window)
     var rt = document.documentElement; if (rt.style.getPropertyValue("--agz") !== String(z)) rt.style.setProperty("--agz", String(z));
     // the screen's width, not the page's: a page that grew wider made this wider again, and at 200% text the old 200 px
     // floor alone was wider than a small phone
-    var w = Math.max(120, (document.documentElement.clientWidth || window.innerWidth) / z - 20);
-    d.style.width = w + "px"; narrow(d, w);
+    var w = Math.max(120, (document.documentElement.clientWidth || window.innerWidth) / z - 2 * X);
+    if (fr) b.style.width = w + "px";
+    d.style.width = w + "px"; narrow(b, w - (fr ? 154 : 0));
+    if (fr) { fit(b); lone(b); agFrame.draw(); var bh = Math.max(b.offsetHeight, Math.round(agFrame.h / z)) + "px"; if (d.style.height !== bh) d.style.height = bh; }
     d.style.marginLeft = "0"; d.style.marginTop = "0";
     var r = d.getBoundingClientRect(), top = r.top + (window.scrollY || 0);
     // how far one pixel of margin moves it on screen: not 1 when the text size isn't 100% (the row then slid off to the left)
     d.style.marginLeft = "-100px"; var k = (r.left - d.getBoundingClientRect().left) / 100; if (!(k > 0.2 && k < 5)) k = 1;
-    d.style.marginLeft = ((10 - r.left) / k) + "px"; d.style.marginTop = ((14 - top) / k) + "px";
-    fit(d); lone(d);
+    d.style.marginLeft = ((X - r.left) / k) + "px"; d.style.marginTop = ((Y - top) / k) + "px";
+    if (!fr) { fit(b); lone(b); }
   }
   /* One row (owner 12-17, top bar pick A): when the name, the tabs and the right-hand part don't fit on one line (big text,
      a smaller window), the row first gets class agS (an app shortens its own things there: a card meter shows just its
@@ -1057,7 +1067,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   function items(d) {
     var out = [], c, k, q;
     for (c = d.firstElementChild; c; c = c.nextElementSibling) {
-      if (c.classList.contains("agdiv")) continue;
+      if (c.classList.contains("agdiv") || c.hasAttribute("data-agx")) continue;
       var L = c.classList.contains("agr") || c.classList.contains("ag-intop") ? c.children : [c];
       for (k = 0; k < L.length; k++) { q = L[k].getBoundingClientRect(); if (q.width && q.height) out.push(q); }
     }
@@ -1068,7 +1078,11 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     for (var i = 0; i < L.length; i++) { if (L[i].bottom < lo) lo = L[i].bottom; if (L[i].top > hi) hi = L[i].top; }
     return hi < lo - 1;
   }
+  /* with the app's own frame (kit/frame.html), what doesn't fit in one row becomes two: the name and the buttons on the
+     right beside the window buttons, the menu under them (words first, icons when those don't fit) */
+  function side(d) { var a = d.querySelector(".agr"), n = d.children[0]; if (!a || !a.offsetHeight) return true; return a.getBoundingClientRect().top < n.getBoundingClientRect().bottom - 2; }
   function fit(d) {
+    var own = !!window.agFrame; if (own) d.removeAttribute("data-agw");
     var B = d.querySelectorAll(".agr button[data-agkind], .agr .ag-settab"), i, w;
     for (i = 0; i < B.length; i++) { w = B[i].textContent.replace(/\s+/g, " ").replace(/^\u2699\s*/, "").trim(); if (!B[i].title || B[i].getAttribute("data-agtip") !== null) { B[i].title = w; B[i].setAttribute("data-agtip", ""); } }
     var was = (d.classList.contains("agS") ? "S" : "") + (d.classList.contains("agI") ? "I" : "");
@@ -1076,6 +1090,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     var now = "";
     if (!oneRow(d)) { d.classList.add("agS"); now = "S"; if (!oneRow(d)) { d.classList.add("agI"); now = "SI";
       if (!oneRow(d)) { d.classList.remove("agS", "agI"); now = ""; } } }      // still two rows: it may as well keep its words
+    if (own && !now && !oneRow(d)) { d.setAttribute("data-agw", ""); if (!side(d)) { d.classList.add("agS"); now = "S"; if (!side(d)) { d.classList.add("agI"); now = "SI"; } } }      // a very small window: icons on their own line
     if (now !== was) try { d.dispatchEvent(new CustomEvent("agfit", { detail: now })); } catch (e) {}
   }
   /* the line after the platform name only means something with a tab or a button after it on the same line: when the
@@ -1180,6 +1195,9 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       }
     }
   }
+  /* "<app> 2.5 is available (you have 2.4)." is a sentence about another version, in any language: it stays whole, and the
+     version you have is the one between the brackets ("<app> 2.4 · ..." is the app's own version line, not this) */
+  function told(t) { var m = new RegExp("^" + NAME + "\\s+v?\\d+(?:\\.\\d+)+\\s*[^\\s\\d.·].*[(（][^()（）]*?(\\d+(?:\\.\\d+)+)[^()（）]*[)）]\\D*$").exec(t); return m ? m[1] : ""; }
   function scan(d) {
     var L = document.querySelectorAll("h1"), i, e, m, t;
     for (i = 0; i < L.length; i++) { e = L[i];    // the page's own copy of the name, when it is nothing but the name
@@ -1194,12 +1212,13 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       m = re.exec(t); rest = m ? m[2] : "";
       if (!m && /^(foot|verTop|ver|version)$/.test(e.id)) { m = /^v(?:ersion)?\s*(\d+(?:\.\d+)+)$/i.exec(t); rest = ""; }
       if (!m) continue;
-      ver = m[1].replace(/^(\d+\.\d+)\.0$/, "$1");   // 2.0.0 -> 2.0, 2.0 stays 2.0
+      if (told(t)) { ver = told(t); continue; }
+      ver = m[1];
       if (rest) { e.textContent = rest.charAt(0).toUpperCase() + rest.slice(1); if (e.style.display === "none") { e.style.display = ""; if (e.parentNode && e.parentNode.style) e.parentNode.style.display = ""; } }
       else { e.style.display = "none"; e.setAttribute("data-agver", "1"); par = e.parentNode; if (par && par !== document.body && par.children.length === 1 && !par.textContent.replace(e.textContent, "").trim()) { par.style.display = "none"; par.setAttribute("data-agverp", "1"); } } }
     var V = document.querySelectorAll("[data-agver]");
     for (i = 0; i < V.length; i++) { e = V[i]; t = e.textContent.trim();
-      if (!t || re.test(t) || /^v(?:ersion)?\s*\d+(?:\.\d+)+$/i.test(t)) continue;
+      if (!t || (re.test(t) && !told(t)) || /^v(?:ersion)?\s*\d+(?:\.\d+)+$/i.test(t)) continue;
       e.style.display = ""; e.removeAttribute("data-agver"); par = e.parentNode;
       if (par && par.hasAttribute && par.hasAttribute("data-agverp")) { par.style.display = ""; par.removeAttribute("data-agverp"); } }
     if (ver) { var av = d.querySelector(".agv"); if (av.textContent !== "v" + ver) av.textContent = "v" + ver; if (av.style.display) av.style.display = ""; }   // only when it changed: a rewrite each time woke the Settings sections, which woke this again (endless redraw, flicker)
@@ -1235,7 +1254,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
         "#agname.agN{gap:4px 6px!important}#agname.agN .agdiv{display:none!important}#agname.agN .agr{gap:6px!important}#agname.agN .agr button{padding:5px 9px!important;font-size:12px!important}#agname.agN>.ag-intop{margin-left:0!important}#agname.agN>.ag-intop>button{padding:5px 9px!important;font-size:12px!important}"; }
     d.style.cssText = "display:flex;align-items:center;flex-wrap:wrap;gap:8px;box-sizing:border-box;padding-right:10px;padding:0 0 10px;font:800 18px/1.2 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.1px;color:#f3ecdc;position:relative;z-index:2";
     var m = /^(a)(Golden)(.*)$/.exec(NAME) || ["", NAME, "", ""];
-    d.innerHTML = '<img alt="" width="24" height="24" style="border-radius:6px;display:block"><span>' + m[1] + '<span class="agg" style="color:#e3b341">' + m[2] + '</span>' + m[3] + '</span>' +
+    d.innerHTML = '<img alt="" width="24" height="24" style="border-radius:6px;display:block"><span data-no-t>' + m[1] + '<span class="agg" style="color:#e3b341">' + m[2] + '</span>' + m[3] + '</span>' +
       '<span class="agv" style="display:none;font-size:12px;font-weight:700;color:#e3b341;border:1px solid rgba(227,179,65,.45);border-radius:999px;padding:2px 8px"></span>' +
       '<span class="agb" style="display:none;font-size:10.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:inherit;opacity:.6"></span>' +    // the build's tag (home.js), only in the owner's own builds
       '<span style="font-size:12px;font-weight:600;color:inherit;opacity:.7">' + PLAT + '</span>' +
@@ -1279,8 +1298,8 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   var FR = /^fr/i.test(document.documentElement.lang || "");
   var APP = (document.querySelector("script[data-agname]") || { getAttribute: function () { return document.title; } }).getAttribute("data-agname") || document.title || "";
   var T = FR ? { h: "Configuration de départ", run: "Refaire la configuration de départ", runWhy: "Passe en revue tous les réglages, un groupe à la fois.", skip: "Passer la configuration", back: "Retour", next: "Suivant", done: "Terminer",
-      welcome: "Bienvenue dans ", upnext: "Ensuite", upd: "Si vous venez de mettre l'app à jour, vos réglages sont gardés tels quels : ces écrans les montrent comme ils sont maintenant.", hello: "Quelques écrans passent en revue tous les réglages, un groupe à la fois. Changez ce que vous voulez, ou laissez tout comme c'est : rien ne change si vous ne le changez pas.", again: "Vous pourrez refaire cette configuration en tout temps : Réglages → Configuration de départ.",
-      step: "Étape {1} sur {2}", of: "sur", end: "Tout est prêt", endWhy: "Vos choix sont enregistrés. Tout se change plus tard dans Réglages.", start: "Commencer",
+      welcome: "Bienvenue dans ", upnext: "Ensuite", upd: "Si vous venez de mettre l'app à jour, vos réglages sont gardés tels quels : ces écrans les montrent comme ils sont maintenant.", hello: "Quelques écrans passent en revue tous les réglages, un groupe à la fois. Changez ce que vous voulez, ou laissez tout comme c'est : rien ne change si vous ne le changez pas.", again: "Vous pourrez refaire cette configuration en tout temps : Paramètres → Configuration de départ.",
+      step: "Étape {1} sur {2}", of: "sur", end: "Tout est prêt", endWhy: "Vos choix sont enregistrés. Tout se change plus tard dans Paramètres.", start: "Commencer",
       fast: "Tout est déjà réglé sur des choix sensés.", fastWhy: "Voici ce qui est activé en ce moment. Gardez tout, ou appuyez sur Modifier pour ajuster un groupe.", keep: "Tout garder et commencer", change: "Modifier", shut: "Fermer", on: "activé", off: "désactivé", lang: "Langue",
       hello2: "Changez ce que vous voulez, ou laissez tout comme c'est : rien ne change si vous ne le changez pas.", swOn: "{1} sur {2} interrupteurs activés dans ce groupe", hi: "Bienvenue", begin: "C'est parti", langWhy: "La langue dans laquelle l'app s'affiche.", theme: "Thème", changed: "Ce que vous avez changé · {1}", nochange: "Rien n'a changé pour l'instant : tout reste comme avant.", undo: "Annuler",
       look: "Voici à quoi l'app ressemblera", lookWhy: "Suit vos choix au fur et à mesure : thème, taille du texte, langue, la barre aGoldenHub.", leave: "changez ce que vous voulez, ou laissez tel quel",
@@ -1306,7 +1325,6 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   var icon = function (k, z) { var n = document.createElementNS("http://www.w3.org/2000/svg", "svg"); n.setAttribute("viewBox", "0 0 24 24"); n.setAttribute("width", z); n.setAttribute("height", z); n.setAttribute("fill", "none"); n.setAttribute("stroke", "currentColor"); n.setAttribute("stroke-width", "1.8"); n.setAttribute("stroke-linecap", "round"); n.setAttribute("stroke-linejoin", "round"); n.style.flex = "none"; n.innerHTML = ICO[k] || ICO.gear; return n; };
   var iconFor = function (s) { if (s.k === "lang") return "chat"; if (s.k === "welcome") return "play"; if (s.k === "end") return "flag"; var t = String(s.t || "");
     return /ai|internet|ia\b/i.test(t) ? "globe" : /window|fen[eê]tre/i.test(t) ? "win" : /display|affichage/i.test(t) ? "mon" : /language|langue/i.test(t) ? "chat" : /agoldenhub/i.test(t) ? "grid" : /update|mise/i.test(t) ? "dl" : /privacy|confidential/i.test(t) ? "eye" : /sav|folder|fichier|enregistr/i.test(t) ? "folder" : /shar|partag/i.test(t) ? "share" : /download|t[eé]l[eé]charg/i.test(t) ? "dl" : /search|find|look|cherch/i.test(t) ? "eye" : /timeline|uninstall|d[eé]sinstall|split|space/i.test(t) ? "tools" : /sync|account|compte|sign/i.test(t) ? "sync" : /coin|pi[eè]ce/i.test(t) ? "coin" : /time.s up|alarm|alarme|notif|remind|rappel/i.test(t) ? "bell" : /timer|minuteur|clock|log|journal|history|historique|backup|report/i.test(t) ? "clock" : /server|serveur/i.test(t) ? "server" : /tool|outil|ffmpeg|engine/i.test(t) ? "tools" : /sound|son\b|audio|music|musique|noise|bruit|speaker|play/i.test(t) ? "sound" : /key|shortcut|hotkey|raccourci|touche/i.test(t) ? "key" : /protect|watch|block|bloqu|scan|guard/i.test(t) ? "shield" : /video|vid[eé]o|record|capture|gif|picture|image|player/i.test(t) ? "media" : /editor|[eé]diteur|text|texte|template|mod[eè]le/i.test(t) ? "edit" : /game|jeu|controller|manette|steam/i.test(t) ? "game" : "gear"; };
-  var langName = function () { var I = window.agI18n; if (!I) return ""; return I.chosen && I.chosen !== "auto" ? ((I.langs.filter(function (l) { return l.code === I.chosen; })[0] || {}).name || I.chosen) : I.systemName(); };
   var done = function () { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return true; } };
   var setDone = function () { try { localStorage.setItem(KEY, "1"); } catch (e) {} };
   /* The first open (and the one after an update): the app's own screen never shows before the start setup. Its content
@@ -1792,7 +1810,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
         var rr = document.createElement("div"); rr.className = "agj-ring";
         if (s.k === "g") { var cs = chipsOf(list[s.i]).filter(function (c) { return c.sw; }), on = cs.filter(function (c) { return c.on; }).length;
           if (cs.length) { rr.appendChild(ring(88, on, cs.length, T.on)); var t = document.createElement("small"); t.textContent = T.swOn.replace("{1}", on).replace("{2}", cs.length); rr.appendChild(t); } }
-        else { rr.appendChild(ring(88, cur + 1, S.length, T.of)); var t2 = document.createElement("small"); t2.textContent = stepOf(cur + 1, S.length); rr.appendChild(t2); }
+        else { rr.appendChild(ring(88, cur + 1, S.length, T.of + " " + S.length)); var t2 = document.createElement("small"); t2.textContent = stepOf(cur + 1, S.length); rr.appendChild(t2); }
         if (rr.children.length) side.appendChild(rr);
         var ch = changes();
         if (s.k !== "end") { var cc = document.createElement("div"); cc.className = "agl-chg"; var hh = document.createElement("b"); hh.textContent = ch.length ? T.changed.replace("{1}", ch.length) : T.nochange; cc.appendChild(hh);
@@ -1958,7 +1976,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
      a card is moved only when it's really out of place, and changes the blocks make themselves never wake them up again
      (no endless re-placing, no flicker). Same code in the three blocks: whichever loads first defines it. */
   var AGB = window.agBottom || (window.agBottom = (function () {
-    var IDS = ["ag-setup-card", "ag-hubcard", "ag-logs", "ag-upd", "ag-danger"], OWN = "#ag-setup-card,#ag-hubcard,#ag-logs,#ag-upd,#ag-danger,#ag-lang-card";
+    var IDS = ["ag-setup-card", "ag-hubcard", "ag-report", "ag-logs", "ag-upd", "ag-danger"], OWN = "#ag-setup-card,#ag-hubcard,#ag-report,#ag-logs,#ag-upd,#ag-danger,#ag-lang-card";
     // the app's Display card (text size, theme) comes right above them
     function display(root) {
       var H = ".sec,h3.set-h", d = root.querySelector("#textsize-slot,.agts,#ag-theme"); while (d && d.parentNode !== root) d = d.parentNode;
@@ -2125,6 +2143,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
         "#ag-danger .agd-b{background:#8b1a1a!important;color:#fff!important;border:1px solid #b02a2a!important;border-radius:6px!important;padding:8px 14px!important;font:600 14px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif!important;cursor:pointer!important;min-width:270px!important;min-height:0!important;width:auto!important;margin:0!important}" +
         "#ag-danger .agd-b:hover{background:#a32020!important}#ag-danger .agd-b:disabled{opacity:.5!important;cursor:default!important}" +
         "#ag-danger .agd-b.agd-armed{background:#c62828!important}#ag-danger .agd-m{font-size:13px!important;min-height:1em;margin-top:6px!important;color:#e05252!important}" +
+        "html[data-agtheme=light] #ag-danger .agd-head.agd-head,html[data-agtheme=light] #ag-danger .agd-head.agd-head:is(:hover,:active,:focus),html[data-agtheme=light] #ag-danger .agd-m.agd-m{color:#a32020!important}" +      // the red of the dark look is too pale on white (12-24)
         "@media (max-width:520px){#ag-danger .agd-b{min-width:0!important;width:100%!important}}";
       document.head.appendChild(st);
     }
@@ -2170,7 +2189,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
      a card is moved only when it's really out of place, and changes the blocks make themselves never wake them up again
      (no endless re-placing, no flicker). Same code in the three blocks: whichever loads first defines it. */
   var AGB = window.agBottom || (window.agBottom = (function () {
-    var IDS = ["ag-setup-card", "ag-hubcard", "ag-logs", "ag-upd", "ag-danger"], OWN = "#ag-setup-card,#ag-hubcard,#ag-logs,#ag-upd,#ag-danger,#ag-lang-card";
+    var IDS = ["ag-setup-card", "ag-hubcard", "ag-report", "ag-logs", "ag-upd", "ag-danger"], OWN = "#ag-setup-card,#ag-hubcard,#ag-report,#ag-logs,#ag-upd,#ag-danger,#ag-lang-card";
     // the app's Display card (text size, theme) comes right above them
     function display(root) {
       var H = ".sec,h3.set-h", d = root.querySelector("#textsize-slot,.agts,#ag-theme"); while (d && d.parentNode !== root) d = d.parentNode;
@@ -2584,7 +2603,7 @@ if (!window.AGUP) window.AGUP = (function () {
     ask(""); back(false); head("Updating…", ""); var d = line("dl", "now", "Downloading the update…"); d.querySelector(".ubar i").style.width = "3%"; var bgb = o.querySelector('[data-u="bg"]'); if (bgb) bgb.hidden = false;
     lastInstall = undefined; inInstall = true;
     try { if (window.agUpdInstall) await window.agUpdInstall(); else await origInstall.call(window); } catch (e) {} finally { inInstall = false; busy = false; } { var bgb2 = o.querySelector('[data-u="bg"]'); if (bgb2) bgb2.hidden = true; }
-    var wasBg = !!(pill && !pill.hidden); fromBg(!(lastInstall && lastInstall.ok));   // in the background: back on screen only when something went wrong
+    fromBg(!(lastInstall && lastInstall.ok));   // in the background: back on screen only when something went wrong
     if (lastInstall && lastInstall.ok) { line("dl", "ok", "Downloaded"); line("inst", "now", "Installing. The app reopens in a moment."); head("Updating…", ""); return; }
     if (lastInstall === undefined) { line("dl", "ok", "Not installed", "You can update later with Check for updates."); head("Update available", "", "ask"); ask('<button type="button" class="small" data-u="go">Update now</button><button type="button" class="ghost small" data-u="later">Later</button>'); return; }
     line("dl", "bad", "Couldn't install the update", said()); head("Something went wrong", "", "bad"); ask('<button type="button" class="small" data-u="go">Try again</button>'); back(true); var U1 = g("updUI"); problem([{ step: "Installing " + ((U1 && U1.latest) || "the update"), ver: (U1 && U1.current) || "", msg: [said(), lastInstall && lastInstall.error].filter(Boolean).join(" · ") }]);
@@ -2740,7 +2759,7 @@ if (!window.AGUP) window.AGUP = (function () {
      a card is moved only when it's really out of place, and changes the blocks make themselves never wake them up again
      (no endless re-placing, no flicker). Same code in the three blocks: whichever loads first defines it. */
   var AGB = window.agBottom || (window.agBottom = (function () {
-    var IDS = ["ag-setup-card", "ag-hubcard", "ag-logs", "ag-upd", "ag-danger"], OWN = "#ag-setup-card,#ag-hubcard,#ag-logs,#ag-upd,#ag-danger,#ag-lang-card";
+    var IDS = ["ag-setup-card", "ag-hubcard", "ag-report", "ag-logs", "ag-upd", "ag-danger"], OWN = "#ag-setup-card,#ag-hubcard,#ag-report,#ag-logs,#ag-upd,#ag-danger,#ag-lang-card";
     // the app's Display card (text size, theme) comes right above them
     function display(root) {
       var H = ".sec,h3.set-h", d = root.querySelector("#textsize-slot,.agts,#ag-theme"); while (d && d.parentNode !== root) d = d.parentNode;
@@ -3093,7 +3112,7 @@ details.card>summary::marker{content:""}
      shows or hides the bar). Not in aGoldenHub itself. data-agbar="settings" on this script: only the Settings card. -->
 <script id="ag-hubbar">
 (function () {
-  var HUB = "https://github.com/SirGoldenTaco/agoldenhub-public", HUBICON = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFQwiGw8AAADZqU7nuFp3WSVxVSPovGAQDQn1x2YsIxJGNhppUymQczm1k0p/fwDEmUZiTCXgrUyRbCyjfTjMmDs9MBiHajN/AACmgTyxjUbxwV7kqUT/0WxdRh5XRSJVVQBmTCHTm0HfslngqEP1uUZVAABhSR98Yi+EYimBYCibfkK+izfZoT7Xo0H/fwDnpz///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANQubeAAAAQHRSTlP+/wD//5ym//7///3///8C//j/bv8t//8C////Hf/n/wPdKf8iGQPi/56k/zcpJwIgAQAAAAAAAAAAAAAAAAAAuQZNFQAAAbdJREFUeNqllYmSoyAQhrtBHWzUBB2TyTX3nnPs7vu/3DZgEI2ardq/KhHwo7sF/AXB+iMWtbJ/4BufTTqj5sOTYC9ffmjCGZH+eRSPFlyJ5ydUMCuFpmUION5TNNyHigbNUdwxmOEENkAxY1C0Wk1AA1jplmtsqKslDhsK9BdqGEz9KL1VTnvNJBS+UxXd3LQH96fc6SQJweSdTkahL/IMosxvvHKNUIZOOQ/eXAWTGPSdZBrs5EGvKTD5P3C7DG7zF9d8uQB5iQ8eO5RIqKXvHeQGRhEBdGEK1gMfQUIqnAwBwih12F7mmOw3fhHkny0nnI9hauP04M4/YLHb7wr0mYcPc37o0kahyrWryxphnUivhB+Uul6yHkcEDKDUANsw6/vFgscgVgHcX0ase5DW57bscsegjCL+KwhlSF2qHoQRuOE1jWcNQbhNZG1lV4RXtbYl17VRMEoNtL11Kjd+n3acYqfPL3vqDEDF73rwAdpQGHMG8KwXrAx6S/nKJnWVtCZ1J45GLZPq/lWsrJG232Ae5Tv379ZIBfvu70zTHEg6exW/gtm3TZpNKm3aYPbd9+HK5+MvENYcLGtLvkcAAAAASUVORK5CYII=", APPS = [{"n":"aGoldenTimer","en":"Timers and coin flips","fr":"Minuteries et pile ou face","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUbFQ0iGw8AAAAuJRPot1d3WSVxVSMQDQnXqVBJORv2x2VrVCmJazOvikJYRiPFm0p/fwC7k0bhrk2ifjrzwVyRbCyYeDk+MBdiSyLMmDt7YjDdsFbrvmFYQx5/AACcfkCwhzxOPiDkqURVVQBmTCHTm0HgqEP1uUb/0WtVAABhSR+EYimBYCi+izfZoT7Xo0H/fwDnpz///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACyXdFoAAAAQHRSTlP+/wD//5ym/v/9////////Av////9u///yLf////MC////HQPdKSIZ/wPinqQ3KScCIAEAAAAAAAAAAAAAAAAAmWro7QAAAjBJREFUeNqFlYeWqjAQhidMNBUikWrXu7u31/d/uDsBZIOiO4cTwuTLFMoPJGT/kqe2CgP0k9/l4oGVv3oSwunzd4XsgaH6cUk+BXCVvL4wAQ9NsKYlCCjeS+R+DxU5m0tyIHDJpthk0ruXBCatElMOswynpFAt1VjiNC04rR1M02NJ4ILdlCe1ljeFskUEjksoJUaXQ5EjOPjRHHPO86MJZQIM5C0IzFLeL90hLRNnBbMgKMJ27mjt0e2oo4zvsCcjsOO2epee+8tzqjWX+RxITWhuqJfOAAzfyXoocgqmmmcBY92BkHGdzoDk5xsBhECaEs9AbDjtvAdTnTPMKBhYC9hN8xByClKF28IIpSk5VBUNmVbCFNu+mwgUDafSoTLAqIaMgakAaskbcQtuCkd1Geo7PJluwtAVmzvQFjkL4DblZOk2gCwv7FxEFlqXRBErQ8NsLqLhEjtQcqXCSCBKbm5AoOdMS6AobVFVBZ0UhG3q7qWgHtYUw45G8dfU1R0Ycu8FVuvBKhT7kLkn44jMcYeYjoZIjuu3EINCSZ/j+EUKzL0cP9AOHJeM985c4xvnvRm3TUAQjfQ+t5lSmc29l8270MSpA1mf6H57KT3d8VMdCdKiE4BYoZQ9OSndyapYpzoBeFUxKARgXWM4R84gKV9JpJ6I3rXEAxySSyOek2L/lqyCkLbf4DFKK/ufQUgT0t2/S4WPQFTLt+TPKPZtuVjO2qJsR7Ef/g8f/D7+AxlNHwdW8+5RAAAAAElFTkSuQmCC"},{"n":"aGoldenFinder","en":"Finds the biggest, sharpest copy of a picture","fr":"Trouve la copie la plus grande et nette d'une image","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFQwiGxAAAAAPDAhsVistJBN3WSVxVSTTp0/5yGSYdzn+1W1jTSTstlJ/fwCmhkNINxo9MRmshjyGajNYRSL3wlyOaivJlTzDmkpVVQB8YzGdfkC8lUjirk1dRh5gSR9lTCHYoT3cp0Trq0TssUPrvmD/43Z/AAB/f3+BYSiBYCiegEKgfTu6iDbXnEHbpz3fsVbsrT/hpUP//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADatgj8AAAAQHRSTlP+/gD+//+cpv/////8/wL//P//////biz/A//////o494lIRoa//8CAp2i//84Jx3/HCIBAAAAAAAAAAAAAAAAVrdrfQAAAe5JREFUeNqFlYmaqyAMhUGIgkrFunabfebeWe467/9uk+BKrZ3TftbibyAhHlmA+twF17ShA+tO7utwRfXvjmT08/hqga8I7Ns/Ihkemjsu2KoETxuE2CZ4uptG57Gm0fRPsGG7IOLnyDnOIwSDB+vmFZ3GG8YBumYbXGMN7ibZKe9JlvcDLiTUCIZ0KmSiE9RLO4Dqhf7rRFJMHvYgF1KrjCQHsMwO74dMaSm4W+QUMROzvFlZyP2+sFnig5xAL3FQidZJcfgW5Pz4bPQ+XoJ6AMGJ5Uo/XwSHiBOnjolcTM3y1uULMy7nqihbLOw8a9qZ2YY7DutcCgrig3IbD7IdR1WaNnuYuqwqPUhZpYCB3xVjMtUxJcl0/1cB2JFbgLroF8kpHAe+BlYxLgjog+AZ54OFqwPvwGXnjk2BIPYgwh44FMwHeWYsyG6NPZdmsABjURilWgXtBIqPqmvcCUyrwiKHkjOQxSZ1xZhFNNv+IZHqKlgac3IB1cm0fB1krNiOKhmlS4DwwN45PB/BzXf9cVxG9Cj8bg3pZEoHhs4ALjoUuB5JSzebM4B7e9nKzi2FTOqK6XWKgh9oe4+34jopbh7IzdBIb9k6ildufgU/yZp3wVNkYQ0EG/1HZDD7pg6jiwrrZjT7/v3wzevjCx/qHcfe9G6ZAAAAAElFTkSuQmCC"},{"n":"aGoldenConverter","en":"Converts any file into another type","fr":"Convertit n'importe quel fichier dans un autre format","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUbFg0iGw8AAAArIhJ3WSVxVSMRDQnWqE/puFd/fwCFaTP4x2NZRiNJOBqZeTtxWSuRbCxhSyPMmDvrvmD3xF6oh0N/AADInEehfTrcslrkqURdRh5VVQBmTCF+ZjTTm0HgqEP1uUb/0WpVAABhSR+EYimBYCi+izeigD+3kknZoT7Xo0H/fwDnpz///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADeLQRkAAAAQHRSTlP+/wD/nKb9//8C////+v//bvIt////Av///x3nA93/KSIZ/wPinqQ3//8pJwIgAQAAAAAAAAAAAAAAAAAAAAAADv+YagAAAbxJREFUeNqF1YmSoyAQBuCGVpqAt3GSyeycuzN77/s/3nZjxnhAQlVISj4bgvoLmts/fbXtpIPxx+8mS7Tm1yhBvl7fS1SJhuXHSX8RuNPPj8pAshnVdoyA6z3ODl9KzQ62J33HMFcRtqAqZ6i70sTdRZqy4zU2uHawkdgwzNTa1QgrqbIZ/BwzrkeFS8mLnOA08uTvEVazx+CT7+1QtdPsKYi9t/3bm6ca4nCaqbD9fTWQ98Os5Bpyj1D0vEZ01g+QglDwyhBaQtkj68fZYxXpJ28M1wy984RxCMWehIQPd7QvIA6drwCnBj+8S8CKR8ZyUjCct4UgcC9wnFjgPgXPIwrHPyHnRa8M7zXNHh0kW8QgKMCDdUZmLUPhgVQcyiZTa6RWKBX89jYL8mjJ8dX5nPRy4y4gT66O1h4qRxRqzh6vJWQJ9cFay5AQ5g/sCnIVg4U7Etl64Ua4yAUl0XCw9So6tjBsE9VGRaBapw22myjKQgBcSahzUoQAeC5vQ4mUrxxSN6WE1J0+tea6NA8veidB2n2DNOWRh+8SpJpz929eYgpimb/oP1PYd02WR1vWdFPYn98PN14f/wGn4xM0vmAQlAAAAABJRU5ErkJggg=="},{"n":"aGoldenGIF","en":"Smooth, small GIFs from videos and links","fr":"Des GIF fluides et légers à partir de vidéos et de liens","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUbFg0iGw8AAAB3WSVxVSMwJhTquVgQDQmsiELywV1/fwDTp09HNxq7lUjDmkr1xGE9MBl7YjCZeDqRbCzesljMmDtyWiykgT1/AABiSSDkqURdRh5VVQBmTCGhfz3Tm0HgqEP1uUZVAABXRSNhSR+EYimBYCiLbja+izfZoT7Xo0H/fwDnpz//02j//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADni5ImAAAAQHRSTlP+/wCcpv///f//Av/7////////bv8t//8C4h3nA93/KSIZA//inqT/NyknAiD/AQAAAAAAAAAAAAAAAAAAAAAAyh4ntwAAAZJJREFUeNqdlel2gyAQhWfQAQ2oTaxma5bue9//8TqIVaMQz+n9EQW/DMMwXkGwfsRVLewPuJuPMgqofHck2Mv9syEMiMzLTtxZcCFOB1QQlMJtxRBwvMNgug81mNzuxIbBGD3YBYoxg6Iyys/1pDIV51hSiOtJKhmMMMh1JEYD0F+dLskODNXx3+DFYRBdA9tsyFPwi6WBbqyISbIn3ww59ghEqOUtS2qDmBUJYOLGOY4j6lQWRZF+r4DyIkFM7Dgt9BjEPM3qJesRKXOgtsN6spm8WLkzJ8xSCxYZ+jbDEXlRVxkHSp1nuQH0gbyqfAVqQZmmqR9UgNrGzeTa7lqvj0fygDKr66WWHLcFk2Z+UvBcWnUgMOhvilo3suknTMPahvW1GZATtE3hbn1n3ff5X48MGiO++ioM/j6JGOAcCOOlJ5gX9MuzGb+ixgDUHKYaAziZedBaygOblJpPcQMbsduq66Tan8XCGmn1BGGUn+zfrJEK9t2v2FAIJBOfxWdn9lUZxV5FZdWZfft9mPl8/AKmlRRdDlSHjQAAAABJRU5ErkJggg=="},{"n":"aGoldenSpecs","en":"A full spec report of your device","fr":"Un rapport complet sur votre appareil","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFQwAAAAiGw/ntlYOCwdWRCExJhN3WSVxVSNHNxvVp01tVyv0xWS5k0h/fwBiTCSti0WYdzjHm0eRbCzeslimgTvMmDvovWH91G49MRl9YzF/AACEZzFMPSBZRB7kqUTir07wwF5VVQBmTCHTm0HgqEP1uUZVAABhSR+EYimBYCiegkS+izfZoT7Xo0H/fwDnpz///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACBYrxbAAAAQHRSTlP+AP///v//nKb9/////wL4////bv//Lf////8C///vHf//A90pIhkD4p6k/zcpJwIgAQAAAAAAAAAAAAAAAAAA/JCBSwAAAjJJREFUeNqFlYl24yAMRbEEcgATr3H2bdrOvv7/z41EUhsnTftOHHJeroUQWFYZ61/2rubypS4/frf5A7W/LqSS4fM3S/BAZL8fs08CzrPnJ9DqoTSUPUOK4z2NbhprdMtjtmVwBmkAEDoOiTdjMOvtOC9YULRWypIiO7La9pxjS8O02qy8rpZAxQ/tV/sxLLUM5jCAyjMYCqKi0ruVUUOekCegpF8KuIzgJoIwJDmA0fSrDYWltUVFdeHVQCagWMbhEju+roPbv5IJqLVWrriRY/8mIhhfeiwqk6gqOjYNJCAoKwGwMOnWGTZY62nE0vtNh0btLdgoUubcbbwv4S5HcmcDGOwZWZyfKRxI6hOQqqoKyBG9IR9llMEusE0TcN1JGJQcQYLIZaLl6KaORNYx2NQUWA2nZtCtiW7rSFcwRLAKJoKW7Sm4lllk1Vqm1voytRN3OjXVdb2QiL5MFuMWbNNdecChVVjZuAZsBLwvD3CMncMDn21eVpSAO7bhPkeOqNMtfCtHxZtWOlykh2KBzrAd75oeswZPmOiE4VL5CSgPqA3OuYY/TRxcsMPjFcHkaHn0sHBc+ho2mJ65KciPK5aaQXK19miTLpBOfVmogHAFkxLksQHosSOg0XWjyO10eRpBHRvAc3onyTniAeIwaSlfuEm90/ReU9yqbXYs9fukPrxkc2mk/Vf1GOV/Dj+lkWbcd//OLD0Cyc5esj9Ds+/bfPam8rYfmv31/fDB6+M/OowfjAb6GfAAAAAASUVORK5CYII="},{"n":"aGoldenCapture","en":"Screenshots and screen recordings","fr":"Captures et enregistrements d'écran","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFQ0jGw8AAAArIhJ3WSVxVSPotlXUqlQQDQjGmUX2x2VwWCqFaTN/fwBINxmOczu3kkh8YC2RbCyxjEL/1W3MmDtZRyRiSyL1wl1/AADcsVk9MRhbRR7kqUTgrU1VVQBmTCGWekCshTvTm0Hdt2DgqEP1uUZVAABhSR+EYimBYCi+izfZoT7Xo0H/fwDnpz/lu2H//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADmmAT8AAAAQHRSTlP+/wD/nKb///7/////Avv///9u//8t/+3/Av//7x3/A93//yn/IhkD4p6kNyknAiD/AQAAAAAAAAAAAAAAAAAAQNCxewAAAe5JREFUeNqFlYmWoyAQRQvLQAEGjUtMZ5tep3v2mf//uSlATdoleefEUHrPgyqhhIT1L7mptb9AHPwq0wWVPyMJ/u/rN4diQei+n5IvHlwnL4+CYFEk2oYhYL/Hq9sXq6ub7Sl5YHAlptRnVqwYTBpH9xzJNbzGEjsEWWIg+zgISwbTGDy9Kq9tR8I2hK95NEkHEP8aU9emzimC9FT72OxFt8gB3Jsiy/NsqCf6SBs1AZXJaJwMZfMgoGBD7H8CIV8AOyfEztmDOAKFqjfxqS2UKmwEs3rsyOXIQx5YmJ1hFT4CzLlcI0egYFgYKZWS0lTBkmC8xi5Tu5PKItq93Fm4vMopWEhp6YBkpaxugaikQqcU8kDjLAhX4F4d7oFQSdmSO1xNDfOg5ZS3AltO3C6AfXkkT6r50pdnAm4zBF9izturilHmxqDQO0thY9tK68qGrU52p8cgarmh8aagTOo432cQhp3YD+ZBS0B0OVw8HjnGc6bPz3azsf0xBPTR83kCCqXOPlteaAjZTPp9NJkaMh3kun0FxxhnsZBpaADUvZrLge8bQvdiKDSAF3ejlV21lHduUndJ36QeklNLt0k6viVr30ibD1hG+cnxh2+kCffdPyuHSyC61Vvye2j2TZmuZpWWzdDsu+/Dnc/Hf1OdGXMlscxCAAAAAElFTkSuQmCC"},{"n":"aGoldenNoise","en":"Long brown, pink or white noise files that loop","fr":"De longs fichiers de bruit brun, rose ou blanc en boucle","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUbFg0iGw8AAAB3WSVxVSNxWSsyJxQPDAiVdjnEm0q6lEisiELPpU98Yi+HajJ/fwBiTCVJOBqngz2RbCxYRSLMmDt/AADdsVjkqUQ9MBhdRh5VVQBmTCGgfjzTm0HgqEP1uUbkuFxVAABhSR+EYimBYCi+izfZoT7Xo0H/fwDnpz///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAhse+AAAAQHRSTlP+/wCcpv///v////////8C+Pv/bv8tAv8d/+cD3f8pIhn/A+KepDcpJwIgAQAAAAAAAAAAAAAAAAAAAAAAAAAAPtcSJwAAAbhJREFUeNqF1Yl2qyAQBuABhWGTgEuT7u1d2ru8//t1UI/GCnFOTpKDXwCB/AKn+s9v1im9wfTlT1cVqvucJKSPt19RskLJ+PvCHxM88ZcnhlAsZGEgBNTf01Xz2tVVY7jwO4I1y7ANZTVBPkTMu1ViHGiOnSy5VcqOYMWKbpGsuoL51VkmucDt4smtzEJCYDyyuakAgYEyAEYBExJycGK9TRAJInsX9KtZ7qA4M1RWBKOkdAGlSEN8gyC1ROFiUJbKm8YJFt/lHuL9uRdCe62sopdptDDCZaDqnXCNboyy7QSpTxfsdyjPwgndaE/weYZaaOF20I3QJEhD+1tQJ9isUNyG9gDSzVCrIOjbK7i/GUDpaHlo6ARbb2lxxuXZ7fW44EHH4NtngoZ6YzELaRchOEDfhtD6e6n7cQszkDYhKga+RbR0zFwP6794C6et9C2A9fMxK8F0gqQEbJvx4K4XRrgNhhEQhs1AGQibjCjPsVDVGAB4xHAMgJd4DFOk/KCQOpQppO74JeBtiQ+v/JSCdPgJZUpXHj5SkHLK3X91lCUoY/3K/y5hP3RVna2qG5awn58PB4+PL8KEF78nW4aZAAAAAElFTkSuQmCC"},{"n":"aGoldenMeme","en":"Memes from popular templates or your own pictures","fr":"Des mèmes à partir de modèles connus ou de vos images","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFQwjGw8AAAAQDAiGaTJrVit3WSXvuVNxVSORczgvJRP/1W1jTCNGNhp/fwD8y2PYqU6fgEL5xFtaRyKRbCzMmDt+Yi1YQx5/AACkhUTmu2LkqUQ7MBhVVQBmTCGafkHTm0HKn0rgqEP1uUb/4HJVAABhSR+EYimBYCi+izfZoT7Xo0HbsFb/fwDnpz///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACtB0UfAAAAQHRSTlP+/wD+//+c/6b////7/AL//////24t//MC//8d/wPd/yn/Ihn/A+KepDcpJ/8CIAEAAAAAAAAAAAAAAAAAAAAAaO89+QAAAa5JREFUeNqNlQl7gyAMhhMQ0VRaNo9eu+97///fLYDt1ILb9/RBhLckrcknCNa3mNXSDRAm702eUPMWSHCX+2dDmBCZl724dOBS3FyhhKQkVi1DwOddDZZ/jxosVnuxYbDAKTOlsWBQtKaPKyPqd0zLOTYUbkhFRAGlhsHcny/r3SKiXe1JzI8g7Vbb8kTb1Y76JAOIUi228iRLkNuFkjgBM0BzfTbQtUHIImAJUD4M83twK1EQKRuJMAXi+OFhFFxxjkhEfqB+CtkqDvKWMUDkRn+XAgnUh1WIyloFsyeCMrUDa6MA50Pzh0P7ySyIo8KMgeeZdDsXhz/xIoQ+T4Gke7nwKKcgHECETmtrte58bA9CFORffGvtrQrzFAjSdx0/Ez+BGFjpjKu3G9ZExzWb6cqX+Bjk7+uBOEYCBBo3wvTE0Fu6jLVCqesxCGRt2WUTdaW1oZmL33ZdWx2RXYfGzr0ByGAAdXWi+rDnDODmn5byyCY1Y3rQp7iBjdhXcp6U6zuxdEbaPkEa5Z31qzNSwb77VRhKgWSKO/F5NPu2yYuo8qY9mn3/fvjj9fEDKmIeKVriYfgAAAAASUVORK5CYII="},{"n":"aGoldenReaction","en":"Finds the perfect reaction GIF or picture","fr":"Trouve le GIF ou l'image de réaction parfaite","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUbFg8jHBJvUyItJBQAAAD//3LtuFJIOR3/4lVvVymnhkHEmkhaSCT/9Vb9zWWGaDCVdDU8MBnTpUywiDwMCwr1wVqmei/irElhTCX/AAB/fwBaRB5hSR58Yi7nqD3/0mhVVQCacSy3kUXpqkL//wB+XSadcy2jfTf/fwD///9LPSB/AACYbyqQayqvgjLDkj3ds1jssEL//43//6oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABHUgPVAAAAQHRSTlP+/9b/AAr+/hL////+D/////////3/iP//AQL9+f8u/wOv/y4Bvo3/AgL/ApW5g/r/KgkDAAAAAAAAAAAAAAAA+gdz7wAAAetJREFUeNqNlIlyozAQREeMkAISIAuDAV+xs9kkm+z9//+2I3GY2IC3q1wW8NQzQ4kGTnqkXzij7jEHzmvOf5fPwZzKJ86/eJC//dghzAp3Zegdm/Ak17CgNZ6SpoZHXi5zjix5A/ywG3PsohG5PVDpEuGu8CuBz8NVZOKxMnkhgzcIg26t7fGYjnVM99DXD8IBxF9pXOmxMpFGg2MygOZoqOt+Lr+oUstuQKYKCasokugGlrSgP3fvBrQCMbZKrQjAMy1oRzwFKrFi6OTAbuHAtnjwMAYBc1v5d63t2W2YBWWRxoAMwaRFBfMgQ6M0I5BJlXtHMQMyR/n2/OxLIHEMWDfTMsi+ZbrjFkEmbSF0VzqfBDe+R9iLTBgP4uTU2IORMCJrHWGvphxtWxrPhZUe1MZEOA8yrNqpMkHKu+M/An3jvjPw7zwSKqrywrSWA8iot3436zZW1Lm1eOVIB0Ko7CKd03Do61ydcMAXcVHxYgR9B9IqvAHBnetBervZGGOJZrfg52+5UkLYfWR6xz/BVEq41426Qi2E6UAeXKVCnyesHZE6cODfe5HSkj5SnnbrO6TQkkLqlSzvkD+jD/4KdZOclkmQ35P32kVzUm6XonlbJhTibdgfyuB/wr5unK3Twyf5W/SoISv+DwFtIM7J4OulAAAAAElFTkSuQmCC"},{"n":"aGoldenEditor","en":"A video editor with a timeline and an export queue","fr":"Un montage vidéo avec ligne de temps et file d'exports","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFgwAAADmt1B5XCIiGw4yJxIODAj0yWTds1FZSSWPdDbCnUpTQRzEmTmzhi9HOBeJbC48MRjUqUmLaCaqVQC4l0ruwlxnTh1VAACjeyyuhzP/f3///1pwWii6kjn/605pUB55YSz80WpgTylqUCDOoT7gr0XjvGD//2YAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADRwKc4AAAAQHRSTlP+AP+l/v/+/////////1P/////igP//90DeP8CC///Ddf////X////CgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA3u6p+QAAAYVJREFUeNqVlQl2gyAQQAEZUFGIGkxjszTd73/CjoipC0bznwaUn1EcGQlF9vQhbpi47klX0QKV/qVefKH6DThZgMOnRgXFV3o0QpBFhDBHlMieavNAc6rRdE/o9bDioXm44qU1rIugUaym8xBuG8+oQjEanyKJslYlZPz3aCTyDiul9d2wKFqwhbLk4v9wJhaJ46MQyvLEU8zFQkr53u4xRmwPOoqpKBLJWCxrxupCKWAemYiZiI45lzgIA7GeiSRrFbGbiCwjczFmtwv+DMU4KPasRIQm70i5suD7eQOBB96mAgBfYaVcO0zNQHQnu0GlCPgU9uooIvTgPfroEIgIlsUexn4s8HOK3HggM3WfNkyINDx1BFJYsyGG75w4m7XIRh4rnLgLimV/j3EZtxFb5iK+rvdo3yX7AnJOWzPwwCHzmDzPcBwKwC24FPr2chGEb1hcpGncGuSLYr9gMSHTtR6FCkCopFXPlJRNRer0TNnbWkjXS/PBl+bVYn+i96/Cls/HH7C4F0cNTidOAAAAAElFTkSuQmCC"},{"n":"aGoldenDiagnose","en":"Finds out why your games crash","fr":"Trouve pourquoi vos jeux plantent","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFQ0iGw8AAADsulh3WSVxVSQtJBMRDQluVyuFajNGNxqWdzrTp1BVQyH0wV1/fwD/0WmsiELEm0r8y2WOaiu7lEjJlTxVVQA9MRjdsVddRh5gSR9lTCFiSSB4YDGohD3YoT3cp0Trq0TssUN/AAB/f3+BYSiBYCi6iDbXnEHbpz3srT/hpUP//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADs5Wh/AAAAQHRSTlP+/gD/nKb//v///f////8C/////27/LAP//+jj3uP//yUhGhoCAp2iOCcdHCIBAAAAAAAAAAAAAAAAAAAAAAAA1rJMXAAAAcpJREFUeNqNlYd2qzAMhmUEMtiChJmke9zd9v1frzJ2WIHk/udgbPHhIQkBkejrEF3TzjXgOy9NvKHmryfB3d5+GVIbIvP7w5EgTfegNGxKq8dOINhF7w+jdTrXaH38F+3gECVqlZuQKhEwejV6nRtJbTrZY0Nb3EhSI2CsNrkBVfEEVNfAZAQHvwXNyAV46cNVEOCYip6e0kHUm+egAiqx3u/37gqqsSRPjqACcxJ7lmXWZmfJm2x6cjIjcd0e3f1kx7ibtmaazai0rVsFiqCUR0SldacXQ1tnWs2WZsyBCAyidPLCjcRV0uP50garPqgWq8JKi1VwVoW0ANk6IefYEnOFZT+2jGYBYtErhYpTLM3JDwu8ADnvRSCzYgrGD3NeLC2H8WmpIEfkozonot/sCOqsaMknBjGWymcFUFtkeuFw2b6BcPI0+NyU4fTTpDCM/OwjxyGKz4wVXWQPkLhiIbbnz2QKgqY8nSmnIewz0LF6vb8Etz7CAMJ/aLn0puK+AOhbmO4LwIu5DbqS4oqUvr3FH1L23u71dVLfvbpqJoX0HrZReXL3J/rpSvMhek8MbYFkkk9BzsW+a+JkVXHTDcU+/B9u/D6+AWmIGNCRkVXxAAAAAElFTkSuQmCC"},{"n":"aGoldenStorage","en":"What takes room on your drives, and cleaning it up","fr":"Ce qui prend de la place sur vos disques, et le ménage","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUbFw8iHBEAAAAqIxWYbi0NDArMlT2Ncjv0x2jlqkk6MSL/5XztuFiIaDDPmkOJdEHXpEtIOByZcC5rVSxFOSFVRSZpTiOqVQCkdzDCjDiwikP+1XOzhju4lk82LiB8ZznZmz1WQB6qVVWnfDW+iji1gjX/AAD/qlXkvGSdgkY8MR2Bb0C/ijfBizjamUHeu2b4w13aoEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACPN1IeAAAAQHRSTlP+/gD+yf7/////////+v/////I/////wOxef///////yX/A/98pgED/////4CCI///IwAAAAAAAAAAAAAAAAAAZ56bUAAAAjBJREFUeNqNlQt3qyAMx4MRhQ4c1kerta+77q57737/L3cTrFOr3dn/eIDKzxAgSSEg/Ql+lJ+GIPgbBIdqvQzDZbjklhVyH/KvdXXwCDD9bo94U0f73lpcPT2WIOGmJJSPT6sAVsEpG2CC1HYDNDsFKwg+LAw5EEDrkZ0BCfaDlj4d5RBDLM7qc7tH6I3K44nANQ443OVY3ym12XxmAxLXBIZiwC0Wi112JpCe+57EcAR6boEC8+JZERl/+ymGYMshcfwid4QWHdmC2K1M4I44L0Aitx2IA/BikDg/g1Cos8ov5AT0XLHdFkwmRu1/AMWLUcrQAOIvE09B4V3k+cw4ZzJA2BtTX05oDhS5JuX0hTVsUcwsvfN7hiyKMu5rY+ycj0IUde3J9nkhD4pZEGJjGriEq4BG66SLtiuw1ImOfQBRE2unS5gBvUkimwJpX0XDH31HxXVQiAedOB01TaRdoh/EfFD4sLWJixJS5JwVfZgNQU4W8i2NI6e1i+KUfBXdZkYWJYtawDRF8EN+cQ3KPL6/6HW/f+3GNpdjUGabu1ltfC73ICr1bOMrWWspJXAIylw5ORH77RQv3oMph/1YlAznXCYqHYNmOyk6qfnKZGK+wTVKButpnSoykDWD0heAyo900uVfL7KEifZ2KgIPlm3RLUcTJRHdOB+e/cdl761kL2w0K8s7KN+47HEh9YchZuTvsS2kXHYrmyLHzpSjQEltNSr24Q2Niv1v/j7+A9GNJQxNu0XbAAAAAElFTkSuQmCC"}], SHOW_DEFAULT = false;
+  var HUB = "https://github.com/SirGoldenTaco/agoldenhub-public", HUBICON = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFQwiGw8AAADZqU7nuFp3WSVxVSPovGD1x2YQDQksIxJGNhppUym1k0qQczl/fwDEmUZiTCXgrUyRbCyjfTjMmDuHajM9MBh/AADxwV6xjUamgTzkqUT/0WzgqEP1uUbTm0FdRh5XRSJVVQDfsllmTCH/fwBhSR/npz/Xo0HZoT58Yi///wBVAAC+izeEYimBYCibfkIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABj/JgKAAAAQHRSTlP+/wD//5ym///+//3///8C//j/bv8t//8C////Hf8iGSnn/wP/3QLiICcp/wEDN56k/wAAAAAAAAAAAAAAAAAAfIgGFQAAAblJREFUeNqllYmSoyAQhrtBHWnUBB2TyTXXzuw1x+6+/8ttAwbRqNmq/asSAT+6W8BfEKx3saiV/QPf+NGkM2p+ehLs5eGXJpwR6d9H8cWCK/H4igpmpdC0DAHHe42G+1DRoDmKOwYznMAGKGYMilarCWgAK91yjQ11tcRhQ4H+Qg2DqR+lP6XTXjMJhe+URTc37cH9KXc6SUIweaeTUeiLPIMo8xuvXCNUoVPNgzdXwSQGfSeZBjt50GsKTP4P3CyDm/zFNV8uQF7incd2FRJq6Xs7uYVRRABdmIL1zEeQkAonQ4AwSh22lzkm+41fBPlnywnnY5jaOD278w9YHPaHAn3m4cOcH7qyUah07fKyRlgn0ivhB6Wul6zHEQEDKDXAJsx6u1jwGMQygPvLiHUP0vrcll3uGJRRxH8FoQqpK9WDMAK3vKbxrCEIt4msreyK8KrWtuS6NgpGqYE2t07V1u/TgVMc9PllT50BqPhdDz5AWwpjzgAe9YKVQW8pH2xSV0lrUnfiaNQyqZ7uxcoaafsN5lG+8/RpjVSw737PNM2BpLN78TWYfduk2aTSpg1m330frnw+/gLV9hwsTkdkdgAAAABJRU5ErkJggg==", APPS = [{"n":"aGoldenTimer","en":"Timers and coin flips","fr":"Minuteries et pile ou face","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUbFQ0iGw8AAAAuJRPot1d3WSVxVSMQDQnXqVBJORv2x2WvikJrVCmJazNYRiPFm0q7k0Z/fwDhrk2ifjrzwVyYeDmRbCw+MBdiSyLMmDt7YjDdsFbrvmFYQx6whzx/AACcfkBOPiDkqUT1uUbTm0H/0WtmTCHgqENVVQDXo0FhSR/ZoT6BYCiEYilVAADnpz++izf/fwD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACQ/8W0AAAAQHRSTlP+/wD//5ym/v/9/////////wL/////bv/yLf////P/Av//HRkp/90iAyfiKaSeAyA3AgEAAAAAAAAAAAAAAAAA4f88IgAAAjFJREFUeNqFlYeWqyAQhgeHhCKIIdb05O7dvb29/8PdQY2LicnO8SAOH1Msv5CQ/Uue2ioM0E++VosHVn3vSQinTz8VsgeG6scl+RLAVfLyygQ8NMGaliCgeK+R+z1U5GwuyZHAJZtik0nvXhKYtEpMOcwynJJCtVRjhdO04LR2ME2PFYELdlOe1FreFMoWETguoZQYXQ5FjuDgR3PKOc9PJpQJMJC3IDBLeT93h7RMnBXMgqAI27mTtSe3o44yvsOejMCO2+pdeu4vz6nWXOZzIDWhuaFeOgMwfCfrocgpmGqeBYx1B0LGdToDkp9vBBACaUo8A7HhtPMeTHXOMKNgYC1gN81DyClIFW4LI5Sm5FCWNGRaCVNs+24iUDScSofSAKMaMgamBKglb8QtuCkc1WWo7/BkuglDV2zuQFvkLIDblJOl2wCyvLBzEVloXRJFrAwNs7mIhkvsQMmVCiOBKLm5AYGeMy2BorRFWRZ0UhC2qbuXgnpYUww7GsVfU1d3YMi9F1iuBytR7EPmnowjMscdYjoaIjmu30IMCiV9juMXKTD3cvxAO3BcMt47c41vnPdm3DYBQTTS+9xmSmU2914270ITpw5kfaD77aX0dMcPdSRIi04AYoVS9uCkdAerYp3qBOBFxaAQgHWN4Rw5g6T8IpF6InrXEo9wTC6NeE6K/VuyCkLafoPHKK3s/wQhTUh3fy8VPgJRLd+Sv6PYt9ViOWuLqh3Ffvg/fPD7+A/3pB8HtoLBVAAAAABJRU5ErkJggg=="},{"n":"aGoldenFinder","en":"Finds the biggest, sharpest copy of a picture","fr":"Trouve la copie la plus grande et nette d'une image","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFQwiGxAAAAAPDAhsVistJBN3WSVxVSTTp0/5yGT+1W2YdzljTSTstlJ/fwCmhkNINxo9MRmshjyGajP3wlxYRSKOaivDmkrJlTxVVQB8YzGdfkC8lUjirk3ssUP/43ZdRh7rq0RgSR9lTCHrvmDYoT3cp0Tbpz3srT/XnEF/f39/AAD//wDhpUO6iDaBYSiBYCjfsVagfTuegEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADL9JEoAAAAQHRSTlP+/gD+//+cpv/////8/wL//P//////bv8sA/////8a/+ga497/JSEdHCcCAgEiOJ2i////AAAAAAAAAAAAAAAA/CCFWgAAAe5JREFUeNqFlYmaqyAMhUGIgkrFunabfebeWe467/9uk+BKrZ3TftbibyAhHlmA+tgF17ShA+tOnutwRfVrRzL6uf9jga8I7N+fRDI8tI9csFUJnrYIsU1w8ziNzmNNo+mPYMN2QcTPkXOcRwgGL9bNKzqNN4wDdM22uMYa3E2yU96TLO8HXEioEQzpVMhYx6jbZgDVLf3XsaSYPOxBLqRWGUkOYJUdPg+Z0lJwt8gpYiZmebOqkPt9YbPYBzmBXuKgYq3j4vAtyPnxyeh9sgT1AIITy5V+uggOESdOHWO5mJrljcsXZlzOVVE1WNh51rQzsw13HNa5EhTEB+U2GWQ7jqo0bfYwdVWWepCySgEDvyvGZMpjSpLp/p8CsCO3AHXRL5JTOA58DSwTXBDQB8EzzgcLVwfegcvOHZsCQexBhD1wKJgP8sxYkN0aey7NYAEmojBKNQqaCRT/y65xJzAtC4scSs5AlpjUFWMW0Wz7h0Sqq2BlzMkFVCfT8HWQsWI7qmKULgHCA3vn8HwEN9/1x3EZ0aPwuzWkk6kcGDoDuOhQ4HokrdxszgCe7WUrO7cUMqkrptcpCt7R9u4fxHVS3L2Qm6GRPrB1FK/c/Q7eyJp3wU1kYQ0EG/1CZDD7tg6jiwrrdjT7/v3wzevjC6WsHccKKJvZAAAAAElFTkSuQmCC"},{"n":"aGoldenConverter","en":"Converts any file into another type","fr":"Convertit n'importe quel fichier dans un autre format","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUbFg0iGw8AAAArIhJ3WSVxVSMRDQnWqE/puFeFaTN/fwD4x2NZRiOZeTtJOBpxWSuRbCzMmDthSyPrvmD3xF6oh0N/AADInEfcslrkqUShfTpmTCH1uUbgqENdRh5+ZjRVVQDTm0H/0Wrnpz//fwBhSR+3kknXo0G+izfZoT7//wBVAACBYCiEYimigD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8GtWCAAAAQHRSTlP+/wD/nKb9////Av////r/bi3y////Av//Hf/dGSLn/wMp/yAC4v8nNykBA6Se/wAAAAAAAAAAAAAAAAAAAAAA979ifwAAAbxJREFUeNqF1YmSoyAQBuCGVhqCt3EyyeycuzN77/s/3nZjxnhAQlVISj4bgvoLmtsvfbXtpIPxx/cmS7Tm5yhBvr78rVAlGlZ/jvpF4E6/PigDyWZU1zICrvcwO3wpNTvYHfUdw1xF2IKqnKFuKxN3F2mqltfY4NrBRmLDMFNrVyOspMpm8HPMuB4VLiUvcoLTyLO/R1jNHoPPvrdD2U2zpyD23vZvb55qiMNppsL29+VA3g+zkmvIPULR8xrRWT9ACkLBK0PoCGWPrB9nj1WkD94Yrhl65wnjEIo9CQkf7mhfQBw6XwJODf55l4Alj4zlpGA4bwtB4F7gOLHAfQqeRxSOf0LOi14Z3muaPTpItohBUIAH64zMWoXCA6k4lE2mzkitUCr47W0W5MmS46vzOenlxl1AnlydrD2UjijUnD1eS8gS6oO1liEhzB/YFeQqBgt3IrL1wo1wkQtKouFg61V0bGHYJqqNikC1ThvsNlGUhQC4klDnpAgB8FrdhhIpvzmkbkoJqTt97Mx1aZ4e9U6CtH2HNOWRpx8SpJpz92teYQpilT/qb1PYt02WR1vWtFPYn98PN14f/wGm4hM0RDPbtwAAAABJRU5ErkJggg=="},{"n":"aGoldenGIF","en":"Smooth, small GIFs from videos and links","fr":"Des GIF fluides et légers à partir de vidéos et de liens","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUbFg0iGw8AAAB3WSVxVSMwJhTquVgQDQmsiELywV1/fwDTp09HNxq7lUjDmkr1xGE9MBl7YjCZeDqRbCzesljMmDtyWiykgT1/AADkqURiSSDTm0FmTCGhfz3gqEP1uUZVVQBdRh7npz/Xo0FhSR///wCEYilXRSPZoT6LbjZVAAC+izf/fwD/02iBYCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA53bfGAAAAQHRSTlP+/wCcpv///f//Av/7////////bv8t//8CHeIp3f8iGQPnICfiAZ7/Kf8DNwL/pAAAAAAAAAAAAAAAAAAAAAAABQ2nGAAAAZFJREFUeNqdlWt3gyAMhhM0oAV1rdPeu3X3+///eQvi1CrUc/Z+qIJPQwjxFQTrWVzVwv6Au3kso4DKN0eCvdy9GMKAyPxsxb0FF2J/QAVBKdxVDAHHOwym+1CDyd1WbBiM0YNdoBgzKCqj/FxPKlNxjiWFuJ6kksEIg1xHYjQA/dXpkuzAUB3/DV4cBtE1sM2GPAW/WBroxoqYJHvyzZBjj0CEWt6ypDaIWZEAJm6c4ziiTmVRFOn3CigvEsTEjtNCj0HM06xesl6RMgdqO6wnm8mLlTtzwiy1YJGhbzMckRd1lXGg1HmWG0AfyKvKd6AWlGma+kEFqG3cTK7trvX6eCQPKLO6XmrJcVswaeYnBc+lVQcCg/6mqHUjm37CNKxtWF+bATlB2xTu1nfWfZ//9cigMeKrr8Lg75OIAc6BMF56gnlBvzyb8StqDEDNYaoxgL2ZB62lfLBJqfkUN7AR2526TqrzSSyskVZPEEb5yfnTGqlg332IDYVAMvFJfHVmX5VR7FVUVp3Zt9+Hmc/HL2PlFF2vPsgMAAAAAElFTkSuQmCC"},{"n":"aGoldenSpecs","en":"A full spec report of your device","fr":"Un rapport complet sur votre appareil","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFQwAAAAiGw/ntlYOCwdWRCExJhN3WSVxVSNHNxvVp01tVyv0xWS5k0h/fwCti0ViTCSYdzjHm0fesliRbCzMmDumgTvovWH91G49MRl9YzGEZzF/AABMPSDir07kqUTwwF5ZRB71uUbgqENmTCHTm0FVVQBhSR//fwD//wCEYimBYCjXo0FVAACegkS+izfZoT7npz8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcH6PkAAAAQHRSTlP+AP///v//nKb9/////wL/+P///24t////////Av//Hf/vGSLdKQPiAgGepCcD/zcpIAAAAAAAAAAAAAAAAAAAbAXFKwAAAjJJREFUeNqFlYl24yAMRbEEcgA7xlv2ddrOvv7/z41EUhsnTftOHHJeroUQWFYZ61v2rubypS4/fnb5A3V/L6SS4dN3S/BAZH8cs88CzrOXZ9DqoTSEniHF8Z5HN401uuGY7RicQRoAhI5D4s0YzHo7zgsWFK2VsqTIjqy2PefY0TCtNiuvqyVQ8Vv71X4MSx2DOQyg8gyWBVFR6e3KqCFPyBNQ0g8CLiO4iSAMSQ5gNP1qQ+XS2qKiuvBqIBNQLONwiS1f18HtX8kE1ForV9zIsX8TEYwPHovKJKqKlk0DCQjKSgAsTLp1hg3WehoxeL9p0ai9BRtFypzajfcB7nIkdzKApT0hi/MzhQNJfQJSVVUlckRvyEcZZbAt2aYJuG4lDEqOIEHkMtFydFNHIusYbGoqWQ2nZtCtiW7rSFewjGBVmghatqfgWmaRVWuZWuvL1E7c6dRU1/VCIvqQLMYt2Ka78oBDq7CycQ3YCHhfHuAYW4dnPtu8rCgBt2zDfY4cUadb+FaOijctOFykh2KBzrAd75oeswYPmOiA5aXyE1AeUFs65xr+NHFwpR0erwgmR8ujh4Xj0tewwfTMTUF+XDFoBsnV2qNNukA69WWhAsIVTEqQxwagx46ARteNIrfV4TCCOjaAl/ROknPEA8Rh0lJ+cZN6p+m9prhTu+wY9PukPj9lc2mk/Rf1GOV/zn+kkWbcd//NLD0Cyc6esq9Ds++7fPam8q4fmv31/fDB6+M/C80fjMZIHpcAAAAASUVORK5CYII="},{"n":"aGoldenCapture","en":"Screenshots and screen recordings","fr":"Captures et enregistrements d'écran","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFQ0jGw8AAAArIhJ3WSVxVSPotlXUqlQQDQjGmUX2x2VwWCqFaTN/fwBINxmOczu3kkixjEL/1W2RbCx8YC3MmDtZRyRiSyL1wl3csVl/AABbRR7grU09MRjkqUTgqEOshTvdt2BVVQDTm0H1uUaWekBmTCFhSR/npz//fwDXo0H//wDZoT5VAACEYimBYCjlu2G+izcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACqfcq0AAAAQHRSTlP+/wD/nKb///7/////Avv/////bv8t/+3//wLv//8dIv//AykZ/93iIAInASkDnqT/NwAAAAAAAAAAAAAAAAAAjTFMcgAAAe9JREFUeNqFlYl24yAMRYXlgAAHb3GcNEvb6XSZfeb/f24E2E7qJXnnxEH2PQ8kgwwJ60dyU2t/gTj4XqcLqn9GEvzf198OxYLQ/TknXzy4Tl7eBMGiSLQNQ8B+b1e3L1ZXN9tz8sDgSkypz6xYMZg0ju45kmt4jTV2CLLEQPZxENYMpjF4fVZe246EbQif82iSDiD+NaaqTJVTBOm18rHZi26RA7g3RZbn2VBP9JE2agIqk9E4GcrmQUDBhtj/BEK+AHZOiJ2zB3EEClVt4lNbKFXYCGbV2JHLkYc8sDA7wyp8BJhzuUaOQMGwMFIqJaUpgyXBeI1dpnYnlUW0e7mzcHmVU7CQ0tIJyUpZ3gJRSYVOKeSBxlkQrsC9Ot0DoZSyJXe6mhrmQcspbwW2nLhdAPvySJ5U86UvzwTcZgi+xJy3VxmjzI1BoXeWwsa2pdalDVud7E6PQdRyQ+NNQZnUcb7PIAw7sR/Mg5aA6HK4eDxyjOdMH5/sZmP7Ywjoo6fjBBRKHX22vNAQspn0+2gyNWQ6yHX7Cg4xzmIh09AAqHs1lwPfN4TuxVBoAC/uRiu7aim/uEndJX2TekjOLd0m6fCYrH0jbd5hGeUnh3++kSbcdz9WDpdAdKvH5NvQ7Js6Xc0qrZuh2Xffhzufj/96khlzcA8aeAAAAABJRU5ErkJggg=="},{"n":"aGoldenNoise","en":"Long brown, pink or white noise files that loop","fr":"De longs fichiers de bruit brun, rose ou blanc en boucle","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUbFg0iGw8AAAB3WSVxVSNxWSsyJxSVdjkPDAjEm0q6lEisiELPpU98Yi+HajJ/fwBiTCVJOBqngz2RbCzMmDtYRSJ/AADdsVjkqUSgfjzTm0FdRh5VVQD1uUY9MBjkuFxmTCHgqENhSR///wC+izfZoT7Xo0FVAAD/fwDnpz+EYimBYCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADlBE2FAAAAQHRSTlP+/wCcpv////7///////8C+Pv/bi3/Av8d/ynnAxn//90i4gE3KScDAiCepAAAAAAAAAAAAAAAAAAAAAAAAAAA2aW4zgAAAbdJREFUeNqF1YmSqyAQBdAGBZpFAi6TzL68/c3//980amkcIXalkhSeAAK5Aqf6wW/WKb3B9OV3VxWq+zVJSB/P/6NkhZLx88KfEjzxhzeGUCxkoScE1N/bVfPa1VVjuPA7gjXLsA1lNUHeR8y7VWLsaY6dLLlVyo5gxYpukay6gvnVWSa5wO3iya3MQkJgPLK5qQCBgTIARgETEnJwYoNNEAkiexX0q1nuoDgzVFYEo6R0AaVIQ3yDILVE4WJQlsqbxgkWX+Ue4st5EEJ7rayil2m0MMJloBqccI1ujLLtBKlPF+x3KM/CCd1oT/B+hlpo4XbQjdAkSEP7W1An2KxQ3Ib2ANLNUKsg6NsruL8ZQOloeWjoBFtvaXHG5dnt9bjgQcfg23uChnpjMQtpFyE4QN+G0PoXqYdxCzOQNiEqBr5FtHTM3ADrv3gLp630LYD18zErwXSCpARsm/HgrhdGuA2GERCGzUAZCJuMKM+xUNUYAHjEcAyAh3gMU6T8oZA6lCmk7vgl4G2Jj+/8lIK0/4AypSuPP1OQcsrdf3WUJShj/c7/LmHfd1Wdrarrl7Cfnw8Hj48vlR0Xv1SvRC8AAAAASUVORK5CYII="},{"n":"aGoldenMeme","en":"Memes from popular templates or your own pictures","fr":"Des mèmes à partir de modèles connus ou de vos images","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFQwjGw8AAAAQDAiGaTJrVivvuVN3WSVxVSORczgvJRP/1W1jTCNGNhp/fwD8y2PYqU6fgEL5xFtaRyKRbCzMmDt+Yi1/AABYQx6khUTmu2LkqUT/4HJVVQDgqEOafkH1uUZmTCHTm0HKn0o7MBhhSR/ZoT6BYCjXo0HbsFb/fwBVAAC+izfnpz+EYin//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD80I2GAAAAQHRSTlP+/wD+////nKb////7/AL//////24t/wLz//8d/wMi/xndKf//4imkJ/8CAzcgngEAAAAAAAAAAAAAAAAAAAAAWQG7TgAAAa5JREFUeNqNlQl7gyAMhhMQ1FRaNo9eu+97///fLYDt1ILb9/RBhLckrcknCNa3mNXSDRAmL02eUPMUSHCXmy9DmBCZ5724dOBS3N2ihKQkVi1DwOfdDpZ/jxosVnuxZrDAKTOlsWBQtKaPKyPqd0zLOTYUbkhFRAGlhsHcny/r3SKiXe1JzI8g7Vbb8kTb1Y76JAOIUi228iRLkNuFkjgBM0BzfTbQtUHIImAJUF4M87twK1EQKRuJMAXi+OFhFFxxjkhEfqB+CtkqDvKWMUDkRn+XAgnUq1WIyloFsyeCMrUDa6MA50Pzh0P7ySyIo8KMgeeZdDsPhz/xIYQ+T4Gke7nwKKcgHECETmtrte58bA9CFORffG/tvQrzFAjSdx0/Ez+BGFjpjKu3G9ZExzWb6cqX+Bjk7+uBOEYCBBo3wvTE0Fu6jLVCqesxCGRt2WUTdaW1oZmL33bdWB2R3YTGzr0ByGAAdXWi+rDnDODun5byziY1Y3rQp7iGtdhXcp6UmyuxdEbaPkIa5Z3NhzNSwb77WRhKgWSKK/F2NPu2yYuo8qY9mn3/fvjj9fEDl3QeKQpGqdQAAAAASUVORK5CYII="},{"n":"aGoldenReaction","en":"Finds the perfect reaction GIF or picture","fr":"Trouve le GIF ou l'image de réaction parfaite","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUbFg8jHBJvUyItJBQAAAD//3LtuFJIOR3/4lVvVymnhkHEmkj/9VZaSCT9zWWGaDCVdDU8MBnTpUywiDwMCwr1wVqmei/irElhTCX/AAB/fwB8Yi5aRB5hSR7/0mjnqD2acSz//wBVVQC3kUXpqkL/////fwCdcy2jfTd+XSb//6rssELds1jDkj2vgjKQayqYbyr//41/AABLPSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlvpupAAAAQHRSTlP+/9b/AAr+/hL///8P/v////////3/iP//AQL//fn/Lq8BA/8uAgKN/74DKv/6g7mVCQL/AAAAAAAAAAAAAAAAGDqGLwAAAelJREFUeNqNlAmToyAQhRsbYRRRgtGoOXcy9967//+/bYNHnETNvqpUUD9ed1v4gJMe6RfOqHvMgfOa86/lezCn8onzLx7kzz/2CLPCfRl6xyY8yTUsaI2npKnhkZfLnCNL3gA/7sccu2hE7o5UukS4K3wl8H24ikw8ViYvZPAMYdCttT0c0rEO6Rb6+kE4gPgtjSs9VibSaHBMBtAcDHXdz+UXVWrZDchUIWEVRRLdwJIW9Ofu3YBWIMZWqRUBeKYF7YinQCVWDJ0c2C0c2BYPHsYgYG4r/661PbsNs6As0hiQIZi0qGAeZGiUZgQyqXLvKGZA5ijfnp99CSSOAetmWgbZ30x33CLIpC2E7krnk+DG9whbkQnjQZycGnswEkZkrSNs1ZSjbUvjubDSg9qYCOdBhlU7VSZIeXf8R6Bv3HcG/p1HQkVVXpjWcgAZ9dbvZt3Gijq3Fq8c6UAIlV2kcxoOfZ2rEw74Ji4q3oyg70BahTcguHM9SO82G2Ms0ewW/PwtV0oIu41M7/g7mEoJ97pRV6iFMB3Ig6tU6POEtSNSBw78uBcpLekj5Wm/vkMKLSmkXsjyDvk9+sVfoG6S0zIJ8mfyp3bRnJS7pWjelQmFeBv2xzL4n7CvG2fr9PBJ/hY9asiK/wMziyDOFru5EAAAAABJRU5ErkJggg=="},{"n":"aGoldenNovelMaker","en":"Makes visual novels for Ren'Py as a story tree, blocks or code","fr":"Crée des romans visuels pour Ren'Py : arbre, blocs ou code","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFAsAAAAjGw8uJBLot1aKaC34xFsQDQhGNxzXqU+YeDlXRSLEm0m3iTp/fwCkgT1uVihVVQCZczBVQB1lTiS5kkWtiEB6YS6AYCk+MRmqVVWkezSCYir//3/fsFOhfzxQPyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIxYOAAAAQHRSTlP+AP///5L//f//////NQL/+wNy//z////B/wNXvQL///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFrvU1gAAAb9JREFUeNrVldlywjAMRW1JxGtIgCylC+3/f2UlLykBwvBaMXgi+8SyJftGaba9fmppWPH/oHV73G3YsU2AgO+6/Tzhpp0+W0YY3OuPHoxRG2YM9B8MqYNuh9oJbNzyLz0v8NDqg9p/vcH1DJDxdd/b117p9lTComXDxDFZvBz+1PIaj1jAidhcJhU68aYC4pHBXXkNogyRzaBNTiwrwN0d6CronoANUUPnOqN4j0BQg4/Oz1Cs9y76oex+BYIyI6GqBVFIo1HwCAReJf4lD3mFcA9CBr/9Yt8ZhFtQGt+szJs6cB1aKhH6IXDrnLRDH5baXIGeLpJF3mlA5zBwBiSTF/JrEFMhSAISIzGFzn24Bh31eObYPqZMU/QSGXsp/hpsgknrhsCljCHv0ITmASgpkkxbORn8IKnZBBkFAQFzDp+AkGeE/w3aqgEJLLfK3oM0dePY+dmqM/F9+Jm9+NNdZS71bFHsiLpIi49yXTMoMWeezftucpTOQkNuSh3jrCqYBcBkU3zAeDLiw7Z0VQFYJKWql+06u1a3JCkiUuZW6W78JFIie9vqmN9LsleF1DyiU3cR0tel+XWxf+3z8QuifRr1hwJdoQAAAABJRU5ErkJggg=="},{"n":"aGoldenCOF","en":"Hosts Cry of Fear co-op and starts single-player","fr":"Héberge la coop de Cry of Fear et lance le mode solo","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUZFQ0AAABiShwhGhBxVSMLCwkwJhNaRBpJOBntulb0x2ZwVyiKaCp/fwCGZSbTqVJiTCHUmDOWdDP/1W+yhjZtUh6mei7ppzj4wlc9MRh/AADIlzZZSCaMaip3WiXKnEW4l03mrEXmvGGpiUbepEG7kDTfpz99ZTOYfUL6tTzIji5HOiCehknaoj/hnzH/4Xl/YCYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABz2W1mAAAAQHRSTlP+AP7+pv7+/v7/////Aqb/7f///////////wIs/3Cb//////8fNSD///////////+mAAAAAAAAAAAAAAAAAAAAQiDwvwAAAjdJREFUeNqNlWljojAQhseETM4tpyAVBbR3u8f//3U7IVYju7S+HzzCk5lJJnmBFenH6ktNjyH82O72yX+1320DCf7rKVHIF4QqefIk0MdjxuEL8eyRILhfPWTwjbKH1T2ByVU8MWkWMyFwtVXRsMCP4eO5axFiWqgt1bjDaC4ak5qyLM0hPdpoeEfgPsosjgYpUtu5Y2p+D5fcewLjEkU6iJfCvk+ZbWnFpchrEA4F+sSUeciEeVkE0dh3czBe5QDmeQkUqlQ2gAfjsOzOC5+D1qAzWmtjtOm6sp1AjtTGGeg0HD3oWYqtlJJSMsbWdx6c5gQdU+g3AdRYaHaSZB78M80JA+kR0hOXwpB+PpBTxLv1mZO64HpD0nrTQzqcIwSQnUGrrWg7W1R9uqlBVzJMV4jJBMoLSBsyHR5UHLUjRhGFPICX1E63tHbVF34HOm2vUycttrQNHqxHOkmi2mgluLAXMKz6TsrTumXV+1DZWNHWimI8F8/mq84rgRxC30TVKyqxxUuNTE6iun86Po7oauoZh76OTn5oIWmKwUcrpAWXKrcpYHwW8aWZWnhSq5XKLTAFmCFqOQc/D4WQDWLtsGmwylFptQjahjOHoBSwArMGYQl0uXCvjL0WWFj6A4sga6gsQTXiWw51NQej61o3ee3W1F0ygtxFuzNd19gAmKvf8qb5lVd5fuUL3gBiS/EHh4xu7WjxsR95S5mb1KdP/WNSN9teMFKxTImTkd5uzbeb/W2vj78gSCWbtJFEnAAAAABJRU5ErkJggg=="},{"n":"aGoldenEditor","en":"A video editor with a timeline and an export queue","fr":"Un montage vidéo avec ligne de temps et file d'exports","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFgwAAADmt1B5XCIiGw4yJxIODAj0yWTds1GPdDZZSSXCnUpTQRzEmTmzhi+JbC5HOBc8MRjUqUmLaCaqVQC4l0ruwlxnTh3//1quhzOjeyz/f39VAAC6kjn/605wWih5YSxpUB780WrOoT7gr0XjvGD//2ZgTylqUCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAz4v4+AAAAQHRSTlP+AP+l/v/+/////////1P/////igP//90L/3gCA/8N///X/////wr/1wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA67abUQAAAYVJREFUeNqVlQl2gyAQQAEZUFGCGk1Mm6V773/CDoipC0bznwaUn1EcGQlF9vQhbpi47lFX0QKV/qZefKX6DThZgMOvRgXFF3oyQpBFhDAnlMieavNAc6rRdE/o5bDioXm44KU1rIugUaym8xBuG8+oQjEanyKpqmuVkvHfo5HIO2opa98Ni8KCLZQlF/+HM7FIHT+FUDVPPcVcLKSU73aPMaI96CimokglY7FsGGsKpYB5ZCpmIjrmWuIgDMRmJpLMKmI3EVlG5mLMbmf8GYpxUOxZiQht3pFwVYPv5y0EHrhNBQC+wkq5dpiagehOdoNKEfAp7NVRROjBe/TRIRARahZ7GPuqgV8T5MYDmWn6tGFCpOGJI5DChg0xfOfE2axFNvJY4cRdUCz7e4zL2Ea0zEV8Xe/RPkv2AeSaWDPwwCHzmDzPcBwKwC24FPr2fBaEb1hcpG3dGuSLYr9gMSHTtR6FCkCopFXPlJRNRer4TNnbWkjXS/PBl+bVYn+k96/Cls/HHwkoF0ezhEEtAAAAAElFTkSuQmCC"},{"n":"aGoldenDiagnose","en":"Finds out why your games crash","fr":"Trouve pourquoi vos jeux plantent","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUaFQ0iGw8AAADsulh3WSVxVSQtJBMRDQluVyuFajNGNxrTp1CWdzpVQyH0wV1/fwD/0WmsiELEm0r8y2WOaivJlTy7lEhVVQDdsVc9MRjrq0TssUOohD14YDHcp0TYoT1dRh5gSR9iSSBlTCHsrT9/AAB/f3///wCBYSjhpUPbpz26iDbXnEGBYCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA191iVAAAAQHRSTlP+/gD/nKb//v///f////8C/////24s/wP//xoa//8hJejj494cAgIBnSIdOCeiAAAAAAAAAAAAAAAAAAAAAAAALcIYHAAAAcpJREFUeNqNlYd2qzAMhmUEMliGhJmke9zd9v1frzImrODk/udgbPHhIQkBkej3IbqmnWvAd56bOKDm05Pgbnd/DKmAyHz9cCRI074rDUFp9dYKBLvo/n2yzuearG//oh0cokRtcjNSJQJGT0ZvcxOpTSt7bCjETSQ1AsYqyI2oimegugYmEzj6bdCCXIGXPtwEAU6p6PExHUW9eQkqoBLr/X7vrkE1luTJCVRgjmLPssza7Cx5k01PzmYkrruTux/tFHfT1UyLGZW2dadAEZTyiKi07vRi6OpMq8XSjDkQgUGUTl64kbhKerxc2mDVB9ViVVhpsRqcVSGtQLZOyDl2xFxh2Y8to1mBWPRKoeIUS3P0wwIvQM57EcismILxw5xXS8thfFoqyBH5pM6J6Dc7gTorOvKJQYyl8lkB1BWZXjlctm9gOHk6+NyUw+nnSWEY+cFHjocoPjBWdJE9QOKKldieP5M5CJrydKGcxrAvQMfq7f4aDH2EAwj/ofXSQcV9AdC3MN0XgGdzG3QlxRUpfXuLP6Xs3b3q66R+eXLVTArpK4RRefLyEf1ypfkQ3SeGQiCZ5K8g52LfNnGyqbhpx2I//B9u/D6+AWh4GNDIMuZ+AAAAAElFTkSuQmCC"},{"n":"aGoldenStorage","en":"What takes room on your drives, and cleaning it up","fr":"Ce qui prend de la place sur vos disques, et le ménage","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUbFw8iHBEAAAAqIxWYbi0NDArMlT30x2iNcjvlqkn/5Xw6MSLtuFjPmkOIaDCJdEHXpEtIOByZcC5rVSxVRSZFOSHCjDiqVQCkdzBpTiOwikP+1XO4lk+zhjvZmz18Zzk2LiCqVVXkvGS+ijj/qlVWQB61gjX/AACnfDWdgkb4w12Bb0C/ijfeu2Y8MR3amUHBizjaoEEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfRiNtAAAAQHRSTlP+/gD+yf7///////////r////I////eQOx//////8l//8D/3wD/6YB/////4D//yOCIwAAAAAAAAAAAAAAAAAAaEbNBgAAAjBJREFUeNqNlQ13qjAMhlNCKZ2lK/KhoEyvzt19b/f//7mbFBEQ3Nl7OG2lD2naJhEC0p/gR/lpCIK/QfBQrpdhuAyX3LJC7kP+tS4fPAJMf9sT3tTJfrcWV49PFUi4KQnV0+MqgFVwzAaYILXdAM2OwQqCLwtDDgTQemRnQIL9oqWPJznEEPOD+tjuEHqj8nQkcI0DDvcF1ndKbTYf2YDENYGhGHCLxWKfHQik574nMRyBnlugwCJ/UUTGFz/FEGw5JI5fFI7QvCNbELuVCdwT5wVI5LYDcQCeDRLnZxBydVDFmZyAnsu325zJxKjdD6D4NEoZGkD8auIpKLyLPJ8Z50wGCDtj6vMJzYGi0KSCvrCGLYqZpfd+z5BFUcZ9bYyd81GIvK492T6f5EE+C0JsTAPncBXQaJ100XYFVjrRsQ8gamLtdAUzoDdJZJMj7Stv+KNLVFwHhXjWidNR00TaJfpZzAeFD1ubuCghRc5Z0YfZEORkId/SOHJauyhOyVfRbWZkUbKoBUxTBD/kF9egLOL7s952u7dubAs5BmW2uZvVxudyD6JSLza+krWWUgKHoCyUkxOx307x4j2YctiPRclwKGSi0jFotpOik5rXTCbmAq5RMlhP61SegawZlL4AlH6kky7/epElTLS3UxL4YNkW3XI0URLRjfPh2X9c9t4r9sJGs7K8g+qdyx4XUn8YYkb+HttCymW3tCly7Ew5CpTUlqNiH97QqNj/5u/jPwLZJQzRVVf8AAAAAElFTkSuQmCC"},{"n":"QTARS","en":"Tests a used laptop or PC from a USB stick","fr":"Teste un portable ou un PC d'occasion depuis une clé USB","i":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAAAwFBMVEUZEwsiGQ4QDAhgSCFeRiEAAAAvIxJJNxrsuFPmqUSHZC2JaC7Tpk33ymL+1mn5xltxVieXdzhlTCOpiUK7lUfHm0bPlzxVVQBXRCF5Win////YokXQmkX//wCpfDPcslRjTCS0hTf/4G9dRB/Fjjc+MBl5YC+fgUBMPSDkv2CCXycAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAeDiauAAAAQHRSTlP+//7KygD/+P//dv////////+1/////wP/oAEhIQH/////////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAcYCYhQAAAbBJREFUeNqN1YmSoyAUBVDeTQSU1Rjt9Jatl1n+/wMH0UnEEtMvValSTj0F5cqKUK/VbpOtXfXaG/ZeFJXgbKW4qIrinT29PHNgDQL8+eWJFRVfZZHyqmBv4qELUryxHzSMLdlufpJizc/u2GZBLchNCilMcfyb0RQSyDda6+abYyZTCH+y9mqvV/tH9e2zsLHW6FrVe2PtnhI5gYRf1rQi3CDYV2Nsm/S8Q4I3phnnzaCMrUHLHbXZ35cHtZFfk5Y3SDg7KSbryLVRWIS1mzSk4Xjx0ntXYwq903wRtu47gQeZgY1TCTxnIGp5CbO8QyWX7xG+73CTjFq5OOuwh1rZz2Z82+DLcvruT2A/5PH/yXxIqbIvxbHUitAXeWnNIfMIwwWPZdmps/hQl7J0RmYu3dffrhyqU4eTm8pt+CW7zR8/u8+LEoDQUt/lDAbKiMdNE/ZyW3YHQgYmu76TRv7GQxikPLnmBleCgnRYzZ9AiKNicRzbkBVrEkMiIrCKHqceA1Ux9h4FaYy9IUixxoYgHaIZ2ab9UIzmGPbERosYFBhnMZykIezHz8c2W+Pn4x9MhRQF3IjHnwAAAABJRU5ErkJggg=="}], SHOW_DEFAULT = false;
   var KEY = "ag-hubbar", ME = (document.querySelector("script[data-agname]") || { getAttribute: function () { return ""; } }).getAttribute("data-agname") || document.title || "";
   var ONLY_CARD = (document.getElementById("ag-hubbar") || {}).getAttribute && document.getElementById("ag-hubbar").getAttribute("data-agbar") === "settings";
   APPS = APPS.filter(function (a) { return ME.toLowerCase().indexOf(a.n.toLowerCase()) !== 0; });      // not the app you're in
@@ -3103,7 +3122,8 @@ details.card>summary::marker{content:""}
                : { get: "Get aGoldenHub", more: "More aGolden apps", hide: "Hide the bar (Settings brings it back)", h: "aGoldenHub",
                  why: "aGoldenHub keeps all your aGolden apps in one place: installing, versions and updates.", sw: "Show the aGoldenHub bar at the bottom of the app", swWhy: "It goes through the other aGolden apps, with the button to get aGoldenHub." };
   // the bar: shown until you hide it (your own copies), or hidden until you turn it on (public copies: every option starts off)
-  function shown() { if (ONLY_CARD) return false; try { var v = localStorage.getItem(KEY); return v === null ? SHOW_DEFAULT : v !== "0"; } catch (e) { return SHOW_DEFAULT; } }
+  function shown() { if (ONLY_CARD || (window.agPhone && window.agPhone.on)) return false;      /* not with the phone look (kit phonelook.html): the tabs are at the bottom there */
+    try { var v = localStorage.getItem(KEY); return v === null ? SHOW_DEFAULT : v !== "0"; } catch (e) { return SHOW_DEFAULT; } }
   function setShown(on) { try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {} draw(); }
   /* opens the hub's download page in the browser: Neutralino's own call, else a plain link (Windows apps send new
      windows to the browser; the phone apps send links that leave the app to the browser) */
@@ -3121,8 +3141,12 @@ details.card>summary::marker{content:""}
     ".agh-get img{width:18px;height:18px}.agh-get:hover{background:rgba(227,179,65,.26)!important}" +
     "#ag-hb .agh-x{flex:0 0 auto;margin:0!important;padding:4px 6px!important;border:0!important;background:transparent!important;color:var(--dim,#9a9aa0)!important;font-size:15px!important;cursor:pointer;width:auto!important;min-height:0!important}" +
     "html.ag-hb-on body{padding-bottom:44px!important;padding-bottom:calc(44px + env(safe-area-inset-bottom))!important;box-sizing:border-box}" +
+    // a message at the bottom sits above the bar, not half behind it (12-30); the phone look places its own
+    "html.ag-hb-on:not(.agA) :is(#toast,#aiToast,.toast,.agts-toast){margin-bottom:calc(44px + env(safe-area-inset-bottom))!important}" +
     // never over the start setup (a full-screen page with its own buttons at the bottom): the bar waits until it is closed
     "html:has(#ag-setup-o) #ag-hb{display:none!important}" +
+    // while the bar is there, its card in Settings only has the switch: the same line and button twice was one too many (owner 12-25)
+    "html.ag-hb-on:not(:has(#ag-setup-o)) #ag-hubcard .agh-box,html.ag-hb-on:not(:has(#ag-setup-o)) #ag-hubcard .agh-get{display:none!important}" +
     "@media (max-width:520px){#ag-hb .agh-more{display:none}.agh-roll span{display:none}}" +
     "@media (max-width:360px){.agh-get .agh-t{display:none}}" +
     // the same by the bar's own width, so a bigger text size (zoom) counts too
@@ -3202,7 +3226,7 @@ details.card>summary::marker{content:""}
   function go() {
     if (!APPS.length) return;
     var st = document.createElement("style"); st.id = "ag-hubbar-css"; st.textContent = css; document.head.appendChild(st);
-    draw(); timer = setInterval(next, 6000);
+    addEventListener("agphone", draw); draw(); timer = setInterval(next, 6000);
     var t = 0; new MutationObserver(function () { if (busy || t || window.agAway || document.hidden) return;      /* not while out of sight (12-17) */ t = setTimeout(function () { t = 0; var c = document.getElementById("ag-hubcard"), r = settingsRoot(); if ((r && (!c || c.parentNode !== r)) || (shown() && !document.getElementById("ag-hb"))) draw(); else if (shown()) { busy = true; lift(true); setTimeout(function () { busy = false; }, 0); } }, 300); }).observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
@@ -3273,9 +3297,9 @@ addEventListener("resize",f);addEventListener("load",f);setTimeout(f,300);setInt
   #agname>.ag-intop>button:first-child{border-left:0!important}
   #agname>.ag-intop>button:not([hidden]):first-of-type{border-left:0!important}
   #agname>.ag-intop>button:hover{color:var(--text,#ececee)!important}
-  #agname>.ag-intop>button:is(.on,.active,[aria-selected="true"]){background:var(--gold,#e3b341)!important;color:#000!important}
+  #agname>.ag-intop>button:is(.on,.active,[aria-selected="true"]){background:var(--gold,#e3b341)!important;color:var(--gold-ink,#1b1503)!important}
   #agname .ag-settab{flex:none;width:auto!important;margin:0!important;background:transparent!important;border:1px solid var(--line2,#2f343d)!important;border-radius:10px!important;color:var(--text,#ececee)!important;font-weight:700!important;font-size:14px!important;padding:8px 14px!important;box-shadow:none!important}
-  #agname .ag-settab:is(.on,.active,[aria-selected="true"]){background:var(--gold,#e3b341)!important;border-color:var(--gold,#e3b341)!important;color:#000!important}
+  #agname .ag-settab:is(.on,.active,[aria-selected="true"]){background:var(--gold,#e3b341)!important;border-color:var(--gold,#e3b341)!important;color:var(--gold-ink,#1b1503)!important}
   #tab-set.ag-railed,body.set [data-ag-settings].ag-railed{display:grid!important;grid-template-columns:236px minmax(0,1fr);column-gap:28px;align-items:start;columns:auto!important}
   #tab-set.ag-railed[hidden],[data-ag-settings].ag-railed[hidden]{display:none!important}      /* hidden stays hidden (stronger than the grid rule above) */
   .ag-railed>*{order:-1;grid-column:2;max-width:1100px;width:100%;box-sizing:border-box;min-width:0}
@@ -3287,7 +3311,7 @@ addEventListener("resize",f);addEventListener("load",f);setTimeout(f,300);setInt
   .ag-railed :is(.card,.ag-seccard) button:not(.agai-opt){white-space:normal;max-width:100%;height:auto;overflow-wrap:anywhere}
   #agSetRail{grid-column:1!important;grid-row:1/span 80;position:sticky;top:12px;margin-bottom:-200vh!important;      /* the list never makes a row taller (it made a gap under the first group) */display:flex;flex-direction:column;gap:3px;max-width:none!important;align-self:start;max-height:calc(100vh - 24px);overflow:auto}
   #agSetRail button{display:block;text-align:left;background:transparent;border:0;border-radius:9px;padding:8px 13px;font-weight:600;font-size:14.5px;color:var(--dim,#9aa1ad);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;margin:0;flex:none;box-shadow:none}
-  #agSetRail button:hover{color:var(--text,#ececee)}#agSetRail button.on{background:var(--card,#16181c);color:var(--text,#ececee);box-shadow:inset 0 0 0 1px var(--line,#2c3038)}#agSetRail button.red{color:#ff7b72}
+  #agSetRail button:hover{color:var(--text,#ececee)}#agSetRail button.on{background:var(--card,#16181c);color:var(--text,#ececee);box-shadow:inset 0 0 0 1px var(--line,#2c3038)}#agSetRail button.red{color:#ff7b72}html[data-agtheme=light] #agSetRail button.red{color:#b3261e}
   @media (max-width:1150px){#tab-set.ag-railed,body.set [data-ag-settings].ag-railed,.ag-railed{grid-template-columns:minmax(0,1fr)!important}.ag-railed>*,.ag-railed>div:has(>:is(.card,.ag-seccard))>*{grid-column:1!important}#agSetRail{grid-row:auto;margin-bottom:0!important;flex-direction:row;flex-wrap:wrap;top:0;z-index:5;background:var(--bg,#111317);padding:6px 0;max-height:none}#agSetRail button{width:auto}#agSetRail.ag-tall{position:static}}
 </style>
 <script id="ag-setlook-js">
@@ -3316,8 +3340,9 @@ addEventListener("resize",f);addEventListener("load",f);setTimeout(f,300);setInt
      (the page under it shifts a few pixels when a tab starts higher or lower); the row itself is never shifted. */
   (function mid() {
     var bar = document.getElementById("agname"); if (!bar) { setTimeout(mid, 150); return; }
-    var ROOM = 14;
+    var ROOM = 14, row = bar;
     var fix = function () {
+      bar = window.agFrame && agFrame.space && agFrame.space.isConnected ? agFrame.space : row;      // with the app's own frame the row is fixed: its spacer in the page is measured
       bar.style.transform = ""; bar.style.marginBottom = "0px";
       var r = bar.getBoundingClientRect(), below = Infinity, n = 0, k = (bar.offsetHeight && r.height / bar.offsetHeight) || 1;
       // the first thing actually drawn under the row: a border, a background or text (an empty wrapper doesn't count)
@@ -3347,7 +3372,7 @@ addEventListener("resize",f);addEventListener("load",f);setTimeout(f,300);setInt
   var cur = "", t = 0, hold = 0;
   var title = function (c) { var h = c.querySelector(".agd-t,.sec,.ag-sech,h2,h3,b"); return ((h && h.textContent) || c.id || "").replace(/\s+/g, " ").trim(); };
   /* the same order in every app: the list is kit/settings-order.txt (always check it there); this table follows it */
-  var RANK = { "ai/internet": 0, "privacy": 5, "sharing": 50, "saving": 55, "where files are saved": 55, "this app's folder": 58, "window": 60, "display": 70, "language": 75, "start setup": 80, "agoldenhub": 85, "logs": 88, "updates": 90, "danger zone": 100 };
+  var RANK = { "ai/internet": 0, "privacy": 5, "sharing": 50, "saving": 55, "where files are saved": 55, "this app's folder": 58, "window": 60, "display": 70, "language": 75, "start setup": 80, "agoldenhub": 85, "suggest or report a bug": 87, "suggest or report a bug": 87, "logs": 88, "updates": 90, "danger zone": 100 };
   var rank = function (c, i) { if (c.id === "ag-danger") return 100; var k = title(c).replace(/^⚠\s*/, "").toLowerCase(); return k in RANK ? RANK[k] : 10 + Math.min(i, 39); };
   var groups = function () {
     var gs = [].filter.call(root.querySelectorAll(".card,.ag-seccard,#ag-danger"), function (c) { return c.offsetParent !== null && !c.parentNode.closest(".card,.ag-seccard,#ag-danger"); });
@@ -3381,6 +3406,262 @@ addEventListener("resize",f);addEventListener("load",f);setTimeout(f,300);setInt
   new MutationObserver(soon).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "style", "class"] });
   document.addEventListener("click", function (e) { if (e.target.closest("[data-tab],[data-t]")) soon(); });
   soon();
+})();
+</script>
+<style id="ag-frame-css">
+html.ag-fr{--agrim:8px;--agst:var(--agfh,56px);scroll-padding-top:calc(var(--agfh,56px) + 8px);scrollbar-width:none!important}html.ag-fr::-webkit-scrollbar{display:none!important}html.ag-frmax{--agrim:0px}
+#agfr,#agfrbg,#agwb,#agsb{position:fixed;display:none}html.ag-fr :is(#agfr,#agfrbg,#agwb,#agsb){display:block}#agfr,#agfrbg,#agsb{zoom:var(--agcz,1)}
+#agfrbg{left:0;right:0;top:0;z-index:38;pointer-events:none;background:linear-gradient(var(--agbg) calc(100% - 7px),transparent)}
+#agfr{left:0;top:0;width:100vw;height:100vh;z-index:39;pointer-events:none}#agfr path{fill:var(--agsh);stroke:var(--agshl);stroke-width:1;transition:d var(--ag-t,220ms) var(--ag-e,ease)}#agfr.now path{transition:none}
+html.ag-fr #agname{position:fixed!important;left:0;top:0;margin:0!important;padding:7px 138px 9px 16px!important;z-index:40!important;-webkit-app-region:drag;user-select:none}
+html.ag-fr #agname :is(button,input,select,a,label,summary,[role=button],[tabindex],.ag-intop){-webkit-app-region:no-drag}
+html.ag-fr :is(dialog,[role=dialog],#agpop>*,.modal>*,#ag-hb,#agSetRail){-webkit-app-region:no-drag}
+html.ag-fr #agname .agdiv{display:none!important}
+html.ag-fr #agname>.ag-intop{position:relative!important;inset:auto!important;z-index:auto!important;border:0!important;border-radius:0!important;margin:0 auto!important;overflow:visible!important;gap:2px!important}html.ag-fr #agname:has(>.ag-intop)>.agr{margin-left:0!important}
+html.ag-fr #agname>.ag-intop>button{position:relative;z-index:1;border:0!important;border-radius:11px!important;transition:color var(--ag-t,220ms)}
+html.ag-fr:not([data-agmo=off]) #agname>.ag-intop>button:is(.on,.active,[aria-selected="true"]){background:transparent!important}html[data-agmo=off] #agblob{display:none}
+html.ag-fr #agname[data-agw]>.agr{margin-left:auto!important}html.ag-fr #agname[data-agw]>.ag-intop{order:3;width:fit-content!important;min-width:0!important;flex:0 1 auto!important;inset:auto!important;background:var(--agsh)!important;border-radius:14px!important;padding:4px!important;margin:7px 0 0!important}
+html.ag-fr #agname.agI .agb+span{display:none}html.ag-fr #agname.agI>.ag-intop>button{padding-left:11px!important;padding-right:11px!important}
+html.ag-fr:not(.ag-frmax) body{border-left:7px solid transparent;border-right:7px solid transparent}
+#agblob{position:absolute;left:0;top:0;z-index:0;-webkit-app-region:no-drag;border-radius:11px;background:var(--gold,#e3b341);pointer-events:none;transition:transform calc(var(--ag-t,220ms)*1.4) var(--ag-sp,ease),width calc(var(--ag-t,220ms)*1.2) var(--ag-e,ease),height var(--ag-t,220ms)}#agblob.now{transition:none}
+#agfrp{position:fixed;z-index:41;height:2px;border-radius:2px;background:var(--gold,#e3b341);pointer-events:none;zoom:var(--agcz,1);opacity:0;transition:width 300ms,opacity 300ms}#agfrp.on{opacity:1}#agfrp.wait{animation:agfrp 1.1s ease-in-out infinite alternate}@keyframes agfrp{from{opacity:.25}to{opacity:1}}html[data-agmo=off] #agfrp{transition:none;animation:none}
+#agwb{right:0;top:0;z-index:2147483646;padding:9px 12px 0 0;-webkit-app-region:no-drag;color:var(--agink)}html.ag-fr #agwb{display:flex;gap:3px}
+#agwb button{all:unset;box-sizing:border-box;width:36px;height:30px;border-radius:9px;display:grid;place-items:center;cursor:default;opacity:.75;transition:background-color 140ms,opacity 140ms}#agwb button:hover{background:color-mix(in srgb,var(--agink) 14%,transparent);opacity:1}#agwb button.x:hover{background:#c4372c;color:#fff}#agwb button:focus-visible{outline:2px solid var(--gold,#e3b341)}
+#agwb svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.4}
+#agsb{right:0;width:8px;z-index:2147483000;opacity:.55;transition:opacity 160ms}html.ag-frmax #agsb{width:10px}html.ag-fr #agsb[hidden]{display:none}#agsb:hover,#agsb.drag{opacity:1}#agsb i{position:absolute;left:1px;right:1px;border-radius:9px;background:color-mix(in srgb,var(--agink) 45%,var(--agsh))}#agsb:hover i,#agsb.drag i{background:var(--gold,#e3b341)}
+html.ag-fr #ag-hb{bottom:calc(var(--agrim)*var(--agcz,1))!important;left:calc(var(--agrim)*var(--agcz,1))!important;right:calc(var(--agrim)*var(--agcz,1))!important;border-radius:0 0 13px 13px}html.ag-frmax #ag-hb{border-radius:0}
+html.ag-fr :is(#ag-setup-o,#agus){top:var(--agfh,56px)!important;left:var(--agrim)!important;right:var(--agrim)!important;bottom:var(--agrim)!important;width:auto!important;height:auto!important}
+html.ag-fr.agsu-on #agname>.ag-intop,html.ag-fr.agsu-on #agname>.agr,html.ag-fr.agsu-on #agblob{visibility:hidden}html.ag-fr.agsu-wait #agname{visibility:visible!important}
+/* a page or a pop-up over the whole window (an editor, a viewer): room() below makes room for the window buttons */
+html.ag-ov :is(#agname,#agfr,#agfrbg,#agfrp,#agsb){opacity:0!important;pointer-events:none!important}html.ag-ov #agname,html.ag-ov #agname *{-webkit-app-region:no-drag!important;pointer-events:none!important}
+html.ag-ov #agwb::before{content:"";position:absolute;inset:5px 8px -4px -4px;border-radius:12px;background:var(--agsh);z-index:-1}
+html.ag-fr [data-agov]{-webkit-app-region:no-drag}html.ag-fr.ag-ov [data-agroom]{-webkit-app-region:drag}html.ag-fr [data-agroom] :is(button,input,select,textarea,a,label,summary,canvas,img,video,[role],[tabindex],[data-agnd]){-webkit-app-region:no-drag}
+</style>
+<script id="ag-frame">
+(function () {
+  if (!window.trayOpt || /Android/i.test(navigator.userAgent) || window.agFrame) return;
+  var H = document.documentElement, bar, sp, svg, path, bg, wb, sb, blob, last = "", act = function (v) { return window.trayOpt({ __x: "win", v: v }); };
+  var tries = 0; (function ask() { act("state").then(function (s) { if (s && s.frame) wait(s); }, function () { if (tries++ < 40) setTimeout(ask, 100); }); })();      // the app answers a moment after its window opens
+  function wait(s) { bar = document.getElementById("agname"); if (!bar) return void setTimeout(function () { wait(s); }, 30); start(s); }
+  var IC = { min: "M1 6h10", max: "M3 1.5h6a1.5 1.5 0 0 1 1.5 1.5v6A1.5 1.5 0 0 1 9 10.5H3A1.5 1.5 0 0 1 1.5 9V3A1.5 1.5 0 0 1 3 1.5z", close: "M1.5 1.5l9 9M10.5 1.5l-9 9" }, T = { min: "Minimize", max: "Maximize", close: "Close" };
+  function start(s) {
+    H.classList.add("ag-fr"); state(s);
+    H.insertAdjacentHTML("beforeend", '<div id="agfrbg"></div><div id="agfrp" aria-hidden="true"></div><svg id="agfr" aria-hidden="true"><path fill-rule="evenodd"/></svg><div id="agsb" aria-hidden="true"><i></i></div><div id="agwb"></div>');
+    svg = document.getElementById("agfr"); path = svg.firstChild; bg = document.getElementById("agfrbg"); sb = document.getElementById("agsb"); wb = document.getElementById("agwb");
+    ["min", "max", "close"].forEach(function (k) { if (k === "min" && !s.canMin || k === "max" && !s.canMax) return; var b = document.createElement("button"); b.type = "button"; b.className = k === "close" ? "x" : ""; b.setAttribute("aria-label", window.agI18n && agI18n.t ? agI18n.t(T[k]) : T[k]); b.innerHTML = '<svg viewBox="0 0 12 12"><path d="' + IC[k] + '"/></svg>'; b.onclick = function () { act(k).then(state, function () {}); b.blur(); }; wb.appendChild(b); });
+    blob = document.createElement("i"); blob.id = "agblob"; blob.setAttribute("data-agx", ""); bar.appendChild(blob);
+    sp = document.createElement("div"); sp.id = "agnamesp"; sp.setAttribute("aria-hidden", "true"); bar.parentNode.insertBefore(sp, bar.nextSibling);
+    window.agFrame = { draw: draw, space: sp, room: room };
+    dispatchEvent(new Event("resize"));      // the name bar places itself again, and the spacer for it
+    var rs = 0; addEventListener("resize", function () { svg.classList.add("now"); blob.classList.add("now"); draw(); scroll(); clearTimeout(rs); rs = setTimeout(function () { svg.classList.remove("now"); blob.classList.remove("now"); act("state").then(state, function () {}); }, 120); });
+    try { var ro = new ResizeObserver(draw); ro.observe(bar); new ResizeObserver(scroll).observe(document.body); } catch (e) {}
+    new MutationObserver(function () { requestAnimationFrame(draw); }).observe(bar, { subtree: true, attributes: true, childList: true, attributeFilter: ["class", "aria-selected", "hidden"] });
+    new MutationObserver(function () { last = ""; draw(); }).observe(H, { attributes: true, attributeFilter: ["data-agtheme", "data-theme", "class"] });
+    new MutationObserver(moving).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["value"] });
+    addEventListener("scroll", scroll, { passive: true }); setInterval(function () { if (!document.hidden && !window.agAway) scroll(); }, 1000); grip();
+    sticky(); var ns = 0; new MutationObserver(function (m) { if (m.some(function (x) { return [].some.call(x.addedNodes, function (n) { return n.tagName === "STYLE" && n.id !== "ag-inner"; }); })) { clearTimeout(ns); ns = setTimeout(sticky, 60); } }).observe(document.head, { childList: true });
+    seeMo = new MutationObserver(soon); seeMo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "style", "hidden", "open"] }); ["resize", "transitionend", "animationend"].forEach(function (k) { addEventListener(k, soon); }); soon();
+    svg.classList.add("now"); blob.classList.add("now"); draw(); scroll(); requestAnimationFrame(function () { svg.classList.remove("now"); blob.classList.remove("now"); });
+  }
+  function state(s) { if (!s) return; var m = !!(s.max || s.full); if (H.classList.contains("ag-frmax") !== m) { H.classList.toggle("ag-frmax", m); last = ""; if (path) draw(); } }
+  function seen(e) { if (!e) return null; var r = e.getBoundingClientRect(); return r.width && r.height ? r : null; }
+  function colours() {
+    var c = "", els = [document.body, H]; for (var i = 0; i < 2 && !c; i++) { var v = getComputedStyle(els[i]).backgroundColor; if (v && !/transparent|, 0\)$/.test(v)) c = v; }
+    var n = (c.match(/[\d.]+/g) || [17, 19, 23]).slice(0, 3).map(Number); if (/^color\(/.test(c)) n = n.map(function (x) { return x * 255; });
+    var light = n[0] + n[1] + n[2] > 450, k = light ? [92, 86] : [89, 80], ink = light ? "#17120b" : "#fff", b = c || "#111317";
+    var key = b + light; if (key === colours.k) return; colours.k = key;
+    H.style.setProperty("--agbg", b); H.style.setProperty("--agink", light ? "#17120b" : "#f3ecdc");
+    H.style.setProperty("--agsh", "color-mix(in srgb," + b + " " + k[0] + "%," + ink + ")"); H.style.setProperty("--agshl", "color-mix(in srgb," + b + " " + k[1] + "%," + ink + ")");
+  }
+  function draw() {
+    if (!path || !bar.isConnected) return; colours();
+    var cz = parseFloat(getComputedStyle(H).zoom) || 1; if (cz !== draw.z) { draw.z = cz; H.style.setProperty("--agcz", 1 / cz); }      // text size as CSS zoom (an app without the window's real zoom): the drawing isn't zoomed
+    var W = innerWidth, Hh = innerHeight, r = H.classList.contains("ag-frmax") ? 0 : 8, t = r || 5, R = r ? 13 : 0, wr = wb.getBoundingClientRect();
+    var tabs = bar.querySelector(".ag-intop"), T = tabs && getComputedStyle(tabs).visibility !== "hidden" ? seen(tabs) : null, A = bar.querySelector(".agr"), Ar = A && getComputedStyle(A).visibility !== "hidden" ? seen(A) : null, first = null, Lr = 0, i, q;
+    var C = bar.children; for (i = 0; i < C.length; i++) { if (C[i] === tabs || C[i] === A || C[i] === blob || C[i].classList.contains("agdiv") || C[i].hasAttribute("data-agx")) continue; q = seen(C[i]); if (!q) continue; if (!first) first = { top: q.top, bottom: q.bottom }; if (q.top < first.bottom) { Lr = Math.max(Lr, q.right); first.bottom = Math.max(first.bottom, q.bottom); } }
+    if (!first) return;
+    var h1 = Math.max(first.bottom + 9, wr.bottom + 5, 44), rightOn = Ar && Ar.top < first.bottom - 2, Rx = (rightOn ? Math.min(Ar.left, wr.left) : wr.left) - 13, same = T && !bar.hasAttribute("data-agw") && T.top < first.bottom - 2;
+    if (rightOn) h1 = Math.max(h1, Ar.bottom + 7);
+    var L = Math.min(Lr + 14, Rx - 4), k = 14, n1, n2, h2;
+    if (same) { n1 = Math.max(L, T.left - 15); n2 = Math.min(Rx, T.right + 15); h2 = Math.max(h1 + 5, T.bottom + 9); } else { n1 = n2 = (L + Rx) / 2; h2 = t; }
+    var kl = Math.min(k, Math.max(0, (n1 - L) / 2)), kr = Math.min(k, Math.max(0, (Rx - n2) / 2)), kn = same ? k : 0; if (!same) { kl = Math.min(k, Math.max(0, (Rx - L) / 4)); kr = kl; }
+    var f = function (x) { return Math.round(x * 10) / 10; }, P = [["M", r, h1 + R], ["Q", r, h1, r + R, h1], ["L", L - k, h1], ["Q", L, h1, L, h1 - k], ["L", L, t + kl], ["Q", L, t, L + kl, t], ["L", n1 - (same ? kl : 0), t], ["Q", n1, t, n1, t + (same ? kl : 0)], ["L", n1, h2 - kn], ["Q", n1, h2, n1 + kn, h2], ["L", n2 - kn, h2], ["Q", n2, h2, n2, h2 - kn], ["L", n2, t + (same ? kr : 0)], ["Q", n2, t, n2 + (same ? kr : 0), t], ["L", Rx - kr, t], ["Q", Rx, t, Rx, t + kr], ["L", Rx, h1 - k], ["Q", Rx, h1, Rx + k, h1], ["L", W - r - R, h1], ["Q", W - r, h1, W - r, h1 + R], ["L", W - r, Hh - r - R], ["Q", W - r, Hh - r, W - r - R, Hh - r], ["L", r + R, Hh - r], ["Q", r, Hh - r, r, Hh - r - R]];
+    var d = "M-2 -2L" + (W + 2) + " -2L" + (W + 2) + " " + (Hh + 2) + "L-2 " + (Hh + 2) + "Z" + P.map(function (p) { return p[0] + p.slice(1).map(f).join(" "); }).join("") + "Z";
+    if (d !== last) { last = d; path.style.d = 'path("' + d + '")'; }
+    draw.e = same ? [n1 + k, n2 - k, h2] : [r + R, L - k, h1]; edge();
+    var bb = Math.max(h1, h2, T ? T.bottom + 6 : 0, Ar ? Ar.bottom + 4 : 0), bh = Math.round(bb + 6) + "px"; window.agFrame.h = bb; if (bg.style.height !== bh) { bg.style.height = bh; H.style.setProperty("--agfh", Math.floor(bb / cz) + "px"); sb.style.top = Math.round(h1 + 8) + "px"; }
+    var on = tabs && T && [].filter.call(tabs.children, function (b) { return b.matches(".on,.active,[aria-selected=true]") && seen(b); })[0], z = (bar.offsetWidth && bar.getBoundingClientRect().width / bar.offsetWidth) || 1;
+    if (on) { q = on.getBoundingClientRect(); var o = bar.getBoundingClientRect(), was = blob.style.width === "0px" || !blob.style.width; if (was) blob.classList.add("now"); blob.style.width = q.width / z + "px"; blob.style.height = q.height / z + "px"; blob.style.transform = "translate(" + (q.left - o.left) / z + "px," + (q.top - o.top) / z + "px)"; if (was) { blob.offsetWidth; blob.classList.remove("now"); } }
+    else blob.style.width = "0px";
+  }
+  /* a long job fills the notch's lower edge, whatever tab is open: agBusy("name", 0…1), agBusy("name", null) = no telling
+     how long, agBusy("name") = over. A <progress> of the app that is moving shows here by itself. */
+  var jobs = {}, jt = 0;
+  function edge() {
+    var p = document.getElementById("agfrp"), E = draw.e, v = null, any = false; if (!p || !E) return; for (var k in jobs) { any = true; if (jobs[k].v != null) v = Math.max(v || 0, jobs[k].v); }
+    p.classList.toggle("on", any); p.classList.toggle("wait", any && v == null); if (!any) return;
+    p.style.left = E[0] + "px"; p.style.top = E[2] - 1.5 + "px"; p.style.width = Math.max(0, E[1] - E[0]) * (v == null ? 1 : Math.min(1, v)) + "px";
+  }
+  window.agBusy = function (id, v) { if (v === undefined) delete jobs[id]; else jobs[id] = { v: v, t: Date.now() }; edge(); };
+  function moving(m) { for (var i = 0; i < m.length; i++) { var e = m[i].target; if (e.tagName !== "PROGRESS") continue; if (!e.__agj) e.__agj = "p" + (++jt); var max = e.max || 1; if (!e.isConnected || e.value >= max || !(e.value > 0)) { agBusy(e.__agj); continue; } agBusy(e.__agj, e.value / max); clearTimeout(e.__agt); e.__agt = setTimeout(function (id) { agBusy(id); }, 6000, e.__agj); } }
+  /* what sticks to the top of the window while the page scrolls (a list beside the settings, a picture, a table's head) now
+     sticks under the top row: every rule with position:sticky gets the row's height on top of its own distance; inside a
+     box that scrolls by itself (--agst is 0 there) nothing changes */
+  function sticky() {
+    var S = {}, inner = "", part = function (x) { return x.split(/,(?![^(]*\))/).map(function (y) { return y.trim(); }); }, PLUS = " + var(--agst,0px))", LESS = " - var(--agst,0px))";
+    var each = function (L, f, m) { for (var i = 0; L && i < L.length; i++) { if (L[i].style && L[i].selectorText) f(L[i], m); if (L[i].cssRules) each(L[i].cssRules, f, L[i].media ? L[i].media.mediaText : m); } };
+    var all = function (f) { [].forEach.call(document.styleSheets, function (s) { var L; try { L = s.cssRules; } catch (e) {} if (s.ownerNode && /^ag-(frame-css|inner)$/.test(s.ownerNode.id)) return; each(L, f, ""); }); };
+    var sum = function (v, end) { return "calc(" + (v === "0" ? "0px" : v.replace(/^calc/, "")) + end; };
+    all(function (r) { if (r.style.position === "sticky") part(r.selectorText).forEach(function (x) { S[x] = 1; }); });
+    all(function (r, m) { var c = r.style, t = c.top, is = c.position === "sticky" || !c.position && part(r.selectorText).some(function (x) { return S[x]; });
+      if (/auto|scroll|hidden/.test(c.overflow + c.overflowX + c.overflowY)) { var q = part(r.selectorText).filter(function (x) { return !/::|^(html|body|:root)[^ >]*$/.test(x); }).map(function (x) { return x + ">*"; }).join(","); if (q) inner += (m ? "@media " + m + "{" : "") + q + "{--agst:0px}" + (m ? "}" : "") + "\n"; }
+      if (!is) return; if (t && !/agst|auto/.test(t)) c.setProperty("top", sum(t, PLUS), c.getPropertyPriority("top"));
+      ["max-height", "height"].forEach(function (k) { var v = c.getPropertyValue(k); if (/100d?vh/.test(v) && !/agst/.test(v)) c.setProperty(k, sum(v, LESS), c.getPropertyPriority(k)); }); });
+    var st = document.getElementById("ag-inner") || document.createElement("style"); st.id = "ag-inner"; if (st.textContent !== inner) st.textContent = inner; if (!st.isConnected) document.head.appendChild(st);
+  }
+  /* A page or a pop-up that covers the whole window (an editor, a viewer, a question) lies under the window buttons (owner
+     12-30: "X in the corner right"): its top row ends before them and moves the window like the app's own; a button that
+     hangs in that corner moves over; a pop-up as tall as the window starts lower. Nothing to do in the app itself. */
+  var LAY = null, set = [], sig = "", rt = 0, seeMo = null, OWN = "#agwb,#agfr,#agfrbg,#agsb,#agfrp,#agname,#agglow,#agglowu", CTL = "button,a[href],input,select,textarea,summary,[role=button]";
+  function soon() { if (!rt) rt = setTimeout(room, 60); }
+  function alpha(c) { var m = /^rgba\(.*,\s*([\d.]+)\)$/.exec(c) || /\/\s*([\d.]+)\)$/.exec(c); return c === "transparent" ? 0 : m ? +m[1] : 1; }
+  function give(e, k, v) { set.push([e, k, e.style.getPropertyValue(k), e.style.getPropertyPriority(k)]); e.style.setProperty(k, v, "important"); }
+  function take() { for (var i = set.length; i--;) { var x = set[i]; if (x[2]) x[0].style.setProperty(x[1], x[2], x[3]); else x[0].style.removeProperty(x[1]); } set = []; }
+  function meet(a, b) { return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; }
+  function layer(w) {
+    var E = document.elementsFromPoint((w.left + w.right) / 2, (w.top + w.bottom) / 2), i, n, L = null;
+    for (i = 0; i < E.length && !L; i++) { if (E[i].closest(OWN)) continue; for (n = E[i]; n && n !== document.body && n !== H; n = n.parentElement) if (getComputedStyle(n).position === "fixed") L = n; if (!L) return null; }
+    if (!L) return null; var r = L.getBoundingClientRect(); return r.top < 5 && r.width > innerWidth * .6 ? L : null;
+  }
+  function room() {
+    clearTimeout(rt); rt = 0; if (!wb) return; var w = wb.getBoundingClientRect(), L = w.width ? layer(w) : null, i, n;
+    if (L && L === LAY && L.scrollTop > 0) return;      // its top row is out of sight
+    if (L || LAY) {
+      take(); if (LAY && LAY !== L) LAY.removeAttribute("data-agov");
+      [].forEach.call(document.querySelectorAll("[data-agroom]"), function (e) { e.removeAttribute("data-agroom"); });
+    }
+    LAY = L; var solid = false, now = "";
+    if (L) {
+      L.setAttribute("data-agov", ""); var R = L.getBoundingClientRect(), cz = parseFloat(getComputedStyle(H).zoom) || 1, rows = [], x, y;
+      solid = R.height > innerHeight * .6 && alpha(getComputedStyle(L).backgroundColor) >= .85;
+      for (y = 3; y < w.bottom; y += 10) for (x = w.left + 4; x < w.right; x += 22) {
+        var e = document.elementsFromPoint(x, y).filter(function (k) { return k !== L && L.contains(k); })[0], row = null;
+        for (n = e; n && n !== L; n = n.parentElement) { var q = n.getBoundingClientRect(); if (q.height <= 150 && q.width >= R.width * .5 && q.right > w.left) row = n; }
+        if (row && rows.indexOf(row) < 0) rows.push(row);
+      }
+      rows.forEach(function (o) { var c = getComputedStyle(o), need = Math.ceil((o.getBoundingClientRect().right - w.left + 8) / cz - parseFloat(c.paddingRight)); o.setAttribute("data-agroom", ""); if (need > 0) { give(o, "box-sizing", "border-box"); give(o, "border-right", need + "px solid transparent"); now += need + ";"; }      // a border, not padding: a row that counts whether its buttons fit sees it
+        [].forEach.call(o.querySelectorAll("*"), function (k) { if (!k.hasAttribute("data-agnd") && (k.onclick || /pointer|grab|text|resize/.test(getComputedStyle(k).cursor))) k.setAttribute("data-agnd", ""); }); });
+      var C = L.querySelectorAll(CTL), z = { left: w.left - 2, right: innerWidth, top: 0, bottom: w.bottom + 2 }, down = 0;
+      for (i = 0; i < C.length; i++) {
+        q = C[i].getBoundingClientRect(); if (!q.width || !meet(q, z) || getComputedStyle(C[i]).visibility === "hidden") continue;
+        var p = null; for (n = C[i]; n && n !== L; n = n.parentElement) if (/absolute|fixed/.test(getComputedStyle(n).position) && n.getBoundingClientRect().height <= 150) { p = n; break; }
+        if (p) { give(p, "translate", -Math.ceil((p.getBoundingClientRect().right - w.left + 8) / cz) + "px 0"); now += "s;"; } else down = 1;
+      }
+      if (down) {
+        var top = Math.ceil((w.bottom + 6) / cz), b = [].filter.call(L.children, function (k) { return meet(k.getBoundingClientRect(), z); })[0]; give(L, "box-sizing", "border-box"); give(L, "padding-top", top + "px"); now += "d;"; if (b) give(b, "flex-shrink", "0");
+        if (b && /flex|grid/.test(getComputedStyle(L).display) && /center/.test(getComputedStyle(L).alignItems + getComputedStyle(L).placeItems)) { give(b, "max-height", "calc(100vh / " + cz + " - " + (top + 12) + "px)"); if (getComputedStyle(b).overflowY === "visible") give(b, "overflow-y", "auto"); }
+      }
+    }
+    if (H.classList.contains("ag-ov") !== solid) H.classList.toggle("ag-ov", solid);
+    if (seeMo) seeMo.takeRecords();
+    if (now !== sig) { sig = now; dispatchEvent(new Event("resize")); }      // a page that fits its row by itself counts again
+  }
+  /* the page's scroll bar, in the right rim */
+  // a page locked in place (its own parts scroll) shows none, though it may be a few dots too long (12-30)
+  function locked() { var o = getComputedStyle(H).overflowY, b = document.body; if (o === "visible" && b) o = getComputedStyle(b).overflowY; return o === "hidden" || o === "clip"; }
+  function scroll() { if (!sb) return; var e = document.scrollingElement, max = e.scrollHeight - e.clientHeight, bot = H.classList.contains("ag-frmax") ? 4 : 18; sb.style.bottom = bot + "px"; if (locked()) max = 0; sb.hidden = max < 2; if (max < 2) return; var h = sb.clientHeight, g = Math.max(36, h * e.clientHeight / e.scrollHeight), i = sb.firstChild; i.style.height = g + "px"; i.style.top = (h - g) * Math.min(1, e.scrollTop / max) + "px"; }
+  function grip() {
+    var off = 0; sb.style.webkitAppRegion = "no-drag";
+    sb.onpointerdown = function (ev) { var i = sb.firstChild.getBoundingClientRect(); off = ev.clientY >= i.top && ev.clientY <= i.bottom ? ev.clientY - i.top : i.height / 2; sb.setPointerCapture(ev.pointerId); sb.classList.add("drag"); go(ev); ev.preventDefault(); };
+    sb.onpointermove = function (ev) { if (sb.classList.contains("drag")) go(ev); }; sb.onpointerup = sb.onpointercancel = function () { sb.classList.remove("drag"); };
+    function go(ev) { var e = document.scrollingElement, b = sb.getBoundingClientRect(), g = sb.firstChild.offsetHeight; e.scrollTop = (ev.clientY - b.top - off) / Math.max(1, b.height - g) * (e.scrollHeight - e.clientHeight); }
+  }
+})();
+</script>
+<style id="ag-motion-css">
+html{overflow-x:clip;--ag-t:220ms;--ag-e:cubic-bezier(.2,.9,.25,1);--ag-sp:cubic-bezier(.3,1.45,.5,1)}html[data-agmo=calm]{--ag-t:120ms;--ag-sp:var(--ag-e)}html[data-agmo=off]{--ag-t:0ms}
+html:not([data-agmo=off]) :is(button,[role=button],.btn):active:not(:disabled){scale:.97}
+:is(#agglow,#agglowu){all:unset;position:fixed;inset:0;width:100vw;height:100vh;margin:0;pointer-events:none!important;overflow:hidden;background:none;border:0;padding:0;z-index:2147483645}#agglowu{z-index:37}:is(#agglow,#agglowu) i{position:absolute;overflow:hidden;box-sizing:border-box;background:radial-gradient(120px circle at var(--x) var(--y),rgba(var(--c),calc(var(--n)*.24)),transparent 72%);border:1px solid rgba(var(--c),calc(var(--n)*.65))}
+:is(#agglow,#agglowu) u{position:absolute;width:8px;height:8px;margin:-4px;border-radius:50%;background:rgba(var(--c),.4)}
+html[data-agtheme=light] #ag-danger .agd-head,html[data-agtheme=light] #ag-danger .agd-head:is(:hover,:active,:focus){color:#9c1c14!important}
+#ag-motion-row button[aria-pressed="true"]{background:var(--gold,#e3b341)!important;color:var(--gold-ink,#1b1503)!important}
+</style>
+<script id="ag-motion">
+(function () {
+  if (window.agMotion) return;
+  var H = document.documentElement, KEY = "agolden-motion", N = { full: "Full", calm: "Calm", off: "Off" }, sys = matchMedia("(prefers-reduced-motion:reduce)"), phone = /Android/i.test(navigator.userAgent), D = H.getAttribute("data-agmo-first") || "off";
+  function pick() { var v = ""; try { v = localStorage.getItem(KEY) || ""; } catch (e) {} return N[v] ? v : D; }
+  function get() { return sys.matches ? "off" : pick(); }
+  function off() { return document.hidden || get() === "off"; }
+  function apply() { H.setAttribute("data-agmo", get()); [].forEach.call(document.querySelectorAll("#ag-motion-row button"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-mo") === pick()); }); if (get() === "off") clear(); }
+  window.agMotion = { get: get, set: function (v) { if (!N[v]) return; try { localStorage.setItem(KEY, v); } catch (e) {} apply(); } };
+  try { sys.addEventListener("change", apply); } catch (e) {}
+  var ms = function (x) { return Math.round(x * (get() === "calm" ? .55 : 1)); }, EASE = "cubic-bezier(.2,.9,.25,1)", SP = "cubic-bezier(.3,1.35,.5,1)";
+  /* Settings: under the Theme row */
+  function mount() {
+    if (document.getElementById("ag-motion-row")) return; var here = document.getElementById("ag-motion-here"); if (here) { here.innerHTML = "<span>Motion</span>"; here.id = "ag-motion-row"; buttons(here); return; }
+    var t = document.getElementById("ag-theme"); if (!t) return;
+    var own = t.classList.contains("agth"), row = own ? t.parentNode.closest(".ag-row,.setrow,.row,.sw") || t.parentNode : t; if (!row.parentNode) return;
+    var r = document.createElement(row.tagName === "SPAN" ? "div" : row.tagName); r.className = own && row === t.parentNode ? "" : row.className; r.id = "ag-motion-row";
+    if (r.classList.contains("ag-row")) { var x = document.createElement("div"); x.className = "ag-t"; x.innerHTML = "Motion<small>Off by itself while your system's own animations are off.</small>"; r.appendChild(x); } else { var s = document.createElement("span"); s.textContent = "Motion"; r.appendChild(s); if (!r.className) r.style.cssText = "display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px"; }
+    row.parentNode.insertBefore(r, row.nextSibling); buttons(r);
+  }
+  function buttons(r) {
+    var g = document.createElement("div"); g.className = "agth"; g.setAttribute("role", "group"); g.setAttribute("aria-label", "Motion");
+    Object.keys(N).forEach(function (k) { var b = document.createElement("button"); b.type = "button"; b.textContent = N[k]; b.setAttribute("data-mo", k); b.onclick = function (e) { e.stopPropagation(); agMotion.set(k); }; g.appendChild(b); });
+    r.appendChild(g); apply();
+  }
+  /* near: up to six lights, each exactly over a button; the buttons in sight are looked up at most 4 times a second */
+  var ALSO = H.getAttribute("data-agmo-also") || "", BTN = "button:not(:disabled),[role=button],a.btn,summary" + (ALSO ? "," + ALSO : ""), list = [], at = 0, q = 0, ev = null, layer = null, under = null, lit = [];
+  function top() { if (!layer) { layer = document.createElement("div"); layer.id = "agglow"; layer.setAttribute("popover", "manual"); H.appendChild(layer); } if (top.d !== !!document.querySelector("dialog:modal") || !layer.isConnected) { top.d = !top.d; try { if (layer.matches(":popover-open")) layer.hidePopover(); if (top.d) layer.showPopover(); } catch (e) {} } return sized(layer); }
+  function sized(l) { var hz = parseFloat(getComputedStyle(H).zoom) || 1; if (l.__z !== hz) { l.__z = hz; l.style.zoom = 1 / hz; } return l; }
+  /* the window's own top row (kit/frame.html) lies over the page: the light of a button that scrolls under it stays under it
+     too (12-29: a card's gold edge was drawn over the app's name). Buttons in the row, in a pop-up or in anything else that
+     lies over the page keep theirs on top */
+  function isTop(b) { if (!H.classList.contains("ag-fr")) return true; for (var p = b; p && p !== H; p = p.parentElement) { if (p.tagName === "DIALOG" || p.hasAttribute("popover")) return true; var c = getComputedStyle(p); if (c.position !== "static" && +c.zIndex > 37) return true; } return false; }
+  function place(b) { if (isTop(b)) return top(); if (!under) { under = document.createElement("div"); under.id = "agglowu"; } if (!under.isConnected) H.appendChild(under); return sized(under); }
+  /* only the part of the button that is in sight is lit: not what a scrolling box, a table's head or a bar hides */
+  function cut(b, R) {
+    var hid = function (x, y) { var e = document.elementFromPoint(x, y); return !!e && e !== b && !b.contains(e) && !(e.closest("#agname") && !b.closest("#agname")); };
+    var side = function (dx, dy) { var len = dx ? R.width : R.height, x0 = R.left + R.width / 2, y0 = R.top + R.height / 2, at = function (d, o) { return hid(x0 + dx * d + (dy ? o * R.width : 0), y0 + dy * d + (dx ? o * R.height : 0)); }, lo = 0, hi = len / 2 - 1.5; if (!at(hi, 0) || !at(hi, .25) && !at(hi, -.25)) return 0; for (var n = 0; n < 6; n++) { var m = (lo + hi) / 2; if (at(m, 0)) hi = m; else lo = m; } return Math.round(len / 2 - lo); };
+    var c = [side(0, -1), side(1, 0), side(0, 1), side(-1, 0)]; return c.some(Boolean) ? "clip-path:inset(" + c.join("px ") + "px);" : "";
+  }
+  function clear() { for (var i = 0; i < lit.length; i++) lit[i].style.display = "none"; }
+  function find() { list = []; var B = document.querySelectorAll(BTN); for (var i = 0; i < B.length && list.length < 400; i++) { var b = B[i], r = b.getBoundingClientRect(); if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > innerHeight || r.width > innerWidth * .7 || r.height > 180 || b.closest("#agwb")) continue; list.push([b, r]); } at = performance.now(); }
+  function light(b) { var c = getComputedStyle(b), m = (c.backgroundColor.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number), a = m.length > 3 ? m[3] : 1; if (b.matches(".ag-intop>.on,.ag-intop>.active")) return ["255,255,255", c.borderRadius]; return [a > .5 && m[0] + m[1] + m[2] > 430 ? "255,255,255" : "227,179,65", c.borderRadius]; }
+  function near() {
+    q = 0; if (get() === "off" || !ev) return; if (performance.now() - at > 250) find();
+    var x = ev.clientX, y = ev.clientY, L = [], i, o;
+    for (i = 0; i < list.length; i++) { var r = list[i][1], dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), n = 1 - Math.hypot(dx, dy) / 84; if (n > 0) L.push([n, list[i][0], r]); }
+    L.sort(function (a, b) { return b[0] - a[0]; }); var k = 0;
+    for (i = 0; i < L.length && k < 6; i++) { var b = L[i][1], R = L[i][2], e = document.elementFromPoint(R.left + R.width / 2, R.top + R.height / 2); if (!e || e !== b && !b.contains(e)) continue;
+      o = lit[k]; if (!o) o = lit[k] = document.createElement("i"); if (o.__b !== b || !o.isConnected) { o.__b = b; var l = place(b), c = light(b); o.style.setProperty("--c", c[0]); o.style.borderRadius = c[1]; if (o.parentNode !== l) l.appendChild(o); }
+      o.style.cssText = cut(b, R) + "--c:" + o.style.getPropertyValue("--c") + ";border-radius:" + o.style.borderRadius + ";left:" + R.left + "px;top:" + R.top + "px;width:" + R.width + "px;height:" + R.height + "px;--x:" + (x - R.left) + "px;--y:" + (y - R.top) + "px;--n:" + L[i][0].toFixed(2); k++; }
+    for (; k < lit.length; k++) lit[k].style.display = "none";
+  }
+  if (!phone) { addEventListener("pointermove", function (e) { if (e.pointerType === "touch") return; ev = e; if (!q) q = requestAnimationFrame(near); }, { passive: true });
+    addEventListener("scroll", function () { at = 0; if (ev && !q) q = requestAnimationFrame(near); }, { passive: true, capture: true }); document.addEventListener("pointerleave", function () { ev = null; clear(); }); addEventListener("blur", clear); addEventListener("resize", function () { at = 0; clear(); }); }
+  /* pressed: a ring from where you pressed */
+  var from = null;
+  addEventListener("pointerdown", function (e) { var b = e.target.closest && e.target.closest(BTN); from = b ? b.getBoundingClientRect() : null; if (!b || get() !== "full" || !from.width || from.width > innerWidth * .7 || from.height > 180) return;
+    var w = document.createElement("i"), u = document.createElement("u"), c = light(b); w.style.cssText = cut(b, from) + "border:0;background:none;--c:" + c[0] + ";border-radius:" + c[1] + ";left:" + from.left + "px;top:" + from.top + "px;width:" + from.width + "px;height:" + from.height + "px"; u.style.left = e.clientX - from.left + "px"; u.style.top = e.clientY - from.top + "px"; w.appendChild(u); place(b).appendChild(w);
+    u.animate([{ transform: "scale(1)", opacity: 1 }, { transform: "scale(" + Math.ceil(Math.hypot(from.width, from.height) / 4) + ")", opacity: 0 }], { duration: 460, easing: "ease-out" }).onfinish = function () { w.remove(); }; }, { passive: true, capture: true });
+  /* a click: what it brings into sight comes in */
+  function shown() { var S = new Set(), go = function (p, d) { for (var c = p.firstElementChild; c; c = c.nextElementSibling) { if (/^(SCRIPT|STYLE|TEMPLATE|LINK)$/.test(c.tagName) || c.id === "agname" || c.id === "agnamesp" || c.id === "ag-hb") continue; if (c.getClientRects().length) { S.add(c); if (d < 2) go(c, d + 1); } } }; go(document.body, 0); return S; }
+  function covers(e) { var c = getComputedStyle(e); if (c.position !== "fixed") return false; var r = e.getBoundingClientRect(); return r.width > innerWidth * .8 && r.height > innerHeight * .6; }
+  function pop(box) { var r = box.getBoundingClientRect(), m = from && get() === "full"; var x = m ? from.left + from.width / 2 - r.left - r.width / 2 : 0, y = m ? from.top + from.height / 2 - r.top - r.height / 2 : 10; box.animate([{ transform: "translate(" + x * .5 + "px," + y * .5 + "px) scale(" + (m ? .55 : .96) + ")", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: ms(260), easing: SP }); }
+  document.addEventListener("click", function (e) {
+    if (off() || !e.target.closest) return; var tab = e.target.closest(".ag-intop>*,.ag-settab"), b = tab || e.target.closest(BTN); if (!b || b.closest("#agwb") || ALSO && b.matches(ALSO)) return;      // those are links: the page moves its own new content
+    var was = shown(), dir = 1; if (tab && tab.parentNode) { var P = [].slice.call(tab.parentNode.children), o = P.findIndex(function (x) { return x.matches(".on,.active,[aria-selected=true]"); }); dir = tab.matches(".ag-settab") || P.indexOf(tab) >= o ? 1 : -1; }
+    requestAnimationFrame(function () { setTimeout(function () {
+      var now = shown(), n = 0; now.forEach(function (x) { if (was.has(x) || n > 11 || x.parentNode && now.has(x.parentNode) && !was.has(x.parentNode)) return; if (x.tagName === "DIALOG") return; if (covers(x)) { n++; x.animate([{ opacity: 0 }, { opacity: 1 }], ms(150)); if (x.firstElementChild && !x.id.match(/^(ag-setup-o|agus)$/)) pop(x.firstElementChild); return; }
+        if (!tab && getComputedStyle(x).position === "fixed") return; n++; var kf = tab ? [{ opacity: 0, transform: "translateX(" + dir * 30 + "px)" }, { opacity: 1, transform: "none" }] : [{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }]; x.animate(kf, { duration: ms(tab ? 260 : 190), easing: EASE }); });
+    }, 0); });
+  }, true);
+  document.addEventListener("toggle", function (e) { if (e.newState === "open" && e.target.tagName === "DIALOG" && !off()) pop(e.target); }, true);
+  window.agMove = function (box, change) { var old = {}, go = !off(); if (go) [].forEach.call(box.querySelectorAll("[data-mk]"), function (x) { old[x.getAttribute("data-mk")] = x.getBoundingClientRect(); }); change(); if (!go) return; [].forEach.call(box.querySelectorAll("[data-mk]"), function (x) { var o = old[x.getAttribute("data-mk")], r = x.getBoundingClientRect(), z = (x.offsetWidth && r.width / x.offsetWidth) || 1; if (!r.height || r.top > innerHeight + 200) return; if (!o) x.animate([{ opacity: 0, transform: "translateY(-8px)" }, { opacity: 1, transform: "none" }], { duration: ms(240), easing: EASE }); else if (Math.abs(o.top - r.top) + Math.abs(o.left - r.left) > 1) x.animate([{ transform: "translate(" + (o.left - r.left) / z + "px," + (o.top - r.top) / z + "px)" }, { transform: "none" }], { duration: ms(300), easing: EASE }); }); };
+  function begin() { apply(); mount(); try { new MutationObserver(mount).observe(document.body, { childList: true, subtree: true }); } catch (e) {} }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", begin); else begin();
 })();
 </script>
 <!-- Settings, computer look F (owner 12-10, mock-up pick F "Cards in columns"): in a computer
@@ -3448,10 +3729,11 @@ addEventListener("resize",f);addEventListener("load",f);setTimeout(f,300);setInt
     term: P('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>'),
     coin: P('<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5v1.5M12 16v1.5"/>'),
     chat: P('<path d="M4 5h16v11H9l-5 4z"/>'),
+    idea: P('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.8 10.6c.6.5.8 1.2.8 1.9h6c0-.7.2-1.4.8-1.9A6 6 0 0 0 12 3z"/>'),
     other: P('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>')
   };
   // a group's icon and colour, from its name (an app's own groups get the nearest one)
-  var KIND = [[/^(ai|claude|✨)/i, "ai", "#d2a8ff"], [/privacy/i, "lock", "#58a6ff"], [/shar|upload|link/i, "share", "#39c5cf"], [/folder|sav|files|where/i, "folder", "#e3b341"],
+  var KIND = [[/^suggest/i, "idea", "#56d364"], [/^(ai|claude|✨)/i, "ai", "#d2a8ff"], [/privacy/i, "lock", "#58a6ff"], [/shar|upload|link/i, "share", "#39c5cf"], [/folder|sav|files|where/i, "folder", "#e3b341"],
     [/window|tray/i, "win", "#58a6ff"], [/display|theme|look|text size/i, "display", "#a371f7"], [/language|langue/i, "lang", "#39c5cf"], [/start setup|setup/i, "start", "#56d364"],
     [/agoldenhub|hub|other apps/i, "hub", "#e3b341"], [/update/i, "upd", "#56d364"], [/danger/i, "danger", "#ff7b72"], [/tool|ffmpeg|engine/i, "tools", "#e3b341"],
     [/browser|extension/i, "browser", "#39c5cf"], [/this pc|this phone|this computer|device/i, "device", "#58a6ff"], [/server|sync|account|sign/i, "server", "#58a6ff"], [/notif|alert|remind|warn/i, "bell", "#f0883e"], [/key|shortcut|hotkey/i, "key", "#a371f7"], [/sound|audio|music|noise/i, "sound", "#56d364"],
@@ -3464,7 +3746,7 @@ addEventListener("resize",f);addEventListener("load",f);setTimeout(f,300);setInt
   var kind = function (t) { for (var i = 0; i < KIND.length; i++) if (KIND[i][0].test(t)) return KIND[i]; return [0, "other", "#8b93a1"]; };
   var head = function (c) { return c.querySelector(".agd-t,.sec,.ag-sech,h2,h3"); };
   var title = function (c) { var h = head(c) || c.querySelector("b"); return ((h && h.textContent) || c.id || "").replace(/\s+/g, " ").trim(); };
-  var RANK = { "ai/internet": 0, "privacy": 5, "sharing": 50, "saving": 55, "where files are saved": 55, "this app's folder": 58, "window": 60, "display": 70, "language": 75, "start setup": 80, "agoldenhub": 85, "logs": 88, "updates": 90, "danger zone": 100 };
+  var RANK = { "ai/internet": 0, "privacy": 5, "sharing": 50, "saving": 55, "where files are saved": 55, "this app's folder": 58, "window": 60, "display": 70, "language": 75, "start setup": 80, "agoldenhub": 85, "suggest or report a bug": 87, "suggest or report a bug": 87, "logs": 88, "updates": 90, "danger zone": 100 };
   var rank = function (c, i) { if (c.id === "ag-danger") return 100; var k = title(c).replace(/^⚠\s*/, "").toLowerCase(); return k in RANK ? RANK[k] : 10 + Math.min(i, 39); };
   var wide = function (c) { var r = rank(c, 0); return r === 90 || r === 100; };
   // the search: the one Settings already has (ag-sections), or one of its own
@@ -3537,6 +3819,55 @@ addEventListener("resize",f);addEventListener("load",f);setTimeout(f,300);setInt
   new MutationObserver(function (ms) { if (ms.some(function (m) { return !(m.target.classList && m.target.classList.contains("agBic")); })) soon(); }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
   window.agBoardLayout = layout;
   setTimeout(layout, 300);
+})();
+</script>
+<!-- "Suggest or report a bug" (public copies only; added by the public maker, never in your own copies). A card in Settings,
+     right above Logs and Updates, with two buttons that open this app's own page on GitHub in the browser. The app itself
+     sends nothing: the person writes and sends it there. The app's version and system are filled in, and the card says so. -->
+<style id="ag-report-css">
+  #ag-report p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; } #ag-report small { display: block; opacity: .75; font-size: 12.5px; line-height: 1.45; }
+  #ag-report .agr-b { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+  #ag-report .agr-b button { margin: 0; width: auto; flex: 0 1 auto; padding: 9px 14px; border-radius: 3px; border: 1px solid var(--gold, #e3b341); background: transparent; color: var(--gold, #e3b341); font: inherit; font-weight: 700; cursor: pointer; }
+  #ag-report .agr-b button:hover { background: rgba(227,179,65,.14); }
+  #ag-report .agr-b button:focus-visible { outline: 2px solid var(--gold, #e3b341); outline-offset: 2px; }
+</style>
+<script id="ag-report-js">
+(function () {
+  var REPO = "SirGoldenTaco/agoldendiagnose-app", BUG = "problem.yml", WHERE = "";
+  var NAME = (document.querySelector("script[data-agname]") || { getAttribute: function () { return ""; } }).getAttribute("data-agname") || document.title || "";
+  function tr(s) { return window.agI18n && window.agI18n.t ? window.agI18n.t.apply(null, arguments) : s.replace(/\{(\d)\}/g, function (a, n) { return this[n]; }.bind(arguments)); }
+  function system() { var u = navigator.userAgent; return /Android/.test(u) ? "Android" : /Windows/.test(u) ? "Windows" : /Linux/.test(u) ? "Linux" : ""; }
+  /* the version, from where the app shows it (the name at the top left); without one it's left for the person to fill in */
+  function version() {
+    var L = document.querySelectorAll("#agname,#ver,[data-agver]"), i, m;
+    for (i = 0; i < L.length; i++) if ((m = /(?:^|[^\d.])v?(\d+(?:\.\d+){1,3})(?![\d.])/.exec(L[i].textContent || ""))) return m[1];
+    return "";
+  }
+  function open(kind) {
+    var v = version(), s = system(), q = ["template=" + (kind === "idea" ? "idea.yml" : BUG)];
+    if (kind !== "idea") { if (v) q.push("version=" + encodeURIComponent(v)); if (s && WHERE) q.push(WHERE + "=" + encodeURIComponent(s)); }
+    var u = "https://github.com/" + REPO + "/issues/new?" + q.join("&");
+    try { if (window.Neutralino && Neutralino.os && Neutralino.os.open) { Neutralino.os.open(u); return; } } catch (e) {}
+    var a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener"; a.style.display = "none"; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function fill(c) { var f = c.querySelector("small"), t = [(NAME + " " + version()).trim(), WHERE && system()].filter(Boolean).join(", "); t = tr("Filled in when you report a bug: {1}. What you post there is public, and it needs a free GitHub account.", t); if (f.textContent !== t) f.textContent = t; }
+  function card() {
+    var c = document.createElement("div"); c.className = "card"; c.id = "ag-report";
+    c.innerHTML = '<div class="sec" style="margin-top:0">Suggest or report a bug</div><p>Opens this app\'s page on GitHub in your browser. You write it and send it there; the app itself sends nothing.</p><div class="agr-b"><button type="button" data-agr="idea">Suggest an idea</button><button type="button" data-agr="bug">Report a bug</button></div><small></small>';
+    c.addEventListener("click", function (e) { var b = e.target.closest("[data-agr]"); if (b) open(b.getAttribute("data-agr")); });
+    return c;
+  }
+  /* where Settings is, as the other shared cards find it (kit hubbar): above Logs, Updates and Danger zone */
+  function place() {
+    if (window.agSetupOpen) return;
+    var own = document.querySelector("[data-ag-secroot]"), at = document.getElementById("ag-logs") || document.getElementById("ag-upd") || document.getElementById("ag-danger");
+    var root = own || (at && at.parentNode !== document.body ? at.parentNode : null); if (!root) return;
+    if (at && at.parentNode !== root) at = null;
+    var c = document.getElementById("ag-report"); if (!c) c = card(); if (c.parentNode !== root) root.insertBefore(c, at);
+    fill(c);
+  }
+  function start() { place(); var t = 0; new MutationObserver(function () { if (t || window.agAway || document.hidden) return; t = setTimeout(function () { t = 0; var c = document.getElementById("ag-report"); if (!c || !c.isConnected) place(); else fill(c); }, 400); }).observe(document.body, { childList: true, subtree: true }); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
 </script>
 </body>
